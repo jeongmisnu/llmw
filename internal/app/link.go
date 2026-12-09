@@ -1,0 +1,481 @@
+package app
+
+// init·link·unlink: 코드 저장소를 위키 프로젝트와 잇는다 (SPEC-llmw "진입 파일과 자동 주입", ADR-0008).
+
+import (
+	"bufio"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
+
+	"github.com/jeongmisnu/llmw/internal/locate"
+	"github.com/jeongmisnu/llmw/internal/wiki"
+)
+
+const (
+	blockStart = "<!-- llmw -->"
+	blockEnd   = "<!-- /llmw -->"
+	importLine = "@AGENTS.md"
+)
+
+// Agents는 link --agents 값과 만드는 진입 파일 (gpt·codex는 AGENTS.md를 바로 읽는다).
+var Agents = map[string]string{"claude": "CLAUDE.md", "gemini": "GEMINI.md", "gpt": "", "codex": ""}
+
+// hookTarget은 AI 도구별 SessionStart 훅 설정 파일.
+// Claude·Codex는 stdout 글을 맥락으로 넣고, Gemini는 stdout이 JSON이어야 한다 (hookSpecificOutput.additionalContext).
+type hookTarget struct {
+	agent, file string
+	root        string // 저장소 루트를 가리키는 셸 식
+	json        bool
+	extra       map[string]any // 훅 항목에 더할 필드 (timeout 단위가 도구마다 다름)
+}
+
+var hookTargets = []hookTarget{
+	{"claude", ".claude/settings.json", `$CLAUDE_PROJECT_DIR`, false, map[string]any{"timeout": 10}},
+	{"gpt", ".codex/hooks.json", `$(git rev-parse --show-toplevel 2>/dev/null || pwd)`, false, map[string]any{"timeout": 10}},
+	{"gemini", ".gemini/settings.json", `$GEMINI_PROJECT_DIR`, true, map[string]any{"name": "llmw-context", "timeout": 10000}},
+}
+
+func targetFor(agent string) *hookTarget {
+	if agent == "codex" {
+		agent = "gpt"
+	}
+	for i := range hookTargets {
+		if hookTargets[i].agent == agent {
+			return &hookTargets[i]
+		}
+	}
+	return nil
+}
+
+// HookCommand는 훅 명령. 위키 저장소 안이면 그 저장소의 cli/bin/llmw, 코드 저장소면 PATH의 llmw → 위키 클론 순서로 찾고,
+// 없으면 조용히 끝난다 (세션을 막지 않음).
+func HookCommand(t hookTarget, inWiki bool) string {
+	cands := `llmw "$R/../llm-wiki/cli/bin/llmw" "$HOME/llm-wiki/cli/bin/llmw" /home/user/llm-wiki/cli/bin/llmw /home/claude/llm-wiki/cli/bin/llmw`
+	if inWiki {
+		cands = `"$R/cli/bin/llmw" llmw`
+	}
+	args, tail := "context --hook", "true"
+	if t.json {
+		args, tail = "context --hook-json", "echo '{}'"
+	}
+	return fmt.Sprintf(`R="%s"; for c in %s; do command -v "$c" >/dev/null 2>&1 && exec "$c" %s; done; %s`, t.root, cands, args, tail)
+}
+
+func init() {
+	register(command{name: "init", usage: "init | init --wiki [경로]", summary: "코드 저장소를 위키 프로젝트와 연결 (묻기). --wiki는 새 위키", v1: true, run: cmdInit})
+	register(command{name: "link", usage: "link <키> --agents claude,gpt,gemini [--path 위키경로]", summary: "init을 묻지 않고 실행 (AI·스크립트용)", v1: true, run: cmdLink})
+	register(command{name: "unlink", usage: "unlink", summary: "link 되돌리기 (.llmw-link, llmw 블록, 훅 제거)", v1: true, run: cmdUnlink})
+}
+
+// AgentsBlock은 코드 저장소 AGENTS.md에 넣는 llmw 블록.
+func AgentsBlock(key string) string {
+	return blockStart + `
+## 기획 위키 (llmw)
+이 저장소의 기획·결정 기억은 llm-wiki 프로젝트 ` + "`" + key + "`" + `에 있다 (` + "`.llmw-link`" + `).
+- 작업 전 ` + "`llmw context`" + ` 출력을 읽는다 (세션 시작 훅이 이미 넣었으면 생략). 확정 결정은 다시 설계하지 않는다
+- 끝맺은 문서(confirmed·done·answered·superseded)의 내용·상태 변경은 사람 허락 먼저
+- 결정·질문·세션 요약을 남길 때: ` + "`llmw guide`" + `를 한 번 읽고 llmw 명령으로 쓴 뒤 ` + "`llmw sync`" + `
+- ` + "`llmw`" + `가 없으면 위키 클론의 ` + "`cli/bin/llmw`" + ` (찾기: ` + "`find / -maxdepth 4 -name llm-wiki -type d 2>/dev/null`" + `)
+` + blockEnd
+}
+
+var blockRE = regexp.MustCompile(`(?s)` + regexp.QuoteMeta(blockStart) + `.*?` + regexp.QuoteMeta(blockEnd) + `\n?`)
+
+// upsertBlock은 text의 llmw 블록을 바꾸거나 끝에 붙인다.
+func upsertBlock(text, block string) string {
+	if blockRE.MatchString(text) {
+		return blockRE.ReplaceAllLiteralString(text, block+"\n")
+	}
+	if strings.TrimSpace(text) == "" {
+		return block + "\n"
+	}
+	return strings.TrimRight(text, "\n") + "\n\n" + block + "\n"
+}
+
+func readOrEmpty(p string) string {
+	b, err := os.ReadFile(p)
+	if err != nil {
+		return ""
+	}
+	return wiki.NormalizeNewlines(string(b))
+}
+
+// writeIfChanged는 내용이 바뀔 때만 쓰고, 바뀐 파일을 out에 한 줄로 알린다.
+func writeIfChanged(e *Env, base, p, text string) error {
+	if readOrEmpty(p) == text {
+		return nil
+	}
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		return err
+	}
+	rel, _ := filepath.Rel(base, p)
+	fmt.Fprintln(e.Out, "~ "+filepath.ToSlash(rel))
+	return os.WriteFile(p, []byte(text), 0o644)
+}
+
+func ensureImport(text string) string {
+	for _, l := range strings.Split(text, "\n") {
+		if strings.TrimSpace(l) == importLine {
+			return text
+		}
+	}
+	if strings.TrimSpace(text) == "" {
+		return importLine + "\n"
+	}
+	return importLine + "\n\n" + text
+}
+
+func repoRoot(cwd string) string {
+	if out, err := gitOut(cwd, "rev-parse", "--show-toplevel"); err == nil && out != "" {
+		return out
+	}
+	return cwd
+}
+
+func (e *Env) cwd() string {
+	if e.Global.Cwd != "" {
+		return e.Global.Cwd
+	}
+	wd, _ := os.Getwd()
+	return wd
+}
+
+var ownerRepoRE = regexp.MustCompile(`([^/:]+/[^/]+?)(\.git)?/?$`)
+
+// remoteID는 원격 URL에서 owner/repo만 뽑는다 (클라우드 프록시 주소와 github.com 주소 모두에 맞게).
+func remoteID(url string) string {
+	if m := ownerRepoRE.FindStringSubmatch(strings.TrimSpace(url)); m != nil {
+		return m[1]
+	}
+	return ""
+}
+
+func cmdLink(e *Env) int {
+	fs := newFlags(e, "link")
+	agents := fs.String("agents", "", "쓰는 AI: claude,gpt,gemini (쉼표)")
+	path := fs.String("path", "", ".llmw-link에 적을 위키 경로 (여러 기기에서 같을 때만)")
+	args, err := parse(fs, e.Args)
+	if err != nil || len(args) != 1 {
+		fmt.Fprintln(e.Err, "사용법: llmw "+lookup("link").usage)
+		return ExitUsage
+	}
+	var list []string
+	for _, a := range splitList(*agents) {
+		a = strings.ToLower(a)
+		if _, ok := Agents[a]; !ok {
+			return e.fail(fmt.Errorf("모르는 AI %q (claude, gpt, gemini)", a))
+		}
+		list = append(list, a)
+	}
+	return doLink(e, args[0], list, *path)
+}
+
+func doLink(e *Env, key string, agents []string, path string) int {
+	g := e.Global
+	g.Project = key
+	e2 := *e
+	e2.Global = g
+	r, _, err := e2.open()
+	if err != nil {
+		return e.fail(err)
+	}
+	if key == wiki.Common {
+		return e.fail(fmt.Errorf("common에는 연결하지 않는다. `llmw project add <키> \"이름\"`로 프로젝트를 먼저 만들 것"))
+	}
+	repo := repoRoot(e.cwd())
+	if abs, _ := filepath.Abs(repo); abs == r.Root {
+		return e.fail(fmt.Errorf("위키 저장소 자체는 연결하지 않는다 (코드 저장소에서 실행)"))
+	}
+	remote := ""
+	if u, err := gitOut(r.Root, "remote", "get-url", "origin"); err == nil {
+		remote = remoteID(u)
+	}
+	link := "# llmw 연결. 커밋한다.\nkey: " + key + "\n"
+	if remote != "" {
+		link += "remote: " + remote + "\n"
+	}
+	if path != "" {
+		link += "path: " + path + "\n"
+	}
+	link += "agents: " + wiki.FormatList(agents) + "\n"
+	steps := []struct{ p, text string }{
+		{filepath.Join(repo, locate.LinkFile), link},
+		{filepath.Join(repo, "AGENTS.md"), upsertBlock(readOrEmpty(filepath.Join(repo, "AGENTS.md")), AgentsBlock(key))},
+	}
+	for _, a := range agents {
+		if f := Agents[a]; f != "" {
+			p := filepath.Join(repo, f)
+			steps = append(steps, struct{ p, text string }{p, ensureImport(readOrEmpty(p))})
+		}
+	}
+	for _, s := range steps {
+		if err := writeIfChanged(e, repo, s.p, s.text); err != nil {
+			return e.fail(err)
+		}
+	}
+	for _, a := range agents {
+		if t := targetFor(a); t != nil {
+			if err := setHook(e, repo, *t, HookCommand(*t, false), true); err != nil {
+				return e.fail(fmt.Errorf("%s: %v", t.file, err))
+			}
+			if t.agent == "gpt" {
+				fmt.Fprintln(e.Out, "  Codex: 처음 한 번 /hooks에서 이 훅을 신뢰(trust)해야 돈다")
+			}
+		}
+	}
+	if old := readOrEmpty(filepath.Join(repo, "CLAUDE.md")); strings.Contains(old, "llm-wiki/CLAUDE.md") {
+		fmt.Fprintln(e.Out, "  참고: CLAUDE.md에 옛 위키 임포트 줄(llm-wiki/CLAUDE.md)이 있음. llmw 블록이 대신하므로 지워도 된다")
+	}
+	if r.RootFrom == "--wiki" || strings.HasPrefix(r.RootFrom, "환경 변수") {
+		home, _ := os.UserHomeDir()
+		cfg := filepath.Join(home, ".config", "llmw", "config")
+		if x := os.Getenv("XDG_CONFIG_HOME"); x != "" {
+			cfg = filepath.Join(x, "llmw", "config")
+		}
+		if _, err := os.Stat(cfg); os.IsNotExist(err) {
+			if err := writeIfChanged(e, home, cfg, "# llmw 기본 위키 (위키 찾기 4단계)\nwiki: "+r.Root+"\n"); err != nil {
+				return e.fail(err)
+			}
+		}
+	}
+	fmt.Fprintf(e.Out, "연결: %s → %s (%s)\n", filepath.Base(repo), key, strings.Join(agents, ","))
+	return ExitOK
+}
+
+// setHook은 도구 설정 파일의 SessionStart 훅에 llmw context를 넣거나(on) 뺀다. 명령이 바뀌었으면 새것으로 바꾼다.
+func setHook(e *Env, repo string, t hookTarget, command string, on bool) error {
+	p := filepath.Join(repo, filepath.FromSlash(t.file))
+	raw := readOrEmpty(p)
+	if raw == "" && !on {
+		return nil
+	}
+	settings := map[string]any{}
+	if strings.TrimSpace(raw) != "" {
+		if err := json.Unmarshal([]byte(raw), &settings); err != nil {
+			return err
+		}
+	}
+	hooks, _ := settings["hooks"].(map[string]any)
+	if hooks == nil {
+		hooks = map[string]any{}
+	}
+	groups, _ := hooks["SessionStart"].([]any)
+	var kept []any
+	found := false
+	for _, gr := range groups {
+		m, _ := gr.(map[string]any)
+		hs, _ := m["hooks"].([]any)
+		isOurs, same := false, false
+		for _, h := range hs {
+			if hm, _ := h.(map[string]any); hm != nil {
+				if c, _ := hm["command"].(string); strings.Contains(c, "context --hook") {
+					isOurs, same = true, c == command
+				}
+			}
+		}
+		if isOurs {
+			if on && same && !found {
+				found = true
+				kept = append(kept, gr)
+			}
+			if !on {
+				found = true
+			}
+			continue // 옛 llmw 훅은 지운다
+		}
+		kept = append(kept, gr)
+	}
+	if on && found && len(kept) == len(groups) {
+		return nil
+	}
+	if !on && !found {
+		return nil
+	}
+	if len(kept) == 0 && !on && strings.TrimSpace(raw) != "" && len(settings) == 1 && len(hooks) == 1 {
+		// llmw가 만든 파일이면 지운다
+		rel, _ := filepath.Rel(repo, p)
+		fmt.Fprintln(e.Out, "- "+filepath.ToSlash(rel))
+		return os.Remove(p)
+	}
+	if on && !found {
+		h := map[string]any{"type": "command", "command": command}
+		for k, v := range t.extra {
+			h[k] = v
+		}
+		kept = append(kept, map[string]any{"hooks": []any{h}})
+	}
+	if len(kept) == 0 {
+		delete(hooks, "SessionStart")
+	} else {
+		hooks["SessionStart"] = kept
+	}
+	if len(hooks) == 0 {
+		delete(settings, "hooks")
+	} else {
+		settings["hooks"] = hooks
+	}
+	var buf strings.Builder
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	enc.SetIndent("", "  ")
+	if err := enc.Encode(settings); err != nil {
+		return err
+	}
+	return writeIfChanged(e, repo, p, buf.String())
+}
+
+func cmdUnlink(e *Env) int {
+	repo := repoRoot(e.cwd())
+	lp := filepath.Join(repo, locate.LinkFile)
+	if _, err := os.Stat(lp); err != nil {
+		return e.fail(fmt.Errorf("연결 안 됨 (%s 없음)", locate.LinkFile))
+	}
+	if err := os.Remove(lp); err != nil {
+		return e.fail(err)
+	}
+	fmt.Fprintln(e.Out, "- "+locate.LinkFile)
+	ap := filepath.Join(repo, "AGENTS.md")
+	rest := blockRE.ReplaceAllString(readOrEmpty(ap), "")
+	if strings.TrimSpace(rest) == "" {
+		if _, err := os.Stat(ap); err == nil {
+			os.Remove(ap)
+			fmt.Fprintln(e.Out, "- AGENTS.md")
+		}
+		// AGENTS.md가 없어졌으니 가리키는 줄도 뺀다
+		for _, f := range []string{"CLAUDE.md", "GEMINI.md"} {
+			p := filepath.Join(repo, f)
+			text := readOrEmpty(p)
+			if text == "" {
+				continue
+			}
+			var lines []string
+			for _, l := range strings.Split(text, "\n") {
+				if strings.TrimSpace(l) != importLine {
+					lines = append(lines, l)
+				}
+			}
+			nt := strings.TrimLeft(strings.Join(lines, "\n"), "\n")
+			if strings.TrimSpace(nt) == "" {
+				os.Remove(p)
+				fmt.Fprintln(e.Out, "- "+f)
+			} else if err := writeIfChanged(e, repo, p, nt); err != nil {
+				return e.fail(err)
+			}
+		}
+	} else if err := writeIfChanged(e, repo, ap, strings.TrimRight(rest, "\n")+"\n"); err != nil {
+		return e.fail(err)
+	}
+	for _, t := range hookTargets {
+		if err := setHook(e, repo, t, "", false); err != nil {
+			return e.fail(fmt.Errorf("%s: %v", t.file, err))
+		}
+	}
+	return ExitOK
+}
+
+// ---------- init ----------
+
+func cmdInit(e *Env) int {
+	fs := newFlags(e, "init")
+	newWiki := fs.Bool("wiki", false, "새 위키 만들기")
+	hooksOnly := fs.Bool("hooks", false, "위키 저장소 자체에 Claude·Codex·Gemini 시작 훅 넣기")
+	args, err := parse(fs, e.Args)
+	if err != nil {
+		return ExitUsage
+	}
+	if *hooksOnly {
+		r, _, err := e.open()
+		if err != nil {
+			return e.fail(err)
+		}
+		return writeWikiHooks(e, r.Root)
+	}
+	if *newWiki {
+		dir := e.cwd()
+		if len(args) == 1 {
+			dir = args[0]
+		}
+		return initWiki(e, dir)
+	}
+	_, w, err := e.open()
+	if err != nil {
+		return e.fail(err)
+	}
+	in := bufio.NewReader(stdin)
+	fmt.Fprintln(e.Out, "프로젝트:")
+	for _, l := range w.ProjectLines() {
+		fmt.Fprintln(e.Out, "  "+l)
+	}
+	fmt.Fprint(e.Out, "연결할 키 (새 프로젝트면 `llmw project add` 먼저): ")
+	key, _ := in.ReadString('\n')
+	key = strings.TrimSpace(key)
+	names := []string{"claude", "gpt", "gemini"}
+	fmt.Fprint(e.Out, "쓰는 AI 번호 (여러 개는 쉼표): 1) Claude 2) GPT(Codex) 3) Gemini: ")
+	ans, _ := in.ReadString('\n')
+	var agents []string
+	for _, s := range splitList(ans) {
+		n, err := strconv.Atoi(s)
+		if err != nil || n < 1 || n > len(names) {
+			return e.fail(fmt.Errorf("번호 오류: %q", s))
+		}
+		agents = append(agents, names[n-1])
+	}
+	return doLink(e, key, agents, "")
+}
+
+// stdin은 테스트에서 바꾼다.
+var stdin = os.Stdin
+
+func initWiki(e *Env, dir string) int {
+	dir, _ = filepath.Abs(dir)
+	if locate.IsWiki(dir) {
+		return e.fail(fmt.Errorf("이미 위키: %s", dir))
+	}
+	files := map[string]string{
+		filepath.Join(locate.MarkerDir, "config"): "# llmw 위키 루트 표시. 이 폴더가 있는 곳이 위키 루트다.\n",
+		"AGENTS.md":   WikiAgents,
+		"CLAUDE.md":   importLine + "\n",
+		"GEMINI.md":   importLine + "\n",
+		"glossary.md": "# 용어\n\n| 이름 | 뜻 | 쓰지 않는 말 |\n| --- | --- | --- |\n",
+	}
+	for _, kind := range wiki.Kinds {
+		t, _ := wiki.Template("", kind.Name)
+		files[filepath.Join(kind.Folder, "_template.md")] = t
+	}
+	pt, _ := wiki.Template("", "project")
+	files[filepath.Join("projects", "_template", "PROJECT.md")] = pt
+	for _, f := range wiki.Folders {
+		if err := os.MkdirAll(filepath.Join(dir, f), 0o755); err != nil {
+			return e.fail(err)
+		}
+	}
+	for _, rel := range wiki.SortedKeys(files) {
+		p := filepath.Join(dir, rel)
+		if _, err := os.Stat(p); err == nil {
+			continue
+		}
+		if err := writeIfChanged(e, dir, p, files[rel]); err != nil {
+			return e.fail(err)
+		}
+	}
+	if code := writeWikiHooks(e, dir); code != ExitOK {
+		return code
+	}
+	fmt.Fprintf(e.Out, "새 위키: %s → `llmw project add <키> \"이름\"`\n", dir)
+	return e.reindex(dir)
+}
+
+// writeWikiHooks는 위키 저장소 자체에서 세션이 시작될 때 공용 context가 들어가게 한다.
+func writeWikiHooks(e *Env, root string) int {
+	for _, t := range hookTargets {
+		if err := setHook(e, root, t, HookCommand(t, true), true); err != nil {
+			return e.fail(fmt.Errorf("%s: %v", t.file, err))
+		}
+	}
+	return ExitOK
+}

@@ -1,0 +1,73 @@
+package viewer
+
+import (
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func get(t *testing.T, h http.Handler, method, url string) (int, string) {
+	t.Helper()
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(method, url, nil))
+	b, _ := io.ReadAll(rec.Result().Body)
+	return rec.Code, string(b)
+}
+
+func TestServer(t *testing.T) {
+	root, _ := filepath.Abs("../wiki/testdata/fixture")
+	s, err := New(root, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := s.Handler()
+	cases := []struct {
+		url  string
+		code int
+		want string
+	}{
+		{"/", 200, "ADR-0001 제목"},
+		{"/s/pf", 200, "pf 결정"},
+		{"/s/nope", 404, ""},
+		{"/d/pf/ADR-0001", 200, `href="/d/common/ADR-0003"`},
+		{"/d/common/ADR-0002", 200, "이 결정은 대체되었다"},
+		{"/d/common/ADR-0003", 200, "이 문서를 가리킴"},
+		{"/d/pf/ADR-0001", 200, "이 문서가 가리킴"},
+		{"/d/common/NOPE", 404, ""},
+		{"/search?q=pf", 200, "pf:ADR-0001"},
+		{"/raw/decisions/ADR-0002.md", 200, "superseded_by"},
+		{"/static/style.css", 200, ":root"},
+		{"/static/graph.js", 200, "mouseenter"},
+		{"/graph", 200, "<svg"},
+		{"/graph?scope=pf", 200, "pf:ADR-0001"},
+		{"/graph?scope=nope", 404, ""},
+		{"/graph?focus=pf:ADR-0001", 200, "중심"},
+		{"/graph?focus=pf:NOPE", 404, ""},
+		{"/search?q=pf+결정&scope=pf", 200, "<mark>"},
+		{"/d/pf/ADR-0001", 200, `class="graph small"`},
+	}
+	for _, c := range cases {
+		code, body := get(t, h, "GET", c.url)
+		if code != c.code || !strings.Contains(body, c.want) {
+			t.Errorf("%s: %d (기대 %d), %q 포함? %v", c.url, code, c.code, c.want, strings.Contains(body, c.want))
+		}
+	}
+	for _, u := range []string{"/raw/../../go.mod", "/raw/decisions/../../../go.mod", "/raw/%2e%2e/%2e%2e/go.mod", "/raw/.git/config", "/raw/../wiki.go"} {
+		if code, body := get(t, h, "GET", u); code == 200 {
+			t.Errorf("%s: 위키 밖 파일이 보임: %q", u, body)
+		}
+	}
+	for _, m := range []string{"POST", "PUT", "DELETE", "PATCH"} {
+		if code, _ := get(t, h, m, "/"); code != http.StatusMethodNotAllowed {
+			t.Errorf("%s: %d, 405여야 함", m, code)
+		}
+	}
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest("GET", "/", nil))
+	if csp := rec.Header().Get("Content-Security-Policy"); !strings.Contains(csp, "default-src 'none'") {
+		t.Errorf("CSP: %q", csp)
+	}
+}

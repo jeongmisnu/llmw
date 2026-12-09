@@ -1,0 +1,319 @@
+# llmw
+
+**English** | [한국어](README.ko.md)
+
+A small CLI that gives AI coding tools a memory of your plans and decisions.
+**Users plan and decide; AI implements and records.** `llmw` keeps those records in a plain Markdown wiki (a git repository) and hands the AI a short summary at the start of every session, in a few hundred tokens.
+
+> **Early release.** This is the tool as its author uses it every day, opened early to hear what other users think. Expect rough edges.
+> **Language:** command output, the AI guide (`llmw guide`) and the document templates are currently **Korean**. The commands and file formats work with any language, but English output is not there yet. If you want it, please open an issue.
+
+---
+
+## Contents
+
+- [Why](#why)
+- [How it works](#how-it-works)
+- [Install](#install)
+- [Quick start](#quick-start)
+- [Wiki layout](#wiki-layout)
+- [Command reference](#command-reference)
+- [Viewing the wiki in a browser](#viewing-the-wiki-in-a-browser)
+- [Session start hooks](#session-start-hooks)
+- [Safety for finished documents](#safety-for-finished-documents)
+- [Writing rules](#writing-rules)
+- [Roadmap](#roadmap)
+- [Contributing](#contributing)
+- [License](#license)
+
+---
+
+## Why
+
+AI is now better than most of us at implementation. What it lacks is **memory**: every new session starts from scratch, so it re-asks settled questions, re-designs decided things, and feels "forgetful" while you build together.
+
+`llmw` fills that gap:
+
+| Principle | What it means |
+| --- | --- |
+| Reasons over rules | Record *what* was decided, *why*, and *what was rejected and why*, so the AI can reason instead of following a rigid harness. |
+| Revisit conditions over prohibitions | Each decision says when it should be reconsidered. Until then, the AI follows it; when things change, it asks with evidence. |
+| Inject, don't enforce | The tool feeds memory to the AI; it doesn't block it. The one hard rule is the [finished-document safeguard](#safety-for-finished-documents). |
+| Users decide, AI records | You make the calls. The AI writes them down with `llmw`. |
+| Few tokens | Documents are written for AI to read with few tokens. A session starts from one `llmw context` output instead of reading whole folders. |
+
+Rough numbers from the author's own projects: session start context went from about 3,250 to 1,540 tokens, and understanding a design went from about 20k tokens of narrative docs to about 1.8k.
+
+---
+
+## How it works
+
+```
+ User (plan / decide)                      AI tool (Claude, Codex, Gemini, ...)
+        │                                              │
+        │  "Let's do X, not Y, because Z"              │  session starts
+        ▼                                              ▼
+   AI records it ──► llmw new adr ...        hook runs `llmw context`
+                         │                            │
+                         ▼                            ▼
+              ┌──────────────────────┐     ~1,500-token summary: confirmed
+              │  your wiki (git repo)│ ──► decisions, rejected options,
+              │  decisions / specs / │     open questions, next steps
+              │  plans / questions   │
+              └──────────────────────┘
+                         ▲
+                         │  read-only
+                 `llmw serve` (browser viewer for users)
+```
+
+1. You discuss and decide. The AI records decisions (ADR), questions (Q), specs, plans and session logs with `llmw`.
+2. `llmw sync` checks links and IDs, rebuilds the indexes, commits, and pushes.
+3. The next session, in any linked code repository, starts with `llmw context`, so the AI already knows what was decided and what not to redo.
+4. You browse everything in a read-only web viewer.
+
+One wiki can serve many projects: the root holds shared documents, and each project has its own folder.
+
+---
+
+## Install
+
+`llmw` is a single Go binary with no dependencies outside the standard library (Go 1.22+).
+
+```sh
+go install github.com/jeongmisnu/llmw/cmd/llmw@latest
+```
+
+Or build from source:
+
+```sh
+git clone https://github.com/jeongmisnu/llmw
+cd llmw
+go run ./cmd/llmw help     # run without installing
+./build.sh                 # vet, test, and build Linux/macOS binaries into dist/
+```
+
+Tests: `go test ./...`
+
+---
+
+## Quick start
+
+**1. Create a wiki** (a new folder that becomes its own git repository):
+
+```sh
+llmw init --wiki ~/my-wiki
+cd ~/my-wiki && git init && git add -A && git commit -m "new wiki"
+llmw project add myapp "My App"
+```
+
+**2. Link a code repository to a wiki project** (run inside the code repository):
+
+```sh
+llmw init                                   # asks for the project key and which AIs you use
+llmw link myapp --agents claude,gpt,gemini  # same thing, no questions (for scripts and AI)
+```
+
+This writes `.llmw-link`, an `llmw` block in `AGENTS.md`, `CLAUDE.md` / `GEMINI.md` pointers as needed, and the session start hooks. `llmw unlink` removes them again. Existing content in those files is left alone.
+
+**3. Day to day you mostly talk; the AI runs the commands.** A typical session looks like:
+
+```sh
+llmw context                          # done automatically by the hook
+llmw find "login"                     # search IDs, titles, summaries
+llmw show ADR-0007                    # front matter + summary section
+llmw new adr "Use Go for the CLI" --summary "one line" --body - <<'EOF'
+## 결정
+...
+EOF
+llmw set ADR-0011 confirmed           # only after you have decided
+llmw sync                             # check → index → commit → pull → push
+```
+
+**See an example.** [`example/`](example/) is a small wiki made with these commands: one project, one confirmed decision, one open question.
+
+```sh
+llmw --wiki example -p myapp context
+llmw serve --wiki example --open
+```
+
+### How llmw finds the wiki
+
+It uses the first match (`llmw where` shows which one):
+
+1. `--wiki <path>` or the `LLMW_ROOT` environment variable
+2. A `.llmw/` folder in the current directory or any parent (the wiki root itself)
+3. A `.llmw-link` file in a parent (a linked code repository)
+4. The default path in `~/.config/llmw/config`
+5. A clone named `llm-wiki` next to the linked repository or in your home folder (useful in cloud sessions)
+
+---
+
+## Wiki layout
+
+```
+my-wiki/
+├── AGENTS.md          # Entry file for AI (CLAUDE.md / GEMINI.md just say @AGENTS.md)
+├── INDEX.md           # Generated index of shared documents
+├── glossary.md        # One name per term
+├── decisions/         # ADR-NNNN  decisions (proposed → confirmed → superseded)
+├── specs/             # SPEC-<name>  current design
+├── plans/             # PLAN-<name>  work plans
+├── questions/         # Q-NNNN  open questions
+├── sessions/          # LOG-YYYYMMDD-NN  session summaries
+├── history/           # Edit history of finished documents
+├── archive/           # Retired documents
+└── projects/
+    ├── _template/
+    └── <key>/         # Same folders as above, per project, with PROJECT.md and INDEX.md
+```
+
+**IDs.** Inside the same scope you write `ADR-0003`; across scopes you write `<key>:ADR-0003`, and the shared scope is `common:ADR-0003`. Documents link to each other with `[[ID]]`.
+
+**Document status.**
+
+| Type | Statuses |
+| --- | --- |
+| ADR | `proposed` → `confirmed` → `superseded` |
+| SPEC, PLAN | `draft` → `confirmed` → `deprecated` |
+| Q | `open` → `answered` |
+
+---
+
+## Command reference
+
+Run `llmw help <command>` for full usage. `-p <key>` picks a project scope; `--wiki <path>` picks a wiki.
+
+**Start and orient**
+
+| Command | What it does |
+| --- | --- |
+| `llmw guide [adr\|q\|spec\|plan\|log\|rules]` | Short usage guide for AI (about 700 tokens), section lists per document type, writing rules |
+| `llmw context [--budget N] [--full] [--json]` | Session start context within a token budget (default 1,500): confirmed decisions, rejected options, open questions, next steps |
+| `llmw where` | Which wiki root and project key were found, and why |
+| `llmw status [--fetch]` | Drafts, open questions, warnings, fixes awaiting your acknowledgement, uncommitted / unpushed changes |
+
+**Read**
+
+| Command | What it does |
+| --- | --- |
+| `llmw find <words>` | Search IDs, titles and summaries across all scopes |
+| `llmw show <ID> [--full]` | Front matter and the first section (`--full` for everything) |
+| `llmw ls` | The index of the current scope |
+| `llmw log [<ID>]` | Decision timeline; with an ID, its supersede chain, edit history and related sessions |
+| `llmw path <ID>` | File path of a document |
+
+**Write**
+
+| Command | What it does |
+| --- | --- |
+| `llmw new adr\|q\|log "title"` / `new spec\|plan <name> "title"` | Create a document with an automatic number |
+| `llmw set <ID> [status] [key=value] [key+=ID]` | Change status or front matter |
+| `llmw supersede <old> <new>` | Replace an old decision with a new one |
+| `llmw answer <Q> <ADR>` | Mark a question as answered by a decision |
+| `llmw fix <ID> "old" "new" --note why` | Replace text in a body, with history |
+| `llmw history <ID>` / `revert <ID> <n>` / `ack <ID> all` | View, undo, or acknowledge edits |
+| `llmw renumber <ID> [--refs ...]` | Resolve duplicate numbers after a merge |
+| `llmw project add <key> "name"` | Add a project |
+
+**Check and publish**
+
+| Command | What it does |
+| --- | --- |
+| `llmw check [--strict]` | Broken links, duplicate IDs, missing fields, writing-rule warnings (changes nothing) |
+| `llmw index` | Rebuild every `INDEX.md` |
+| `llmw sync [-m msg] [--branch]` | check → index → commit → `pull --rebase` → push. Stops on errors. In cloud sessions where pushing to `main` is blocked, it pushes an `llmw/<date>` branch |
+
+**Connect**
+
+| Command | What it does |
+| --- | --- |
+| `llmw init` | Link a code repository interactively. `init --wiki [path]` creates a new wiki; `init --hooks` adds hooks to the wiki repo itself |
+| `llmw link <key> --agents claude,gpt,gemini` | Non-interactive `init` |
+| `llmw unlink` | Undo `link` |
+| `llmw serve [--open]` | Read-only web viewer (below) |
+
+Exit codes worth knowing: `4` means a finished document was about to change without your approval.
+
+---
+
+## Viewing the wiki in a browser
+
+Users read; they don't edit. Writing goes through the AI and `llmw` so that front matter, indexes and history stay correct.
+
+```sh
+llmw serve --open          # http://127.0.0.1:8070/
+```
+
+Run it from anywhere inside the wiki, or pass `--wiki <path>`. What you get:
+
+- **Home**: projects and documents grouped by status
+- **Documents**: rendered Markdown with working `[[ID]]` links, front matter, table of contents, and "linked documents" (what it points to and what points to it)
+- **Graph** (`/graph`): how documents connect, for the whole wiki, one scope, or centered on one document
+- **Search**: multiple words (AND), filters by scope, type and status, with highlighting
+
+The server only answers `GET` and `HEAD` and reloads files on every refresh. It has no authentication, so keep it on `127.0.0.1` (`--addr` changes the address).
+
+---
+
+## Session start hooks
+
+So that you never have to say "read the wiki first", `llmw init` installs a session start hook for each AI you pick. The hook runs `llmw context` and hands the output to the AI.
+
+| AI | Entry file | Hook file | Notes |
+| --- | --- | --- | --- |
+| Claude Code | `CLAUDE.md` → `@AGENTS.md` | `.claude/settings.json` | Works as soon as the file exists |
+| Codex (GPT) | reads `AGENTS.md` directly | `.codex/hooks.json` | **Trust it once in Codex with `/hooks`**, otherwise it does not run |
+| Gemini CLI | `GEMINI.md` → `@AGENTS.md` | `.gemini/settings.json` | Uses `llmw context --hook-json` |
+
+The hook looks for `llmw` on `PATH`, then `cli/bin/llmw` inside a wiki clone (handy for cloud sessions: commit binaries from `./build.sh` there, with a small launcher script). If neither exists or anything fails, it exits quietly and never blocks the session.
+
+---
+
+## Safety for finished documents
+
+This is the one rule the tool enforces.
+
+A document is **finished** when its status is `confirmed`, `done`, `answered` or `superseded`.
+
+| Kind of change | What happens |
+| --- | --- |
+| Meaning or status changes | The AI must ask you first and pass your words with `--approved "..."`. Without it, `llmw` refuses (exit code 4). |
+| Wording fixes (typos, broken links, formatting) | The AI fixes them with `llmw fix` and tells you afterwards. You confirm with `llmw ack <ID> all`. |
+| Any change | Recorded in `history/<ID>.md`, so you can review it (`llmw history`) and undo it (`llmw revert`). |
+
+`llmw check` also flags finished documents that were edited outside `llmw` without a history entry, and `llmw sync` stops until that is resolved.
+
+---
+
+## Writing rules
+
+Documents are meant to read the same to any AI. `llmw guide rules` has the full list; the short version:
+
+- Fixed section names and order per document type (use the templates)
+- One fact per sentence, with an explicit subject
+- Refer to other documents by `[[ID]]`, never "the decision above"
+- Absolute dates only, no "yesterday" or "recently"
+- Decision strength only through status and "do / don't / prefer"
+- Every rejected option gets a reason
+- Your decisions are quoted with the date
+- Plain Markdown only
+
+`llmw check` warns about the ones a machine can measure.
+
+---
+
+## Roadmap
+
+- English output, guide and templates
+- Local LLMs: let local models in agent tools such as Aider, OpenCode, Continue or Goose use `llmw`, with a shorter guide and context for smaller models
+- Prebuilt binaries on GitHub Releases
+
+---
+
+## Contributing
+
+Issues and pull requests are welcome, especially reports of how it went with your own AI tool and wiki. Please run `go vet ./... && go test ./...` before sending a change. `llmw` uses only the Go standard library; please keep it that way.
+
+## License
+
+[MIT](LICENSE)

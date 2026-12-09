@@ -1,0 +1,308 @@
+package app
+
+// renumber: 번호 충돌 해결 (SPEC-llmw). 두 브랜치가 같은 번호(예: ADR-0011)를 따로 만든 뒤 합쳐지면
+// 같은 범위에 ID가 둘이 된다. 나중에 생긴 쪽에 다음 번호를 주고 파일 이름·id를 바꾼다.
+//   llmw renumber <ID> [--path <파일>] [--refs ID,ID]
+// --refs: 새 번호를 뜻하던 문서들. 그 문서 안의 옛 ID 참조를 새 ID로 바꾼다.
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
+
+	"github.com/jeongmisnu/llmw/internal/wiki"
+)
+
+type dupFile struct {
+	rel   string // 위키 루트 기준
+	added int64  // git에 처음 들어온 시각 (커밋 전이면 가장 큼)
+}
+
+// addedAt은 파일이 git에 처음 커밋된 시각. 커밋 전이거나 git이 없으면 가장 큰 값.
+func addedAt(root, rel string) int64 {
+	out, err := gitOut(root, "log", "--diff-filter=A", "--format=%ct", "-1", "--", rel)
+	if err != nil || out == "" {
+		return 1<<62 - 1
+	}
+	n, err := strconv.ParseInt(strings.TrimSpace(out), 10, 64)
+	if err != nil {
+		return 1<<62 - 1
+	}
+	return n
+}
+
+// sameIDFiles는 범위의 종류 폴더에서 id가 같은 파일들이다.
+func sameIDFiles(root, scopeDir, folder, id string) ([]string, error) {
+	var out []string
+	files, err := filepath.Glob(filepath.Join(scopeDir, folder, "*.md"))
+	if err != nil {
+		return nil, err
+	}
+	for _, f := range files {
+		base := filepath.Base(f)
+		if strings.HasPrefix(base, "_") || strings.HasPrefix(base, ".") {
+			continue
+		}
+		b, err := os.ReadFile(f)
+		if err != nil {
+			return nil, err
+		}
+		m, _ := wiki.ParseFrontMatter(wiki.NormalizeNewlines(string(b)))
+		if m.Get("id") == id {
+			rel, _ := filepath.Rel(root, f)
+			out = append(out, filepath.ToSlash(rel))
+		}
+	}
+	return out, nil
+}
+
+func kindByPrefix(id string) (wiki.Kind, bool) {
+	for _, k := range wiki.Kinds {
+		if strings.HasPrefix(id, k.Prefix+"-") && k.Mode != "name" {
+			return k, true
+		}
+	}
+	return wiki.Kind{}, false
+}
+
+// rewriteRefs는 본문 링크와 관계 필드에서 old를 new로 바꾼다. scope는 문서 범위, target은 바뀐 문서 범위.
+func rewriteRefs(text, docScope, targetScope, old, new string) string {
+	var forms [][2]string
+	forms = append(forms, [2]string{targetScope + ":" + old, targetScope + ":" + new})
+	if docScope == targetScope || targetScope == wiki.Common {
+		forms = append(forms, [2]string{old, new})
+	}
+	for _, f := range forms {
+		text = strings.ReplaceAll(text, "[["+f[0]+"]]", "[["+f[1]+"]]")
+	}
+	// 머리말 관계 필드 값: 단어 경계로만 바꾼다
+	head := text
+	end := -1
+	if strings.HasPrefix(text, "---") {
+		end = strings.Index(text[3:], "\n---")
+	}
+	if end < 0 {
+		return text
+	}
+	end += 3
+	head = text[:end]
+	for _, f := range forms {
+		re := regexp.MustCompile(`(^|[\s\[,:])` + regexp.QuoteMeta(f[0]) + `($|[\s\],#])`)
+		var lines []string
+		for _, line := range strings.Split(head, "\n") {
+			key, _, ok := strings.Cut(line, ":")
+			if ok && isRelation(strings.TrimSpace(key)) {
+				k, v, _ := strings.Cut(line, ":")
+				v = re.ReplaceAllString(v, "${1}"+f[1]+"${2}")
+				line = k + ":" + v
+			}
+			lines = append(lines, line)
+		}
+		head = strings.Join(lines, "\n")
+	}
+	return head + text[end:]
+}
+
+func isRelation(key string) bool {
+	for _, f := range wiki.RelationFields {
+		if f == key {
+			return true
+		}
+	}
+	return false
+}
+
+func cmdRenumber(e *Env) int {
+	fs := newFlags(e, "renumber")
+	pathOpt := fs.String("path", "", "번호를 바꿀 파일 (위키 루트 기준). 없으면 나중에 생긴 파일")
+	refsOpt := fs.String("refs", "", "옛 ID를 새 ID 뜻으로 쓰던 문서들 (쉼표)")
+	dry := fs.Bool("dry-run", false, "바꾸지 않고 보여주기")
+	args, err := parse(fs, e.Args)
+	if err != nil || len(args) != 1 {
+		fmt.Fprintln(e.Err, "사용법: llmw "+lookup("renumber").usage)
+		return ExitUsage
+	}
+	r, w, err := e.open()
+	if err != nil {
+		return e.fail(err)
+	}
+	old := args[0]
+	scopeKey := r.Key
+	if s, id, ok := strings.Cut(old, ":"); ok {
+		scopeKey, old = s, id
+	}
+	if w.Scope(scopeKey) == nil {
+		return e.fail(fmt.Errorf("범위 '%s' 없음", scopeKey))
+	}
+	k, ok := kindByPrefix(old)
+	if !ok {
+		return e.fail(fmt.Errorf("%s: 번호로 매기는 문서(ADR, Q, LOG)만 renumber할 수 있음", old))
+	}
+	scopeDir := wiki.ScopeDir(r.Root, scopeKey)
+	files, err := sameIDFiles(r.Root, scopeDir, k.Folder, old)
+	if err != nil {
+		return e.fail(err)
+	}
+	var target string
+	switch {
+	case *pathOpt != "":
+		p := filepath.ToSlash(filepath.Clean(*pathOpt))
+		for _, f := range files {
+			if f == p || strings.HasSuffix(f, "/"+p) {
+				target = f
+			}
+		}
+		if target == "" {
+			return e.fail(fmt.Errorf("%s: id가 %s인 파일이 아님 (후보: %s)", *pathOpt, old, strings.Join(files, ", ")))
+		}
+	case len(files) < 2:
+		return e.fail(fmt.Errorf("%s: 번호 충돌 없음 (같은 id 파일 %d개). 그래도 바꾸려면 --path", old, len(files)))
+	default:
+		best := dupFile{}
+		for _, f := range files {
+			if t := addedAt(r.Root, f); best.rel == "" || t > best.added || (t == best.added && f > best.rel) {
+				best = dupFile{f, t}
+			}
+		}
+		target = best.rel
+	}
+	newID, err := wiki.NextID(scopeDir, k, "")
+	if err != nil {
+		return e.fail(err)
+	}
+	if k.Mode == "date" {
+		// LOG는 같은 날짜 안에서 다음 번호
+		stem := old[:len(old)-3]
+		n := 1
+		taken := map[string]bool{}
+		for _, s := range w.Scope(scopeKey).Docs {
+			taken[s.ID] = true
+		}
+		for taken[fmt.Sprintf("%s-%02d", stem, n)] || fmt.Sprintf("%s-%02d", stem, n) == old {
+			n++
+		}
+		newID = fmt.Sprintf("%s-%02d", stem, n)
+	}
+
+	abs := filepath.Join(r.Root, filepath.FromSlash(target))
+	base := filepath.Base(target)
+	newBase := base
+	if strings.HasPrefix(base, old) {
+		newBase = newID + base[len(old):]
+	}
+	newRel := filepath.ToSlash(filepath.Join(filepath.Dir(target), newBase))
+	fmt.Fprintf(e.Out, "%s → %s: %s → %s\n", old, newID, target, newRel)
+
+	// 고칠 참조 문서
+	type refDoc struct {
+		d    *wiki.Doc
+		text string
+	}
+	var refDocs []refDoc
+	var blocked []string
+	for _, id := range splitList(*refsOpt) {
+		d := w.Resolve(id, r.Key)
+		if d == nil {
+			return e.fail(fmt.Errorf("--refs %s 을(를) 찾지 못함", id))
+		}
+		text, err := w.ReadDoc(d)
+		if err != nil {
+			return e.fail(err)
+		}
+		nt := rewriteRefs(text, d.Scope, scopeKey, old, newID)
+		if nt == text {
+			fmt.Fprintf(e.Out, "  %s: %s 참조 없음\n", wiki.Ref(d, r.Key), old)
+			continue
+		}
+		if wiki.Finished[d.Status] {
+			blocked = append(blocked, wiki.Ref(d, r.Key))
+			continue
+		}
+		refDocs = append(refDocs, refDoc{d, nt})
+	}
+	if *dry {
+		for _, rd := range refDocs {
+			fmt.Fprintf(e.Out, "  참조 고침: %s\n", wiki.Ref(rd.d, r.Key))
+		}
+		return ExitOK
+	}
+
+	b, err := os.ReadFile(abs)
+	if err != nil {
+		return e.fail(err)
+	}
+	text := wiki.NormalizeNewlines(string(b))
+	meta, _ := wiki.ParseFrontMatter(text)
+	status := meta.Get("status")
+	ups := []wiki.Update{{Key: "id", Value: newID}}
+	idChange := wiki.FieldChange{Key: "id", Old: old, New: newID, HadOld: true}
+	var hist *wiki.History
+	if wiki.Finished[status] {
+		// 번호만 바뀌고 뜻은 같다: 표기 수정으로 새 ID 이력에 남기고 사람에게 알린다 (ADR-0006)
+		hist, err = w.LoadHistory(&wiki.Doc{ID: newID, Scope: scopeKey})
+		if err != nil {
+			return e.fail(err)
+		}
+		n := 1
+		if last := hist.Last(); last != nil {
+			n = last.N + 1
+		}
+		ups = append(ups, wiki.Update{Key: "revision", Value: strconv.Itoa(n)})
+	}
+	text, err = wiki.SetFields(text, ups)
+	if err != nil {
+		return e.fail(fmt.Errorf("%s: %v", target, err))
+	}
+	newAbs := filepath.Join(r.Root, filepath.FromSlash(newRel))
+	if newAbs != abs {
+		if _, err := os.Stat(newAbs); err == nil {
+			return e.fail(fmt.Errorf("%s 이미 있음", newRel))
+		}
+	}
+	if err := os.WriteFile(abs, []byte(text), 0o644); err != nil {
+		return e.fail(err)
+	}
+	if newAbs != abs {
+		if err := os.Rename(abs, newAbs); err != nil {
+			return e.fail(err)
+		}
+	}
+	if hist != nil {
+		ent := &wiki.Entry{Date: wiki.Today(), Kind: wiki.KindTypo, Actor: "AI", State: wiki.StatePending,
+			Note:   fmt.Sprintf("번호 충돌 해결: %s가 둘이라 %s로", old, newID),
+			Fields: []wiki.FieldChange{idChange}, Hash: wiki.Hash(text)}
+		if err := hist.Append(ent); err != nil {
+			return e.fail(err)
+		}
+		fmt.Fprintf(e.Out, "  끝맺은 문서라 이력 %d(표기)에 남김 · 사람에게 알릴 것\n", ent.N)
+	}
+	for _, rd := range refDocs {
+		if err := w.WriteDoc(rd.d, rd.text); err != nil {
+			return e.fail(err)
+		}
+		fmt.Fprintf(e.Out, "  참조 고침: %s\n", wiki.Ref(rd.d, r.Key))
+	}
+	for _, id := range blocked {
+		fmt.Fprintf(e.Out, "  %s는 끝맺은 문서: llmw fix %s \"[[%s]]\" \"[[%s]]\" --note \"번호 충돌 해결\"\n", id, id, old, newID)
+	}
+	if *refsOpt == "" {
+		// 어느 쪽을 뜻했는지 llmw가 알 수 없으므로 후보만 보여준다
+		w2, err := wiki.Load(r.Root)
+		if err == nil {
+			if d := w2.Resolve(old, scopeKey); d != nil {
+				var refs []string
+				for _, b := range w2.Backlinks(d) {
+					refs = append(refs, wiki.Ref(b, r.Key))
+				}
+				if len(refs) > 0 {
+					fmt.Fprintf(e.Out, "  %s를 가리키는 문서: %s\n  이 중 %s를 뜻한 문서가 있으면 그 문서의 참조를 고칠 것\n",
+						old, strings.Join(refs, ", "), newID)
+				}
+			}
+		}
+	}
+	return e.reindex(r.Root)
+}

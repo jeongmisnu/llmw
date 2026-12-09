@@ -1,0 +1,32 @@
+# llmw 사용법 (AI용 요약)
+위키 = 사람의 기획을 AI가 이어받는 기억. 사람은 결정, AI는 기록. 문서 파일과 머리말은 손으로 만들거나 고치지 않고 llmw로 한다.
+범위: `-p <키>` (없으면 `.llmw-link`·현재 폴더로 정함, 그 밖은 common). ID: 같은 범위 `ADR-0003`, 다른 범위 `pf:ADR-0003`, 공용 `common:ADR-0003`.
+
+## 읽기 (적게 읽는다)
+- `llmw context` 세션 시작 맥락. 훅이 이미 넣었으면 다시 부르지 않는다
+- `llmw find <말>` ID·제목·요약 검색 → `llmw show <ID>` 머리말+TL;DR (`--full`은 꼭 필요할 때만)
+- `llmw ls` 범위 INDEX · `llmw status` 손볼 것 · `llmw log [<ID>]` 결정 이력·대체 계보 · 폴더를 통째로 읽지 않는다
+
+## 쓰기
+```
+llmw new adr "결정 한 문장" --summary "한 줄" --body - <<'EOF'
+## 결정
+...
+EOF
+```
+- 종류: `adr` `q` `log` (번호 자동), `spec|plan <이름> "제목"`. 섹션 목록: `llmw guide <종류>`
+- `llmw set <ID> confirmed` 사람이 정했을 때만. `llmw set <ID> summary="..." decided_by+=ADR-0010` 머리말 키=값, 목록에 더하기
+- `llmw supersede <옛ADR> <새ADR> --approved "사람 말"` · `llmw answer <Q> <ADR>`
+- `llmw fix <ID> "옛 글" "새 글" --note 이유` 본문 일부 바꾸기 (옛 글은 문서에 정확히 한 번)
+- `llmw sync` check→INDEX→commit→pull→push. 오류(깨진 링크·필수 필드·이력 없는 변경)면 멈춘다. 작성 규칙 경고(`llmw check`)는 멈추지 않지만 고친다
+- 합친 뒤 같은 번호가 둘(중복 ID)이면 `llmw renumber <ID> [--refs 새 번호를 뜻한 문서]`
+
+## 끝맺은 문서 (confirmed·done·answered·superseded)
+- 뜻이 바뀌는 변경과 상태 변경: 사람에게 먼저 묻고 `--approved "허락 원문"`. 없으면 llmw가 거부한다 (종료 코드 4)
+- 표기 수정(오탈자·깨진 링크·서식): `llmw fix`로 고친 뒤 사람에게 알린다. 사람이 확인하면 `llmw ack <ID> all`
+- 이력 `llmw history <ID>`, 되돌리기 `llmw revert <ID> <번호>`
+
+## 스레드 끝
+정한 것 → `new adr` (사람이 확정하면 `set confirmed`) · 남은 질문 → `new q` · 세션 요약 → `new log` · `llmw sync`
+
+작성 규칙: `llmw guide rules`

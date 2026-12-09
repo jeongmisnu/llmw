@@ -1,0 +1,20 @@
+{{define "graph"}}{{template "top" .}}{{with .Body}}
+<header class="head">
+  <h1>문서 연결 그래프 <small>문서 {{.Nodes}}개 · 연결 {{.Edges}}개</small></h1>
+  {{if .FocusDoc}}<p class="lead">중심: <a href="{{.FocusDoc.Href}}"><span class="id">{{.FocusDoc.Ref}}</span> {{.FocusDoc.Title}}</a> · <a href="/graph">전체 보기</a></p>{{end}}
+</header>
+<form class="filters" action="/graph" method="get">
+  {{if .Focus}}<input type="hidden" name="focus" value="{{.Focus}}">
+  <label>거리 <select name="depth"><option value="1"{{if eq .Depth 1}} selected{{end}}>1단계</option><option value="2"{{if eq .Depth 2}} selected{{end}}>2단계</option><option value="3"{{if eq .Depth 3}} selected{{end}}>3단계</option></select></label>
+  {{else}}<label>범위 <select name="scope">{{range .Scopes}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}</select></label>{{end}}
+  <label><input type="checkbox" name="logs" value="1"{{if .Logs}} checked{{end}}> 세션 기록</label>
+  <label><input type="checkbox" name="hidden" value="1"{{if .Hidden}} checked{{end}}> 대체·폐기·보관</label>
+  <button type="submit">보기</button>
+</form>
+<div class="graphbox">{{.SVG}}</div>
+<div class="legend">
+  {{range .Legend}}<span><i class="dot {{.Class}}"></i>{{.Name}}</span>{{end}}
+  <span><i class="dot fill st-confirmed"></i>확정</span><span><i class="dot fill st-draft"></i>초안·제안</span><span><i class="dot fill st-open"></i>열린 질문</span><span><i class="dot fill"></i>끝남·대체</span>
+  <span class="hint">테두리 색 = 범위, 채움 = 상태, 화살표 = 가리키는 방향. 휠로 확대, 끌어서 이동, 문서를 누르면 열림</span>
+</div>
+{{end}}{{template "bottom" .}}{{end}}

@@ -1,0 +1,18 @@
+{{define "search"}}{{template "top" .}}{{with .Body}}
+<header class="head"><h1>키워드 검색 {{if .Query}}<small>{{len .Hits}}개</small>{{end}}</h1></header>
+<form class="filters" action="/search" method="get">
+  <input type="search" name="q" value="{{.Query}}" placeholder="낱말 여러 개는 모두 포함, &quot;따옴표&quot;는 한 덩어리" aria-label="검색어" autofocus>
+  <label>범위 <select name="scope">{{range .Scopes}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}</select></label>
+  <label>종류 <select name="kind">{{range .Kinds}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}</select></label>
+  <label>상태 <select name="status">{{range .Status}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}</select></label>
+  <button type="submit">검색</button>
+</form>
+{{if .Query}}<ul class="docs">
+{{range .Hits}}<li>
+  <a class="doc" href="{{.Href}}"><span class="id">{{.Ref}}</span> <span class="title">{{.TitleHL}}</span></a>
+  {{template "status" .Status}} <span class="where">{{range $i, $f := .Fields}}{{if $i}} · {{end}}{{$f}}{{end}}</span>
+  <div class="summary">{{.SumHL}}</div>
+  {{range .Snippets}}<div class="snip">{{.}}</div>{{end}}
+</li>{{else}}<li class="none">맞는 문서 없음. 낱말을 줄이거나 필터를 “전체”로 바꿔 본다.</li>{{end}}
+</ul>{{else}}<p class="none">ID, 제목, 요약, 머리말(관계·날짜 등), 본문을 모두 찾는다. 낱말을 여러 개 넣으면 모두 들어 있는 문서만 나온다.</p>{{end}}
+{{end}}{{template "bottom" .}}{{end}}

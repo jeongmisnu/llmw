@@ -1,0 +1,606 @@
+// Package viewer는 사람이 위키를 브라우저로 읽는 읽기 전용 웹 뷰어다 (ADR-0009).
+// GET·HEAD만 받고, 위키 파일을 바꾸는 코드는 없다. 요청마다 위키를 다시 읽어 최신 내용을 보여준다.
+package viewer
+
+import (
+	"embed"
+	"fmt"
+	"html/template"
+	"io/fs"
+	"net/http"
+	"net/url"
+	"os"
+	"path"
+	"path/filepath"
+	"sort"
+	"strings"
+
+	"github.com/jeongmisnu/llmw/internal/wiki"
+)
+
+//go:embed assets
+var assets embed.FS
+
+// Server는 위키 하나를 보여준다.
+type Server struct {
+	Root    string
+	Version string
+	tmpl    *template.Template
+}
+
+// New는 뷰어를 만든다.
+func New(root, version string) (*Server, error) {
+	t, err := template.New("").Funcs(funcs).ParseFS(assets, "assets/*.html")
+	if err != nil {
+		return nil, err
+	}
+	return &Server{Root: root, Version: version, tmpl: t}, nil
+}
+
+// Handler는 라우팅된 http.Handler. 쓰기 메서드는 모두 405.
+func (s *Server) Handler() http.Handler {
+	mux := http.NewServeMux()
+	static, _ := fs.Sub(assets, "assets")
+	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(static)))
+	mux.HandleFunc("GET /{$}", s.home)
+	mux.HandleFunc("GET /s/{key}", s.scope)
+	mux.HandleFunc("GET /d/{key}/{id}", s.doc)
+	mux.HandleFunc("GET /search", s.search)
+	mux.HandleFunc("GET /graph", s.graphPage)
+	mux.HandleFunc("GET /raw/{path...}", s.raw)
+	return readOnly(mux)
+}
+
+// readOnly는 GET·HEAD 외의 요청을 막고 보안 헤더를 붙인다. 스크립트는 내장 파일(graph.js)만, 폼은 GET 검색만 있다.
+func readOnly(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Referrer-Policy", "no-referrer")
+		h.Set("Cache-Control", "no-store")
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			h.Set("Allow", "GET, HEAD")
+			http.Error(w, "읽기 전용 뷰어: 위키는 AI가 llmw로만 고친다", http.StatusMethodNotAllowed)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// ---- 화면 데이터 ----
+
+type scopeNav struct {
+	Key, Title, Status string
+	Docs, Open         int
+	Current            bool
+}
+
+type page struct {
+	Title    string
+	Version  string
+	Root     string
+	Nav      []scopeNav
+	Query    string
+	Warnings []string
+	Body     any
+}
+
+// linkRow는 연결된 문서 한 줄. Via는 어디서 가리키는지 (머리말 필드 이름 또는 "본문").
+type linkRow struct {
+	docRow
+	Via    string
+	Broken bool
+}
+
+// via는 src가 target을 어디서 가리키는지.
+func via(wk *wiki.Wiki, src, target *wiki.Doc) string {
+	var out []string
+	for _, f := range wiki.RelationFields {
+		for _, v := range src.Meta[f].Items() {
+			if hit := wk.Resolve(v, src.Scope); hit == target {
+				out = append(out, f)
+				break
+			}
+		}
+	}
+	if body, err := wk.Body(src); err == nil {
+		for _, m := range wikiRE.FindAllStringSubmatch(body, -1) {
+			if wk.Resolve(m[1], src.Scope) == target {
+				out = append(out, "본문")
+				break
+			}
+		}
+	}
+	return strings.Join(out, ", ")
+}
+
+func outgoing(wk *wiki.Wiki, d *wiki.Doc, here string) []linkRow {
+	var out []linkRow
+	seen := map[*wiki.Doc]bool{}
+	for _, t := range d.Links {
+		hit := wk.Resolve(t, d.Scope)
+		if hit == nil {
+			out = append(out, linkRow{docRow: docRow{Ref: t, ID: t}, Broken: true})
+			continue
+		}
+		if hit == d || seen[hit] {
+			continue
+		}
+		seen[hit] = true
+		out = append(out, linkRow{docRow: rowOf(hit, here), Via: via(wk, d, hit)})
+	}
+	return out
+}
+
+func incoming(wk *wiki.Wiki, d *wiki.Doc, here string) []linkRow {
+	var out []linkRow
+	for _, src := range wk.Backlinks(d) {
+		if src != d {
+			out = append(out, linkRow{docRow: rowOf(src, here), Via: via(wk, src, d)})
+		}
+	}
+	return out
+}
+
+type docRow struct {
+	Ref, Href, ID, Title, Status, Summary, Kind string
+}
+
+type group struct {
+	Name, Note string
+	Rows       []docRow
+	Collapsed  bool
+}
+
+type scopeView struct {
+	Key, Title, Status, Summary string
+	Project                     template.HTML // PROJECT.md 본문
+	CodePath                    string
+	Groups                      []group
+	Projects                    []projectCard // common일 때만
+}
+
+type metaRow struct {
+	Key   string
+	Value template.HTML
+}
+
+type docView struct {
+	Doc       docRow
+	Scope     scopeNav
+	Path      string
+	Meta      []metaRow
+	TOC       []Heading
+	HTML      template.HTML
+	Outgoing  []linkRow // 이 문서가 가리키는 문서
+	Incoming  []linkRow // 이 문서를 가리키는 문서
+	Banner    template.HTML
+	History   string
+	Graph     template.HTML
+	GraphHref string
+}
+
+type option struct {
+	Value, Label string
+	Selected     bool
+}
+
+type searchView struct {
+	Query                 string
+	Terms                 []string
+	Hits                  []searchHit
+	Scopes, Kinds, Status []option
+}
+
+type graphView struct {
+	SVG          template.HTML
+	Nodes, Edges int
+	Legend       []legendItem
+	Scopes       []option
+	Scope, Focus string
+	FocusDoc     *docRow
+	Depth        int
+	Logs, Hidden bool
+}
+
+var funcs = template.FuncMap{
+	"statusLabel": statusLabel,
+}
+
+var statusNames = map[string]string{
+	"confirmed": "확정", "draft": "초안", "proposed": "제안", "open": "열림", "answered": "답변 완료",
+	"done": "끝남", "superseded": "대체됨", "deprecated": "폐기", "active": "진행", "paused": "멈춤",
+}
+
+func statusLabel(s string) string {
+	if n, ok := statusNames[s]; ok {
+		return n
+	}
+	return s
+}
+
+var kindNames = map[string]string{"decisions": "ADR", "specs": "SPEC", "plans": "PLAN",
+	"questions": "질문", "sessions": "세션", "archive": "보관"}
+
+// ---- 처리 ----
+
+func (s *Server) load(w http.ResponseWriter) *wiki.Wiki {
+	wk, err := wiki.Load(s.Root)
+	if err != nil {
+		http.Error(w, "위키를 읽지 못함: "+err.Error(), http.StatusInternalServerError)
+		return nil
+	}
+	return wk
+}
+
+func (s *Server) render(w http.ResponseWriter, name string, p page) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	if err := s.tmpl.ExecuteTemplate(w, name, p); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+	}
+}
+
+func (s *Server) base(wk *wiki.Wiki, title, current string) page {
+	p := page{Title: title, Version: s.Version, Root: s.Root, Warnings: wk.Warnings}
+	for _, sc := range wk.Scopes {
+		p.Nav = append(p.Nav, navOf(sc, current))
+	}
+	return p
+}
+
+func navOf(sc *wiki.Scope, current string) scopeNav {
+	n := scopeNav{Key: sc.Key, Title: "공용", Status: sc.Meta.Get("status"), Docs: len(sc.Docs),
+		Open: len(sc.Group().OpenQuestions), Current: sc.Key == current}
+	if sc.Key != wiki.Common {
+		n.Title = sc.Meta.Get("title")
+		if n.Title == "" {
+			n.Title = sc.Key
+		}
+	}
+	return n
+}
+
+func docHref(d *wiki.Doc) string {
+	return "/d/" + url.PathEscape(d.Scope) + "/" + url.PathEscape(d.ID)
+}
+
+func rowOf(d *wiki.Doc, here string) docRow {
+	return docRow{Ref: wiki.Ref(d, here), Href: docHref(d), ID: d.ID, Title: d.Title,
+		Status: d.Status, Summary: d.Summary, Kind: kindNames[d.Folder]}
+}
+
+func rows(ds []*wiki.Doc, here string) []docRow {
+	out := make([]docRow, 0, len(ds))
+	for _, d := range ds {
+		out = append(out, rowOf(d, here))
+	}
+	return out
+}
+
+func notFound(w http.ResponseWriter, what string) {
+	http.Error(w, what+" 없음", http.StatusNotFound)
+}
+
+func (s *Server) home(w http.ResponseWriter, r *http.Request) {
+	s.showScope(w, wiki.Common)
+}
+
+func (s *Server) scope(w http.ResponseWriter, r *http.Request) {
+	s.showScope(w, r.PathValue("key"))
+}
+
+func (s *Server) showScope(w http.ResponseWriter, key string) {
+	wk := s.load(w)
+	if wk == nil {
+		return
+	}
+	sc := wk.Scope(key)
+	if sc == nil {
+		notFound(w, "프로젝트 "+key)
+		return
+	}
+	v := scopeView{Key: sc.Key, Title: "공용 (모든 프로젝트에 적용)"}
+	if key == wiki.Common {
+		for _, o := range wk.Scopes {
+			if o.Key != wiki.Common {
+				v.Projects = append(v.Projects, projectCard{navOf(o, ""), o.Meta.Get("summary")})
+			}
+		}
+	} else {
+		n := navOf(sc, key)
+		v.Title, v.Status, v.Summary = n.Title, n.Status, sc.Meta.Get("summary")
+		v.CodePath = sc.Meta.Get("code_path")
+		if text, err := os.ReadFile(filepath.Join(sc.Dir, "PROJECT.md")); err == nil {
+			_, body := wiki.ParseFrontMatter(wiki.NormalizeNewlines(string(text)))
+			h, _ := Render(body, &linker{wk: wk, scope: key, dir: "projects/" + key})
+			v.Project = template.HTML(h)
+		}
+	}
+	g := sc.Group()
+	v.Groups = []group{
+		{Name: "확정", Note: "재설계하지 않는 결정", Rows: rows(g.Confirmed, key)},
+		{Name: "진행 중", Note: "초안·제안", Rows: rows(g.InProgress, key)},
+		{Name: "열린 질문", Rows: rows(g.OpenQuestions, key)},
+	}
+	var logs, hidden []*wiki.Doc
+	for _, d := range sc.Docs {
+		switch {
+		case d.Folder == "sessions":
+			logs = append(logs, d)
+		case wiki.HiddenStatus[d.Status] || d.Folder == "archive":
+			hidden = append(hidden, d)
+		}
+	}
+	sort.SliceStable(logs, func(i, j int) bool { return logs[i].ID > logs[j].ID })
+	sort.SliceStable(hidden, func(i, j int) bool { return hidden[i].ID < hidden[j].ID })
+	v.Groups = append(v.Groups,
+		group{Name: "세션 기록", Note: "최신순", Rows: rows(logs, key), Collapsed: len(logs) > wiki.RecentLogs},
+		group{Name: "대체·폐기·답변 완료·보관", Rows: rows(hidden, key), Collapsed: true})
+	p := s.base(wk, v.Title, key)
+	p.Body = v
+	s.render(w, "scope", p)
+}
+
+type projectCard struct {
+	scopeNav
+	Summary string
+}
+
+func (s *Server) doc(w http.ResponseWriter, r *http.Request) {
+	wk := s.load(w)
+	if wk == nil {
+		return
+	}
+	key, id := r.PathValue("key"), r.PathValue("id")
+	sc := wk.Scope(key)
+	if sc == nil {
+		notFound(w, "프로젝트 "+key)
+		return
+	}
+	d := wk.Resolve(key+":"+id, key)
+	if d == nil {
+		notFound(w, key+":"+id)
+		return
+	}
+	body, err := wk.Body(d)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	lk := &linker{wk: wk, scope: key, dir: path.Dir(d.Path)}
+	h, toc := Render(body, lk)
+	v := docView{Doc: rowOf(d, key), Scope: navOf(sc, key), Path: d.Path, HTML: template.HTML(h),
+		Outgoing: outgoing(wk, d, key), Incoming: incoming(wk, d, key)}
+	for _, t := range toc {
+		if t.Level == 2 || t.Level == 3 {
+			v.TOC = append(v.TOC, t)
+		}
+	}
+	v.Meta = metaRows(d, lk)
+	switch d.Status {
+	case "superseded":
+		v.Banner = template.HTML("이 결정은 대체되었다. " + string(refsHTML(d.Meta["superseded_by"].Items(), lk)))
+	case "deprecated":
+		v.Banner = "이 문서는 폐기되었다."
+	case "answered":
+		v.Banner = template.HTML("답변 완료: " + string(refsHTML(d.Meta["answered_by"].Items(), lk)))
+	}
+	if g := buildGraph(wk, GraphOptions{Focus: nodeKey(d), Depth: 1, Logs: true, Hidden: true}); len(g.nodes) > 1 {
+		v.Graph = g.svg(320, 240, key, true)
+	}
+	v.GraphHref = "/graph?focus=" + url.QueryEscape(nodeKey(d))
+	hist := filepath.Join(sc.Dir, "history", d.ID+".md")
+	if _, err := os.Stat(hist); err == nil {
+		rel, _ := filepath.Rel(wk.Root, hist)
+		v.History = "/raw/" + filepath.ToSlash(rel)
+	}
+	p := s.base(wk, d.ID+" "+d.Title, key)
+	p.Body = v
+	s.render(w, "doc", p)
+}
+
+// metaRows는 머리말을 보여줄 순서로. 관계 필드는 링크로 바꾼다.
+func metaRows(d *wiki.Doc, lk *linker) []metaRow {
+	skip := map[string]bool{"id": true, "title": true, "summary": true, "status": true}
+	isRel := map[string]bool{}
+	for _, f := range wiki.RelationFields {
+		isRel[f] = true
+	}
+	keys := make([]string, 0, len(d.Meta))
+	for k := range d.Meta {
+		if !skip[k] && !d.Meta[k].Empty() {
+			keys = append(keys, k)
+		}
+	}
+	order := func(k string) int {
+		for i, f := range append([]string{"date", "updated", "revision"}, wiki.RelationFields...) {
+			if f == k {
+				return i
+			}
+		}
+		return 100
+	}
+	sort.SliceStable(keys, func(i, j int) bool {
+		if order(keys[i]) != order(keys[j]) {
+			return order(keys[i]) < order(keys[j])
+		}
+		return keys[i] < keys[j]
+	})
+	var out []metaRow
+	for _, k := range keys {
+		if isRel[k] {
+			out = append(out, metaRow{k, refsHTML(d.Meta[k].Items(), lk)})
+		} else {
+			out = append(out, metaRow{k, template.HTML(template.HTMLEscapeString(d.Meta[k].String()))})
+		}
+	}
+	return out
+}
+
+func refsHTML(ids []string, lk *linker) template.HTML {
+	var parts []string
+	for _, id := range ids {
+		if href, title, ok := lk.WikiLink(id); ok {
+			parts = append(parts, fmt.Sprintf(`<a class="wl" href="%s" title="%s">%s</a>`,
+				template.HTMLEscapeString(href), template.HTMLEscapeString(title), template.HTMLEscapeString(id)))
+		} else {
+			parts = append(parts, `<span class="wl broken">`+template.HTMLEscapeString(id)+`</span>`)
+		}
+	}
+	return template.HTML(strings.Join(parts, ", "))
+}
+
+func options(values []string, label func(string) string, cur string) []option {
+	out := []option{{Value: "", Label: "전체", Selected: cur == ""}}
+	for _, v := range values {
+		out = append(out, option{Value: v, Label: label(v), Selected: v == cur})
+	}
+	return out
+}
+
+func scopeKeys(wk *wiki.Wiki) []string {
+	var keys []string
+	for _, sc := range wk.Scopes {
+		keys = append(keys, sc.Key)
+	}
+	return keys
+}
+
+func (s *Server) search(w http.ResponseWriter, r *http.Request) {
+	wk := s.load(w)
+	if wk == nil {
+		return
+	}
+	q := r.URL.Query()
+	o := SearchOptions{Query: strings.TrimSpace(q.Get("q")), Scope: q.Get("scope"), Kind: q.Get("kind"), Status: q.Get("status")}
+	v := searchView{Query: o.Query, Terms: terms(o.Query)}
+	if o.Query != "" {
+		v.Hits = search(wk, o)
+	}
+	v.Scopes = options(scopeKeys(wk), func(k string) string { return k }, o.Scope)
+	v.Kinds = options(wiki.Folders, func(k string) string { return kindNames[k] }, o.Kind)
+	statuses := make([]string, 0, len(wiki.Statuses))
+	for st := range wiki.Statuses {
+		statuses = append(statuses, st)
+	}
+	sort.Strings(statuses)
+	v.Status = options(statuses, statusLabel, o.Status)
+	p := s.base(wk, "검색: "+o.Query, "")
+	p.Query = o.Query
+	p.Body = v
+	s.render(w, "search", p)
+}
+
+func (s *Server) graphPage(w http.ResponseWriter, r *http.Request) {
+	wk := s.load(w)
+	if wk == nil {
+		return
+	}
+	q := r.URL.Query()
+	o := GraphOptions{Scope: q.Get("scope"), Focus: q.Get("focus"), Logs: q.Get("logs") == "1", Hidden: q.Get("hidden") == "1", Depth: 2}
+	if q.Get("depth") == "1" {
+		o.Depth = 1
+	} else if q.Get("depth") == "3" {
+		o.Depth = 3
+	}
+	if o.Scope != "" && wk.Scope(o.Scope) == nil {
+		notFound(w, "프로젝트 "+o.Scope)
+		return
+	}
+	v := graphView{Scope: o.Scope, Focus: o.Focus, Depth: o.Depth, Logs: o.Logs, Hidden: o.Hidden}
+	if o.Focus != "" {
+		key, id, _ := strings.Cut(o.Focus, ":")
+		d := wk.Resolve(key+":"+id, key)
+		if d == nil {
+			notFound(w, o.Focus)
+			return
+		}
+		row := rowOf(d, wiki.Common)
+		v.FocusDoc = &row
+	}
+	g := buildGraph(wk, o)
+	here := o.Scope
+	if here == "" {
+		here = wiki.Common
+	}
+	v.SVG = g.svg(1100, 720, here, false)
+	v.Nodes, v.Edges, v.Legend = len(g.nodes), len(g.edges), g.legend()
+	v.Scopes = options(scopeKeys(wk), func(k string) string { return k }, o.Scope)
+	p := s.base(wk, "문서 연결 그래프", o.Scope)
+	p.Body = v
+	s.render(w, "graph", p)
+}
+
+// raw는 위키 안의 마크다운 파일을 글자 그대로 보여준다 (이력 파일, 상대 링크용).
+func (s *Server) raw(w http.ResponseWriter, r *http.Request) {
+	rel := path.Clean("/" + r.PathValue("path"))[1:]
+	if !strings.HasSuffix(rel, ".md") || rel == "" {
+		notFound(w, rel)
+		return
+	}
+	for _, part := range strings.Split(rel, "/") {
+		if strings.HasPrefix(part, ".") {
+			notFound(w, rel)
+			return
+		}
+	}
+	full := filepath.Join(s.Root, filepath.FromSlash(rel))
+	root, err1 := filepath.EvalSymlinks(s.Root)
+	real, err2 := filepath.EvalSymlinks(full)
+	if err1 != nil || err2 != nil || !strings.HasPrefix(real, root+string(filepath.Separator)) {
+		notFound(w, rel)
+		return
+	}
+	b, err := os.ReadFile(real)
+	if err != nil {
+		notFound(w, rel)
+		return
+	}
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.Write(b)
+}
+
+// ---- 링크 ----
+
+type linker struct {
+	wk    *wiki.Wiki
+	scope string
+	dir   string // 문서 폴더, 위키 루트 기준
+}
+
+func (l *linker) WikiLink(target string) (string, string, bool) {
+	d := l.wk.Resolve(target, l.scope)
+	if d == nil {
+		return "", "", false
+	}
+	return docHref(d), d.Title + " — " + d.Summary, true
+}
+
+func (l *linker) RelLink(target string) string {
+	p, frag, _ := strings.Cut(target, "#")
+	if p == "" {
+		return "#" + frag
+	}
+	rel := path.Clean(path.Join(l.dir, p))
+	if strings.HasPrefix(rel, "../") || rel == ".." {
+		return ""
+	}
+	if d := l.wk.DocByPath(rel); d != nil {
+		if frag != "" {
+			return docHref(d) + "#" + frag
+		}
+		return docHref(d)
+	}
+	switch {
+	case path.Base(rel) == "INDEX.md" || path.Base(rel) == "PROJECT.md":
+		if dir := path.Dir(rel); dir == "." {
+			return "/"
+		} else if strings.HasPrefix(dir, "projects/") && strings.Count(dir, "/") == 1 {
+			return "/s/" + url.PathEscape(strings.TrimPrefix(dir, "projects/"))
+		}
+	case strings.HasSuffix(rel, ".md"):
+		return "/raw/" + rel
+	}
+	return ""
+}

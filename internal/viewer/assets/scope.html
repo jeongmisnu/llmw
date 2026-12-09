@@ -1,0 +1,31 @@
+{{define "scope"}}{{template "top" .}}{{with .Body}}
+<header class="head">
+  {{if eq .Key "common"}}<h1>공용 <small>모든 프로젝트에 적용</small></h1>
+  {{else}}<div class="crumb"><a href="/">공용</a> / {{.Key}}</div>
+  <h1>{{.Title}} {{if .Status}}{{template "status" .Status}}{{end}}</h1>
+  <p class="lead">{{.Summary}}</p>
+  {{if .CodePath}}<p class="meta-line">코드: <code>{{.CodePath}}</code></p>{{end}}{{end}}
+</header>
+
+{{if .Projects}}<section>
+  <h2>프로젝트</h2>
+  <div class="cards">
+  {{range .Projects}}<a class="card" href="/s/{{.Key}}">
+    <div class="card-top"><span class="key">{{.Key}}</span> {{template "status" .Status}}</div>
+    <div class="card-title">{{.Title}}</div>
+    <div class="summary">{{.Summary}}</div>
+    <div class="count">문서 {{.Docs}}개 · 열린 질문 {{.Open}}개</div>
+  </a>{{end}}
+  </div>
+</section>{{end}}
+
+{{range .Groups}}<section>
+  {{if .Collapsed}}<details><summary><h2>{{.Name}} <small>{{len .Rows}}개{{if .Note}} · {{.Note}}{{end}}</small></h2></summary>{{template "rows" .Rows}}</details>
+  {{else}}<h2>{{.Name}} <small>{{len .Rows}}개{{if .Note}} · {{.Note}}{{end}}</small></h2>{{template "rows" .Rows}}{{end}}
+</section>{{end}}
+
+{{if .Project}}<section class="project">
+  <h2>프로젝트 개요 <small>PROJECT.md</small></h2>
+  <article class="md">{{.Project}}</article>
+</section>{{end}}
+{{end}}{{template "bottom" .}}{{end}}
