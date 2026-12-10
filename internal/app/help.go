@@ -67,3 +67,46 @@ func wantsHelp(args []string) bool {
 	}
 	return false
 }
+
+func isHelpArg(a string) bool { return a == "-h" || a == "--help" || a == "-help" }
+
+// unknownCommand는 모르는 명령 오류. 비슷한 명령이 있으면 함께 알려 준다.
+func unknownCommand(w io.Writer, name string) {
+	fmt.Fprintf(w, "오류: 모르는 명령 %q.", name)
+	if s := suggest(name); s != "" {
+		fmt.Fprintf(w, " 혹시 `llmw %s`?", s)
+	}
+	fmt.Fprintln(w, " 목록은 `llmw --help`")
+}
+
+// suggest는 편집 거리 2 이하로 가장 가까운 명령 이름.
+func suggest(name string) string {
+	best, bestD := "", 3
+	for _, c := range commands {
+		if d := editDistance(name, c.name); d < bestD {
+			best, bestD = c.name, d
+		}
+	}
+	return best
+}
+
+func editDistance(a, b string) int {
+	ra, rb := []rune(a), []rune(b)
+	prev := make([]int, len(rb)+1)
+	for j := range prev {
+		prev[j] = j
+	}
+	for i := 1; i <= len(ra); i++ {
+		cur := make([]int, len(rb)+1)
+		cur[0] = i
+		for j := 1; j <= len(rb); j++ {
+			cost := 1
+			if ra[i-1] == rb[j-1] {
+				cost = 0
+			}
+			cur[j] = min(prev[j]+1, cur[j-1]+1, prev[j-1]+cost)
+		}
+		prev = cur
+	}
+	return prev[len(rb)]
+}
