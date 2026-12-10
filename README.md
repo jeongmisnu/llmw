@@ -247,10 +247,10 @@ llmw serve --open          # http://127.0.0.1:8070/
 
 Run it from anywhere inside the wiki, or pass `--wiki <path>`. What you get:
 
-- **Home**: projects and documents grouped by status
+- **Home**: what needs your judgment (open questions and drafts from every project), recently changed documents, projects, and documents grouped by status
 - **Documents**: rendered Markdown with working `[[ID]]` links, front matter, table of contents, and "linked documents" (what it points to and what points to it)
 - **Graph** (`/graph`): how documents connect, for the whole wiki, one scope, or centered on one document
-- **Search**: multiple words (AND), filters by scope, type and status, with highlighting
+- **Search**: multiple words (AND), filters by scope, type and status, with highlighting. Filters alone list every match. Press `/` anywhere to search
 
 The server only answers `GET` and `HEAD` and reloads files on every refresh. It has no authentication, so keep it on `127.0.0.1` (`--addr` changes the address).
 
