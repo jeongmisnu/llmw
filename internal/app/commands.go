@@ -103,7 +103,7 @@ func cmdCheck(e *Env) int {
 	if err != nil {
 		return e.fail(err)
 	}
-	return report(e, w, T("check"), w.RuleWarnings(*strict)...)
+	return report(e, w, T("check"), append(w.SkillWarnings(), w.RuleWarnings(*strict)...)...)
 }
 
 func cmdLs(e *Env) int {
@@ -141,7 +141,7 @@ func cmdFind(e *Env) int {
 	for _, s := range w.Scopes {
 		for _, d := range s.Docs {
 			if strings.Contains(strings.ToLower(d.ID+" "+d.Title+" "+d.Summary), term) {
-				fmt.Fprintf(e.Out, "%s [%s] %s — %s\n", wiki.Ref(d, wiki.Common), d.Status, d.Title, d.Summary)
+				fmt.Fprintf(e.Out, "%s [%s] %s — %s%s\n", wiki.Ref(d, wiki.Common), d.Status, d.Title, d.Summary, w.SkillNote(d))
 				hits++
 			}
 		}
@@ -199,6 +199,9 @@ func cmdShow(e *Env) int {
 	fmt.Fprintf(e.Out, "# %s\n", d.Path)
 	if *full {
 		fmt.Fprintln(e.Out, text)
+		if note := skillLine(w, d); note != "" {
+			fmt.Fprintln(e.Out, note)
+		}
 		return ExitOK
 	}
 	end := 3 // wiki.py: text.find("\n---", 3) + 4, 못 찾으면 -1 + 4
@@ -227,6 +230,9 @@ func cmdShow(e *Env) int {
 		}
 	}
 	fmt.Fprintln(e.Out, head)
+	if note := skillLine(w, d); note != "" {
+		fmt.Fprintln(e.Out, note)
+	}
 	fmt.Fprintln(e.Out)
 	fmt.Fprintln(e.Out, strings.TrimSpace(first))
 	var rest []string
@@ -239,4 +245,16 @@ func cmdShow(e *Env) int {
 		fmt.Fprintf(e.Out, T("\n(sections left out: %s — --full shows all)\n"), strings.Join(rest, ", "))
 	}
 	return ExitOK
+}
+
+// skillLine은 show가 머리말 아래에 붙이는 스킬 안내. 머리말에는 ID만 있으므로 이름으로 풀어 준다.
+func skillLine(w *wiki.Wiki, d *wiki.Doc) string {
+	names, unknown := w.DocSkills(d)
+	switch {
+	case len(names) > 0:
+		return fmt.Sprintf(C("→ skill: %s (load it before working on this document)"), strings.Join(names, ", "))
+	case len(unknown) > 0:
+		return fmt.Sprintf(C("→ skill: unknown ID %s (llmw skill)"), strings.Join(unknown, ", "))
+	}
+	return ""
 }

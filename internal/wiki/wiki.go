@@ -55,6 +55,7 @@ type Wiki struct {
 	Warnings  []string
 	byKey     map[string]*Scope
 	backlinks map[ref][]ref
+	commonReg map[string][]string // .llmw/config의 스킬 등록 (skills.go)
 }
 
 func skip(name string) bool { return strings.HasPrefix(name, "_") || strings.HasPrefix(name, ".") }

@@ -21,6 +21,7 @@ A small CLI that gives AI coding tools a memory of your plans and decisions.
 - [Command reference](#command-reference)
 - [Viewing the wiki in a browser](#viewing-the-wiki-in-a-browser)
 - [Session start hooks](#session-start-hooks)
+- [Skills per document](#skills-per-document)
 - [Safety for finished documents](#safety-for-finished-documents)
 - [Writing rules](#writing-rules)
 - [Roadmap](#roadmap)
@@ -114,7 +115,7 @@ llmw init                                   # asks for the project key and which
 llmw link myapp --agents claude,gpt,gemini  # same thing, no questions (for scripts and AI)
 ```
 
-This writes `.llmw-link`, an `llmw` block in `AGENTS.md`, `CLAUDE.md` / `GEMINI.md` pointers as needed, and the session start hooks. `llmw unlink` removes them again. Existing content in those files is left alone.
+This writes `.llmw-link`, an `llmw` block in `AGENTS.md`, `CLAUDE.md` / `GEMINI.md` pointers as needed, the session start hooks and the [skill reminder hooks](#skills-per-document). `llmw unlink` removes them again. Existing content in those files is left alone.
 
 **3. Day to day you mostly talk; the AI runs the commands.** A typical session looks like:
 
@@ -202,6 +203,7 @@ my-wiki/
 | `llmw ls` | The index of the current scope |
 | `llmw log [<ID>]` | Decision timeline; with an ID, its supersede chain, edit history and related sessions |
 | `llmw path <ID>` | File path of a document |
+| `llmw skill [<ID>...]` | Skills registered for the scope, or the skills of documents (below) |
 
 **Write**
 
@@ -267,6 +269,33 @@ So that you never have to say "read the wiki first", `llmw init` installs a sess
 | Gemini CLI | `GEMINI.md` → `@AGENTS.md` | `.gemini/settings.json` | Uses `llmw context --hook-json` |
 
 The hook looks for `llmw` on `PATH`, then `cli/bin/llmw` inside a wiki clone (handy for cloud sessions: commit binaries from `./build.sh` there, with a small launcher script). If neither exists or anything fails, it exits quietly and never blocks the session.
+
+---
+
+## Skills per document
+
+Some documents are best handled with a particular skill of your AI tool: a design skill for UI specs, a review skill for security decisions. Register the skills a project uses once, under short IDs, in the front matter of `projects/<key>/PROJECT.md`, and put the ID in each document:
+
+```yaml
+# projects/myapp/PROJECT.md
+skill.ui: frontend-design
+skill.review: [code-review, security-review]
+
+# specs/SPEC-login.md  (llmw set SPEC-login skill=ui)
+skill: ui
+```
+
+Documents name IDs rather than skill names, so a renamed skill is a one-line fix. Skills every project can use go in the wiki's `.llmw/config` in the same form; a project entry wins over a common one with the same ID.
+
+The AI sees `(skill: frontend-design)` next to the document in `llmw context`, `show` and `find`, plus one guide rule: load that skill before reading the document in depth or changing it. The hooks that `llmw init` installs also remind it right before a tool reads or edits such a document, once per document per session:
+
+| AI | Hook | When |
+| --- | --- | --- |
+| Claude Code | `PreToolUse` on `Read`, `Edit`, `MultiEdit`, `Write`, `Bash` | before the tool runs |
+| Codex (GPT) | `PreToolUse` on `Bash`, `apply_patch` | before the tool runs |
+| Gemini CLI | `AfterTool` on file and shell tools | right after the tool runs (Gemini cannot add context before a tool) |
+
+The hook only reminds; it never blocks a tool. `llmw check` warns about IDs that are not registered.
 
 ---
 

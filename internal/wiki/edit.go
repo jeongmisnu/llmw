@@ -36,7 +36,7 @@ var Finished = map[string]bool{"confirmed": true, "done": true, "answered": true
 
 // ListFields는 값이 목록인 머리말 필드.
 var ListFields = map[string]bool{"decided_by": true, "related": true, "affects": true,
-	"supersedes": true, "blocks": true}
+	"supersedes": true, "blocks": true, SkillField: true}
 
 var nameRE = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
 
