@@ -6,7 +6,7 @@ A small CLI that gives AI coding tools a memory of your plans and decisions.
 **Users plan and decide; AI implements and records.** `llmw` keeps those records in a plain Markdown wiki (a git repository) and hands the AI a short summary at the start of every session, in a few hundred tokens.
 
 > **Early release.** This is the tool as its author uses it every day, opened early to hear what other users think. Expect rough edges.
-> **Language:** command output, the AI guide (`llmw guide`) and the document templates are currently **Korean**. The commands and file formats work with any language, but English output is not there yet. If you want it, please open an issue.
+> **Language:** command output, help text, the AI guide (`llmw guide`) and the document templates are currently **Korean**. The commands and file formats work with any language, but English output is not there yet. If you want it, please open an issue.
 
 ---
 
@@ -181,7 +181,7 @@ my-wiki/
 
 ## Command reference
 
-Run `llmw help <command>` for full usage. `-p <key>` picks a project scope; `--wiki <path>` picks a wiki.
+`llmw help` lists every command for users; `llmw help <command>` (or `llmw <command> --help`) explains one command with options and examples. AI tools read the shorter `llmw guide` instead. `-p <key>` picks a project scope; `--wiki <path>` picks a wiki.
 
 **Start and orient**
 
