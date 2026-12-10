@@ -29,7 +29,6 @@ func stub(name, usage, summary string, v1 bool) {
 	}})
 }
 
-
 // legacy는 scripts/wiki.py에 같은 이름이 있는 명령.
 var legacy = map[string]bool{"new": true, "set": true, "supersede": true, "answer": true,
 	"ls": true, "find": true, "show": true, "path": true, "index": true, "check": true, "project": true}

@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"flag"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -122,5 +123,31 @@ func TestHelpDispatch(t *testing.T) {
 	}
 	if entries, _ := os.ReadDir(dir); len(entries) != 0 {
 		t.Fatalf("--help가 파일을 만듦: %v", entries)
+	}
+}
+
+// 흔한 CLI 관례: --help/-h/-v, help --help, 비슷한 명령 제안, 모르는 옵션 오류, -- 뒤는 값.
+func TestCLIConventions(t *testing.T) {
+	for _, a := range [][]string{{"--help"}, {"-h"}, {"help", "--help"}, {"help", "-h"}, {"--help", "help"}} {
+		if code, out, _ := run(a...); code != ExitOK || !strings.Contains(out, "llmw help <명령>") {
+			t.Errorf("%v: %d", a, code)
+		}
+	}
+	for _, a := range []string{"--version", "-v", "-V", "version"} {
+		if code, out, _ := run(a); code != ExitOK || !strings.HasPrefix(out, "llmw ") {
+			t.Errorf("%s: %d %q", a, code, out)
+		}
+	}
+	if code, _, errw := run("stauts"); code != ExitUsage || !strings.Contains(errw, "llmw status") {
+		t.Errorf("제안: %d %q", code, errw)
+	}
+	if code, _, errw := run("ls", "--bogus"); code != ExitUsage || !strings.Contains(errw, "모르는 옵션 --bogus") {
+		t.Errorf("모르는 옵션: %d %q", code, errw)
+	}
+	fs := flag.NewFlagSet("t", flag.ContinueOnError)
+	note := fs.String("note", "", "")
+	pos, err := parse(fs, []string{"ID", "- 목록 줄", "--note", "n", "--", "--note", "-h"})
+	if err != nil || *note != "n" || strings.Join(pos, "|") != "ID|- 목록 줄|--note|-h" {
+		t.Errorf("parse: %v %q %q", err, *note, pos)
 	}
 }

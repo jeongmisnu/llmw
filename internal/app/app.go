@@ -6,6 +6,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"regexp"
 	"strings"
 
 	"github.com/jeongmisnu/llmw/internal/locate"
@@ -66,11 +67,12 @@ func Run(args []string, out, errw io.Writer) int {
 		fmt.Fprintf(errw, "오류: %v\n", err)
 		return ExitUsage
 	}
-	if len(rest) == 0 || rest[0] == "-h" || rest[0] == "--help" || rest[0] == "help" {
-		if len(rest) > 1 && rest[1] != "help" {
+	if len(rest) == 0 || isHelpArg(rest[0]) || rest[0] == "help" {
+		// llmw help <명령>. `llmw help --help`, `llmw --help help`는 전체 도움말.
+		if len(rest) > 1 && rest[1] != "help" && !isHelpArg(rest[1]) {
 			c := lookup(rest[1])
 			if c == nil {
-				fmt.Fprintf(errw, "오류: 모르는 명령 %q. `llmw help`로 목록 보기\n", rest[1])
+				unknownCommand(errw, rest[1])
 				return ExitUsage
 			}
 			printCommandHelp(out, c)
@@ -82,13 +84,14 @@ func Run(args []string, out, errw io.Writer) int {
 		}
 		return ExitOK
 	}
-	if rest[0] == "--version" || rest[0] == "version" {
+	switch rest[0] {
+	case "--version", "-v", "-V", "version":
 		fmt.Fprintf(out, "llmw %s\n", Version)
 		return ExitOK
 	}
 	c := lookup(rest[0])
 	if c == nil {
-		fmt.Fprintf(errw, "오류: 모르는 명령 %q. `llmw help`로 목록 보기\n", rest[0])
+		unknownCommand(errw, rest[0])
 		return ExitUsage
 	}
 	if wantsHelp(rest[1:]) {
@@ -139,16 +142,31 @@ func splitGlobal(args []string) (Global, []string, error) {
 func newFlags(e *Env, name string) *flag.FlagSet {
 	fs := flag.NewFlagSet("llmw "+name, flag.ContinueOnError)
 	fs.SetOutput(e.Err)
+	// Go 기본 Usage(플래그 전체 목록) 대신 한 줄. 자세한 설명은 --help.
+	fs.Usage = func() { fmt.Fprintf(e.Err, "자세히: llmw %s --help\n", name) }
 	return fs
 }
 
 // parse는 플래그와 위치 인자를 섞어 써도 되게 파싱한다.
+// "--" 뒤는 모두 위치 인자다. 옵션처럼 생긴 모르는 인자(--bogus)는 오류.
 func parse(fs *flag.FlagSet, args []string) ([]string, error) {
+	var tail []string
+	for i, a := range args {
+		if a == "--" {
+			args, tail = args[:i], args[i+1:]
+			break
+		}
+	}
 	var pos []string
 	for {
 		// "- 목록 줄"처럼 -로 시작하지만 이 명령의 플래그가 아닌 값은 위치 인자다 (fix의 옛·새 글).
-		for len(args) > 0 && strings.HasPrefix(args[0], "-") && args[0] != "--" && fs.Lookup(flagName(args[0])) == nil &&
+		for len(args) > 0 && strings.HasPrefix(args[0], "-") && fs.Lookup(flagName(args[0])) == nil &&
 			flagName(args[0]) != "h" && flagName(args[0]) != "help" {
+			if optionLike.MatchString(args[0]) {
+				fmt.Fprintf(fs.Output(), "오류: 모르는 옵션 %s\n", args[0])
+				fs.Usage()
+				return nil, fmt.Errorf("모르는 옵션 %s", args[0])
+			}
 			pos = append(pos, args[0])
 			args = args[1:]
 		}
@@ -157,12 +175,15 @@ func parse(fs *flag.FlagSet, args []string) ([]string, error) {
 		}
 		args = fs.Args()
 		if len(args) == 0 {
-			return pos, nil
+			return append(pos, tail...), nil
 		}
 		pos = append(pos, args[0])
 		args = args[1:]
 	}
 }
+
+// optionLike는 옵션 이름처럼 생긴 인자 (-x, --name, --name=값). "- 목록 줄", "-1"은 아니다.
+var optionLike = regexp.MustCompile(`^--?[A-Za-z][A-Za-z0-9-]*(=.*)?$`)
 
 func flagName(a string) string {
 	n, _, _ := strings.Cut(strings.TrimLeft(a, "-"), "=")
