@@ -171,8 +171,8 @@ go vet ./... && go test ./...
 
 ```sh
 go run ./cmd/llmw --lang ko help sync
-go run ./cmd/llmw --lang ko --wiki example status
-go run ./cmd/llmw --lang ko --wiki example serve --open
+go run ./cmd/llmw --lang ko --wiki example-ko status
+go run ./cmd/llmw --lang ko --wiki example-ko serve --open
 ```
 
 ## 문체

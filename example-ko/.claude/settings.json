@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "command": "R=\"$CLAUDE_PROJECT_DIR\"; for c in \"$R/cli/bin/llmw\" llmw; do command -v \"$c\" >/dev/null 2>&1 && exec \"$c\" context --hook; done; true",
+            "timeout": 10,
+            "type": "command"
+          }
+        ]
+      }
+    ]
+  }
+}

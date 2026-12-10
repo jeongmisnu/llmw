@@ -7,7 +7,7 @@ A small CLI that gives AI coding tools a memory of your plans and decisions.
 
 > **Early release.** This is the tool as its author uses it every day, opened early to hear what other users think. Expect rough edges.
 > **Language:** help, messages, errors and the web viewer come in **English** (default) and **Korean**. Pick one with `--lang ko`, `LLMW_LANG=ko`, or a `lang: ko` line in `~/.config/llmw/config`; otherwise `llmw` follows your system locale (`LANG=ko_KR.UTF-8` → Korean). See `llmw help lang`.
-> Each wiki also has its own language (`lang:` in `.llmw/config`) for what llmw writes into it and what the AI reads: templates, `INDEX.md`, change history, `llmw guide` and `llmw context`. `llmw init --wiki` uses your output language. The bundled `example/` wiki is Korean. Want another language? See [TRANSLATING.md](TRANSLATING.md).
+> Each wiki also has its own language (`lang:` in `.llmw/config`) for what llmw writes into it and what the AI reads: templates, `INDEX.md`, change history, `llmw guide` and `llmw context`. `llmw init --wiki` uses your output language. Example wikis: [`example/`](example/) in English, [`example-ko/`](example-ko/) in Korean. Want another language? See [TRANSLATING.md](TRANSLATING.md).
 
 ---
 

@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "command": "R=\"$GEMINI_PROJECT_DIR\"; for c in \"$R/cli/bin/llmw\" llmw; do command -v \"$c\" >/dev/null 2>&1 && exec \"$c\" context --hook-json; done; echo '{}'",
+            "name": "llmw-context",
+            "timeout": 10000,
+            "type": "command"
+          }
+        ]
+      }
+    ]
+  }
+}

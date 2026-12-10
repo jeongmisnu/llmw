@@ -1,14 +1,14 @@
-# 위키 진입 파일 (모든 AI 공통)
+# Wiki entry file (for every AI)
 
-여러 프로젝트의 기획·결정을 ID로 이은 공유 기억이다. 사람은 결정하고, AI는 기억을 이어받아 구현하고 기록한다. 목표는 적은 토큰으로 맥락을 잡고, 확정된 결정을 다시 설계하지 않는 것이다.
+A shared memory of plans and decisions across projects, linked by ID. The user decides; AI carries the memory forward, implements and records. The goal is to get context with few tokens and never redesign confirmed decisions.
 
-## 시작
-1. `llmw context -p <키>` 출력 하나로 맥락을 잡는다 (키 목록: `llmw project list`, 공용만이면 `-p` 없이)
-2. 더 필요하면 `llmw find <말>` → `llmw show <ID>` (TL;DR만). 폴더를 통째로 읽지 않는다
-3. 쓰기 전에 `llmw guide`를 한 번 읽는다 (명령·규칙 요약)
-- `llmw`가 PATH에 없으면 이 폴더의 `cli/bin/llmw`
+## Start
+1. Get context from one `llmw context -p <key>` output (keys: `llmw project list`; for common only, no `-p`)
+2. If you need more: `llmw find <words>` → `llmw show <ID>` (TL;DR only). Never read whole folders
+3. Read `llmw guide` once before writing (commands and rules)
+- If `llmw` is not on PATH, use `cli/bin/llmw` in this folder
 
-## 지킬 것
-- `confirmed` 문서는 다시 설계하지 않는다. 새 제안이 충돌하면 ID를 들어 사람에게 먼저 묻는다
-- 끝맺은 문서(confirmed·done·answered·superseded)의 내용·상태 변경은 사람 허락 먼저 (`--approved "원문"`). 표기 수정은 `llmw fix`로 고친 뒤 알린다
-- 문서 파일과 머리말은 손으로 만들거나 고치지 않고 llmw로 쓴다. 끝나면 `llmw sync`
+## Rules
+- Do not redesign `confirmed` documents. If a new proposal conflicts, cite the ID and ask the user first
+- Changes to content or status of finished documents (confirmed·done·answered·superseded) need the user's approval first (`--approved "exact words"`). Fix wording with `llmw fix`, then tell the user
+- Never create or edit document files or front matter by hand; write with llmw. Finish with `llmw sync`

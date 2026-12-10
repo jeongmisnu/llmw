@@ -1,19 +1,19 @@
 # INDEX — myapp: My App
 
-> 자동 생성 파일. 직접 고치지 말고 `./wiki index`를 실행할 것.
-> 같은 프로젝트 문서는 ID 그대로, 다른 범위는 `키:ID` (공용 = `common:`).
-> 공용 결정은 루트 INDEX.md의 '공용' 부분을 따른다.
+> Generated file. Do not edit it; run `llmw index`.
+> Documents in the same project by ID, other scopes as `key:ID` (common = `common:`).
+> Common decisions are in the 'common' part of the root INDEX.md.
 
-## 확정 (confirmed) — 재설계 금지
-- ADR-0001 로그인은 이메일 링크로 한다 — 비밀번호 대신 이메일 매직 링크로 로그인 [decisions/ADR-0001.md] · ← Q-0001
+## confirmed — do not redesign
+- ADR-0001 Log in with an email link — email magic links instead of passwords [decisions/ADR-0001.md] · ← Q-0001
 
-## 진행 중 (draft / proposed)
-- (없음)
+## in progress (draft / proposed)
+- (none)
 
-## 열린 질문
-- Q-0001 링크 유효 시간을 얼마로 할까 — 매직 링크 만료 시간 결정 [questions/Q-0001.md]
+## open questions
+- Q-0001 How long should a link stay valid? — expiry time of the magic link [questions/Q-0001.md]
 
-## 최근 세션 (최신 3개)
-- (없음)
+## recent sessions (latest 3)
+- (none)
 
-_숨김: 대체·폐기·답변 완료·보관 문서 0개 (`./wiki find`로 찾기)_
+_hidden: 0 superseded, deprecated, answered or archived documents (find them with `llmw find`)_
