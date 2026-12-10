@@ -1,0 +1,469 @@
+== init
+llmw init — connect a code repository to a wiki project
+
+Usage:
+  llmw init                  run inside a code repository. Asks for the project key and the AI tools you use
+  llmw init --wiki [path]    create a new wiki (in the current folder when no path is given)
+  llmw init --hooks          add session start hooks to the wiki repository itself
+
+Connecting creates these in the code repository:
+  - .llmw-link: the project key this repository uses (commit it)
+  - an llmw block in AGENTS.md, and an @AGENTS.md line in CLAUDE.md or GEMINI.md when needed
+  - session start hooks for the AI tools you chose (Claude Code, Codex, Gemini CLI)
+Existing content in those files is left alone. llmw unlink undoes it.
+If the project does not exist yet, create it first with llmw project add.
+
+Codex runs the hook only after you trust it once inside Codex with /hooks.
+
+Examples:
+  llmw init --wiki ~/my-wiki
+  cd ~/my-wiki && git init && git add -A && git commit -m "new wiki"
+  llmw project add myapp "My App"
+  cd ~/code/myapp && llmw init
+
+== link
+llmw link — connect a code repository without questions (same as init)
+
+Usage:
+  llmw link <key> --agents claude,gpt,gemini [--path <wiki path>]
+
+Options:
+  --agents <list>   AI tools you use, comma-separated: claude, gpt (Codex), gemini
+  --path <path>     also write the wiki path in .llmw-link. Use it only when the path is the same on every machine
+
+An init that suits scripts and AI. For the files it creates, see llmw help init.
+
+Examples:
+  llmw link myapp --agents claude
+  llmw link myapp --agents claude,gemini --path ~/my-wiki
+
+== unlink
+llmw unlink — undo link
+
+Usage:
+  llmw unlink
+
+Removes .llmw-link, the llmw block in AGENTS.md, and the pointers and hooks llmw added
+from the code repository. Content that llmw did not add stays. Wiki documents are not deleted.
+
+== where
+llmw where — show the wiki, project and language llmw uses
+
+Usage:
+  llmw where
+
+Shows the wiki folder found, the project scope, the output language, and why each was chosen.
+The wiki is looked up in this order, and the first one found is used:
+  1. --wiki <path> or the LLMW_ROOT environment variable
+  2. .llmw/ (a wiki root) in the current folder or a parent folder
+  3. .llmw-link (a connected code repository) in a parent folder
+  4. the default path in ~/.config/llmw/config
+  5. an llm-wiki clone next to the connected repository or in the home folder (for cloud sessions)
+If the project is not in the wiki, it warns and exits with code 1.
+
+Examples:
+  llmw where
+  llmw where -p myapp
+
+== lang
+llmw --lang — output language
+
+Usage:
+  llmw --lang <code> <command> ...
+  LLMW_LANG=<code> llmw <command> ...
+
+Languages: en (English, the default), ko (Korean).
+llmw picks the language in this order, and the first one set is used:
+  1. --lang <code>
+  2. the LLMW_LANG environment variable
+  3. a `lang: <code>` line in ~/.config/llmw/config (or $XDG_CONFIG_HOME/llmw/config)
+  4. the system locale: LC_ALL, LC_MESSAGES, LANG (ko_KR.UTF-8 → ko)
+  5. English
+llmw where shows the language in use and where it came from.
+
+The language changes help, messages, errors and the web viewer.
+It does not change what is written in the wiki (templates, INDEX.md, change history)
+or what the AI reads (llmw guide, llmw context).
+
+To add a language, see TRANSLATING.md in the llmw repository.
+
+Examples:
+  llmw --lang ko help
+  echo "lang: ko" >> ~/.config/llmw/config
+
+== project
+llmw project — add and list projects
+
+Usage:
+  llmw project list
+  llmw project add <key> "name"
+
+A key uses lowercase letters, digits and hyphens. common is the shared scope and cannot be used.
+add creates a folder and PROJECT.md in projects/<key>/. Afterwards, fill in the
+summary and TL;DR in PROJECT.md.
+
+Examples:
+  llmw project add myapp "My App"
+  llmw project list
+
+== serve
+llmw serve — view the wiki in a browser (read-only)
+
+Usage:
+  llmw serve [--addr 127.0.0.1:8070] [--open]
+
+Options:
+  --addr <address>   address to listen on (default 127.0.0.1:8070, this computer only)
+  --open             open a browser
+
+What you can see: documents by project and status, document bodies with their linked documents,
+a link graph (/graph), and multi-word search. Nothing can be edited there. Writing goes
+through llmw, by the AI, so that front matter, INDEX and change history stay consistent.
+There is no authentication, so do not open it beyond 127.0.0.1. Press Ctrl+C to stop.
+
+Examples:
+  llmw serve --open
+  llmw serve --wiki ~/my-wiki --addr 127.0.0.1:9000
+
+== status
+llmw status — show things to look at
+
+Usage:
+  llmw status [--fetch]
+
+Options:
+  --fetch   run git fetch first and compare with the remote
+
+Shows drafts, open questions, warnings, wording fixes waiting for the user, and changes
+that are not committed or pushed, all at once. A good first command after time away.
+
+Examples:
+  llmw status
+  llmw status -p myapp --fetch
+
+== find
+llmw find — search IDs, titles and summaries
+
+Usage:
+  llmw find <query>
+
+Searches IDs, titles and one-line summaries in every scope (common and every project).
+Bodies are not searched. To search bodies, use the search in llmw serve, or
+grep -rn '<query>' --include='*.md' .
+
+Examples:
+  llmw find login
+  llmw find ADR-0003
+
+== show
+llmw show — show a document's front matter and first section
+
+Usage:
+  llmw show <ID> [--full]
+
+Options:
+  --full   show the whole document
+
+An ID is ADR-0003 in the same scope, myapp:ADR-0003 in another project, common:ADR-0003 for common.
+
+Examples:
+  llmw show ADR-0001
+  llmw show myapp:Q-0001 --full
+
+== ls
+llmw ls — show the document list (INDEX)
+
+Usage:
+  llmw ls [--all]
+
+Options:
+  --all   show common and every project
+
+Shows the INDEX of the current scope. Pick the scope with -p <key>.
+
+Examples:
+  llmw ls -p myapp
+  llmw ls --all
+
+== log
+llmw log — show decision history
+
+Usage:
+  llmw log [<ID>] [-n 30] [--all] [--sessions]
+
+Options:
+  -n <number>   lines to show (default 30, 0 for all)
+  --all         every scope
+  --sessions    include session logs (LOG)
+
+Without an ID, shows decisions by date.
+With an ID, shows what the document replaced and what replaced it (lineage), its change history, and related sessions.
+
+Examples:
+  llmw log
+  llmw log ADR-0004
+
+== path
+llmw path — show a document's file path
+
+Usage:
+  llmw path <ID>
+
+Prints the path relative to the wiki folder, for reading in an editor.
+Do not edit documents by hand. Tell the AI what to change, and it changes it with llmw.
+
+Examples:
+  llmw path ADR-0001
+
+== context
+llmw context — the summary an AI gets when a session starts
+
+Usage:
+  llmw context [--budget N] [--full] [--json] [--hook | --hook-json]
+
+Options:
+  --budget <N>   token budget (default 1500). Over budget, common documents are cut first
+  --full         ignore the budget and show everything
+  --json         output JSON
+  --hook         for session start hooks: empty output and exit code 0 on failure
+  --hook-json    like --hook, as JSON for Gemini CLI
+
+Collects confirmed decisions, rejected alternatives with reasons, open questions and next steps, briefly.
+A hook usually runs it, so you seldom need to. Run it to see what the AI
+knows when it starts.
+
+Examples:
+  llmw context -p myapp
+  llmw context --full
+
+== guide
+llmw guide — a short guide for AI
+
+Usage:
+  llmw guide [adr|q|spec|plan|log|rules]
+
+A summary of commands and rules that the AI reads once, packed to read with few tokens.
+With a kind (adr, q, spec, plan, log) it shows that document's section outline; with rules, the writing rules.
+For users, see llmw help.
+
+Examples:
+  llmw guide
+  llmw guide adr
+
+== new
+llmw new — create a document
+
+Usage:
+  llmw new adr|q|log "title" [options]
+  llmw new spec|plan <name> "title" [options]
+
+Kinds:
+  adr    decision (numbered automatically, like ADR-0001)
+  q      open question (Q-0001)
+  log    session log (LOG-YYYYMMDD-NN)
+  spec   current design (SPEC-<name>)
+  plan   work plan (PLAN-<name>)
+
+Options:
+  --summary <line>    one-line summary shown in INDEX
+  --body <text>       body. - reads it from standard input
+  --meta <key=value>  front matter field (repeatable). e.g. related=ADR-0001,ADR-0002
+  --slug <ascii>      file name suffix
+
+Creates the document in the scope picked with -p <key>. See each kind's section outline with llmw guide <kind>.
+
+Examples:
+  llmw new adr "Build the CLI in Go" --summary "ship a single binary" --body - <<'EOF'
+  ## Decision
+  ...
+  EOF
+  llmw new q "Where does login happen?"
+  llmw new spec auth "Auth design" --meta related=ADR-0002
+
+== set
+llmw set — change status and front matter
+
+Usage:
+  llmw set <ID> [status] [key=value]... [key+=value,value]... [options]
+
+Options:
+  --approved "<words>"   the user's words, verbatim, when changing status or content of a finished document
+  --note <reason>        one-line reason for the change (kept in history)
+  --by <who>             who made the change (default AI. If the user changed it, --by user)
+
+Statuses: draft, proposed, confirmed, deprecated, superseded, open, answered, done.
+key+=value adds to a list field (decided_by, related, affects, supersedes, blocks).
+id cannot be changed.
+
+Changing a document with status confirmed, done, answered or superseded (a finished document)
+needs --approved. Without it, llmw refuses and exits with code 4.
+
+Examples:
+  llmw set ADR-0003 confirmed
+  llmw set SPEC-auth summary="token based auth" related+=ADR-0004
+  llmw set ADR-0002 deprecated --approved "we don't use ADR-0002 any more" --note "direction changed"
+
+== supersede
+llmw supersede — replace an old decision with a new one
+
+Usage:
+  llmw supersede <old ADR> <new ADR> --approved "<words>"
+
+The old decision becomes superseded with the new one in superseded_by, and the new decision
+gets the old one in supersedes. If the old decision is finished, the user's words are needed.
+If the new decision is not confirmed yet, llmw says so.
+
+Options: --approved, --note, --by (see llmw help set)
+
+Examples:
+  llmw supersede ADR-0003 ADR-0010 --approved "let's switch to ADR-0010"
+
+== answer
+llmw answer — link the decision that answers a question
+
+Usage:
+  llmw answer <Q-ID> <ADR-ID>
+
+Sets the question to answered and writes the answering decision in its answered_by.
+
+Options: --approved, --note, --by (see llmw help set)
+
+Examples:
+  llmw answer Q-0001 ADR-0005
+
+== fix
+llmw fix — change part of a body
+
+Usage:
+  llmw fix <ID> "old text" "new text" --note <reason> [--approved "<words>"]
+
+Options:
+  --note <reason>        reason for the change (required)
+  --approved "<words>"   the user's words, verbatim, when the change alters the meaning
+  --by <who>             who made the change (default AI)
+
+The old text must appear exactly once in the document.
+In a finished document:
+  - without --approved, the change is recorded as a wording fix (typo, broken link, formatting)
+    and stays pending until the user acknowledges it with llmw ack
+  - with --approved, it is recorded as a content change
+Draft documents are changed without history.
+
+Examples:
+  llmw fix ADR-0003 "PostgreSQl" "PostgreSQL" --note typo
+
+== history
+llmw history — change history of a finished document
+
+Usage:
+  llmw history <ID> [--full]
+  llmw history <ID> --record <reason> [--approved "<words>"]
+
+Options:
+  --full              the whole history file (with the changed text)
+  --record <reason>   record a change made by hand outside llmw, with its reason
+  --approved "<..>"   the user's words, verbatim, when the recorded change is a content change
+  --by <who>          who made the change (default AI)
+
+History is kept in history/<ID>.md. Each line shows the number, date, kind, who, acknowledgement and reason.
+llmw check catches finished documents edited by hand, and llmw sync stops on them.
+Recording the change with --record clears that.
+
+Examples:
+  llmw history ADR-0001
+  llmw history ADR-0001 --record "tidied table formatting in an editor"
+
+== ack
+llmw ack — the user has seen a wording fix
+
+Usage:
+  llmw ack <ID> <number|all>
+
+When the AI fixes wording in a finished document, the fix stays pending (llmw status shows it).
+Look at it with llmw history <ID>, and acknowledge it with ack if it is fine.
+If not, undo it with llmw revert.
+
+Examples:
+  llmw ack ADR-0003 all
+  llmw ack ADR-0003 2
+
+== revert
+llmw revert — undo a change history entry
+
+Usage:
+  llmw revert <ID> <number> [--approved "<words>"]
+
+The number is the one shown by llmw history <ID>. The revert is recorded in history too.
+Reverting a content change in a finished document needs the user's words.
+Wording fixes can be reverted without approval.
+
+Options: --approved, --note, --by (see llmw help set)
+
+Examples:
+  llmw revert ADR-0003 2
+
+== check
+llmw check — check the wiki (changes no files)
+
+Usage:
+  llmw check [--strict]
+
+Options:
+  --strict   check writing rules in finished documents too
+
+Warns about broken [[ID]] links, duplicate IDs, missing required fields, finished documents
+changed without history, and writing rule problems (such as relative dates). Exits with code 1 on warnings.
+The writing rules are in llmw guide rules.
+
+Examples:
+  llmw check
+  llmw check --strict
+
+== index
+llmw index — rebuild INDEX.md
+
+Usage:
+  llmw index
+
+Rebuilds INDEX.md for common and every project from the documents' front matter.
+Write commands and llmw sync do this already, so you seldom need it.
+
+== sync
+llmw sync — check the wiki and push it to git
+
+Usage:
+  llmw sync [-m <message>] [--branch] [--continue] [--no-push]
+
+Options:
+  -m <message>   commit message (written from the changed documents when omitted)
+  --branch       push to a llmw/<date> branch instead of main
+  --continue     continue after fixing a pull conflict
+  --no-push      stop after the commit
+
+Order: check → index → commit → pull --rebase → push.
+Stops on errors such as broken links, missing fields or changes without history.
+Writing rule warnings are only reported.
+Only the wiki's .md files are committed. If a push to main is refused, it pushes a llmw/<date> branch.
+
+Examples:
+  llmw sync
+  llmw sync -m "record the login decisions"
+  llmw sync --continue
+
+== renumber
+llmw renumber — resolve duplicate numbers
+
+Usage:
+  llmw renumber <ID> [--path <file>] [--refs ID,ID] [--dry-run]
+
+Options:
+  --path <file>   file to renumber (relative to the wiki folder). Default: the one that entered git later
+  --refs <list>   documents that used the old ID to mean the renumbered one. Their references change too
+  --dry-run       show what would change without changing it
+
+When two branches each create the same number (e.g. ADR-0011) and are merged, one ID exists twice.
+The newer document gets the next number, and its file name and id change.
+
+Examples:
+  llmw renumber ADR-0011 --dry-run
+  llmw renumber ADR-0011 --refs PLAN-login

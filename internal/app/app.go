@@ -6,9 +6,11 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"os"
 	"regexp"
 	"strings"
 
+	"github.com/jeongmisnu/llmw/internal/i18n"
 	"github.com/jeongmisnu/llmw/internal/locate"
 	"github.com/jeongmisnu/llmw/internal/wiki"
 )
@@ -37,6 +39,7 @@ type Global struct {
 	Wiki    string // --wiki <경로>
 	Project string // -p, --project <키>
 	Cwd     string // 테스트용. 비면 현재 폴더
+	Lang    string // --lang <코드>. 사용자용 출력 언어
 }
 
 type command struct {
@@ -63,14 +66,19 @@ func lookup(name string) *command {
 // Run은 llmw 진입점. args는 프로그램 이름을 뺀 인자.
 func Run(args []string, out, errw io.Writer) int {
 	g, rest, err := splitGlobal(args)
+	setLanguage(g.Lang)
 	if err != nil {
-		fmt.Fprintf(errw, "오류: %v\n", err)
+		fmt.Fprintf(errw, T("error: %v\n"), err)
 		return ExitUsage
 	}
 	if len(rest) == 0 || isHelpArg(rest[0]) || rest[0] == "help" {
 		// llmw help <명령>. `llmw help --help`, `llmw --help help`는 전체 도움말.
 		if len(rest) > 1 && rest[1] != "help" && !isHelpArg(rest[1]) {
 			c := lookup(rest[1])
+			if h, ok := helpTopic(rest[1]); c == nil && ok {
+				fmt.Fprint(out, h) // 명령이 아닌 주제 (llmw help lang)
+				return ExitOK
+			}
 			if c == nil {
 				unknownCommand(errw, rest[1])
 				return ExitUsage
@@ -101,6 +109,16 @@ func Run(args []string, out, errw io.Writer) int {
 	return c.run(&Env{Args: rest[1:], Out: out, Err: errw, Global: g})
 }
 
+// langSource는 이번 실행의 출력 언어와 그 근거 (llmw where가 보여준다).
+var langSource i18n.Source
+
+// setLanguage는 사용자용 출력 언어를 정한다: --lang, LLMW_LANG, 사용자 설정 파일의 lang:, 시스템 로캘, 영어 순.
+// AI용 출력(guide, context)과 위키에 쓰는 글은 여기서 바뀌지 않는다.
+func setLanguage(flag string) {
+	langSource = i18n.Detect(flag, os.Getenv, i18n.ConfigFile(os.Getenv))
+	i18n.Set(langSource.Lang)
+}
+
 // splitGlobal은 --wiki, -p/--project를 위치와 상관없이 뽑아낸다 (wiki.py도 -p를 명령 앞뒤 모두 받는다).
 func splitGlobal(args []string) (Global, []string, error) {
 	var g Global
@@ -122,13 +140,15 @@ func splitGlobal(args []string) (Global, []string, error) {
 			dst = &g.Wiki
 		case "-p", "--project":
 			dst = &g.Project
+		case "--lang":
+			dst = &g.Lang
 		default:
 			rest = append(rest, a)
 			continue
 		}
 		if !hasVal {
 			if i+1 >= len(args) {
-				return g, nil, fmt.Errorf("%s 뒤에 값이 필요함", name)
+				return g, nil, fmt.Errorf(T("%s needs a value"), name)
 			}
 			i++
 			val = args[i]
@@ -143,7 +163,7 @@ func newFlags(e *Env, name string) *flag.FlagSet {
 	fs := flag.NewFlagSet("llmw "+name, flag.ContinueOnError)
 	fs.SetOutput(e.Err)
 	// Go 기본 Usage(플래그 전체 목록) 대신 한 줄. 자세한 설명은 --help.
-	fs.Usage = func() { fmt.Fprintf(e.Err, "자세히: llmw %s --help\n", name) }
+	fs.Usage = func() { fmt.Fprintf(e.Err, T("more: llmw %s --help\n"), name) }
 	return fs
 }
 
@@ -163,9 +183,9 @@ func parse(fs *flag.FlagSet, args []string) ([]string, error) {
 		for len(args) > 0 && strings.HasPrefix(args[0], "-") && fs.Lookup(flagName(args[0])) == nil &&
 			flagName(args[0]) != "h" && flagName(args[0]) != "help" {
 			if optionLike.MatchString(args[0]) {
-				fmt.Fprintf(fs.Output(), "오류: 모르는 옵션 %s\n", args[0])
+				fmt.Fprintf(fs.Output(), T("error: unknown option %s\n"), args[0])
 				fs.Usage()
-				return nil, fmt.Errorf("모르는 옵션 %s", args[0])
+				return nil, fmt.Errorf(T("unknown option %s"), args[0])
 			}
 			pos = append(pos, args[0])
 			args = args[1:]
@@ -195,12 +215,12 @@ func (e *Env) open() (*locate.Result, *wiki.Wiki, error) {
 	r, err := locate.Find(locate.Options{Wiki: e.Global.Wiki, Project: e.Global.Project, Cwd: e.Global.Cwd})
 	if err != nil {
 		if errors.Is(err, locate.ErrNotFound) {
-			return nil, nil, fmt.Errorf("%w. --wiki <경로>, LLMW_ROOT, 또는 `llmw link`로 연결", err)
+			return nil, nil, fmt.Errorf(T("%w. Use --wiki <path>, LLMW_ROOT, or connect with `llmw link`"), err)
 		}
 		return nil, nil, err
 	}
 	if !locate.KeyExists(r.Root, r.Key) {
-		return nil, nil, fmt.Errorf("프로젝트 '%s' 없음 (%s). `llmw project list`로 확인", r.Key, r.KeyFrom)
+		return nil, nil, fmt.Errorf(T("no project '%s' (%s). See `llmw project list`"), r.Key, r.KeyFrom)
 	}
 	w, err := wiki.Load(r.Root)
 	if err != nil {
@@ -210,6 +230,6 @@ func (e *Env) open() (*locate.Result, *wiki.Wiki, error) {
 }
 
 func (e *Env) fail(err error) int {
-	fmt.Fprintf(e.Err, "오류: %v\n", err)
+	fmt.Fprintf(e.Err, T("error: %v\n"), err)
 	return ExitFail
 }

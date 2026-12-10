@@ -1,25 +1,25 @@
 {{define "doc"}}{{template "top" .}}{{with .Body}}
 <div class="docwrap">
 <article class="docmain">
-  <div class="crumb"><a href="/">공용</a>{{if ne .Scope.Key "common"}} / <a href="/s/{{.Scope.Key}}">{{.Scope.Key}}</a>{{end}} / {{.Doc.Kind}}</div>
+  <div class="crumb"><a href="/">{{t "common"}}</a>{{if ne .Scope.Key "common"}} / <a href="/s/{{.Scope.Key}}">{{.Scope.Key}}</a>{{end}} / {{.Doc.Kind}}</div>
   <h1><span class="id">{{.Doc.ID}}</span> {{.Doc.Title}}</h1>
   <div class="statusline">{{template "status" .Doc.Status}} <span class="summary">{{.Doc.Summary}}</span></div>
   {{if .Banner}}<div class="banner">{{.Banner}}</div>{{end}}
   {{if .Meta}}<table class="meta">{{range .Meta}}<tr><th>{{.Key}}</th><td>{{.Value}}</td></tr>{{end}}</table>{{end}}
   <div class="md">{{.HTML}}</div>
-  <p class="meta-line">파일: <code>{{.Path}}</code>{{if .History}} · <a href="{{.History}}">수정 이력</a>{{end}}</p>
+  <p class="meta-line">{{t "file:"}} <code>{{.Path}}</code>{{if .History}} · <a href="{{.History}}">{{t "change history"}}</a>{{end}}</p>
 </article>
 <aside class="docside">
-  <div class="box"><h3>연결 그래프 <a class="more" href="{{.GraphHref}}">크게 보기</a></h3>{{if .Graph}}{{.Graph}}{{else}}<p class="none">연결된 문서 없음</p>{{end}}</div>
-  <div class="box links"><h3>연결된 문서</h3>
-  <h4>이 문서가 가리킴 <span class="n">{{len .Outgoing}}</span></h4>
+  <div class="box"><h3>{{t "link graph"}} <a class="more" href="{{.GraphHref}}">{{t "enlarge"}}</a></h3>{{if .Graph}}{{.Graph}}{{else}}<p class="none">{{t "no linked documents"}}</p>{{end}}</div>
+  <div class="box links"><h3>{{t "linked documents"}}</h3>
+  <h4>{{t "this document points to"}} <span class="n">{{len .Outgoing}}</span></h4>
   {{template "linkrows" .Outgoing}}
-  <h4>이 문서를 가리킴 <span class="n">{{len .Incoming}}</span></h4>
+  <h4>{{t "points to this document"}} <span class="n">{{len .Incoming}}</span></h4>
   {{template "linkrows" .Incoming}}
   </div>
-  {{if .TOC}}<div class="box"><h3>목차</h3><ul class="toc">{{range .TOC}}<li class="l{{.Level}}"><a href="#{{.ID}}">{{.Text}}</a></li>{{end}}</ul></div>{{end}}
+  {{if .TOC}}<div class="box"><h3>{{t "contents"}}</h3><ul class="toc">{{range .TOC}}<li class="l{{.Level}}"><a href="#{{.ID}}">{{.Text}}</a></li>{{end}}</ul></div>{{end}}
 </aside>
 </div>
 {{end}}{{template "bottom" .}}{{end}}
 
-{{define "linkrows"}}{{if .}}<ul class="back">{{range .}}<li>{{if .Broken}}<span class="wl broken" title="없는 문서">{{.Ref}}</span>{{else}}<a href="{{.Href}}" title="{{.Summary}}"><span class="id">{{.Ref}}</span> {{.Title}}</a> {{template "status" .Status}}{{if .Via}}<div class="via">{{.Via}}</div>{{end}}{{end}}</li>{{end}}</ul>{{else}}<p class="none">없음</p>{{end}}{{end}}
+{{define "linkrows"}}{{if .}}<ul class="back">{{range .}}<li>{{if .Broken}}<span class="wl broken" title="{{t "missing document"}}">{{.Ref}}</span>{{else}}<a href="{{.Href}}" title="{{.Summary}}"><span class="id">{{.Ref}}</span> {{.Title}}</a> {{template "status" .Status}}{{if .Via}}<div class="via">{{.Via}}</div>{{end}}{{end}}</li>{{end}}</ul>{{else}}<p class="none">{{t "none"}}</p>{{end}}{{end}}

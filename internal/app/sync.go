@@ -14,14 +14,17 @@ import (
 )
 
 func init() {
-	register(command{name: "sync", usage: "sync [-m 메시지] [--branch] [--continue] [--no-push]",
+	register(command{name: "sync", usage: "sync [-m message] [--branch] [--continue] [--no-push]",
 		summary: "check → index → commit → pull --rebase → push", v1: true, run: cmdSync})
 }
 
+// blockingWarnings are phrases from wiki warnings (translated like the warnings themselves).
+var blockingWarnings = []string{"points to a missing ID", "missing required fields", "duplicate ID", "change without history", "cannot read the history file"}
+
 // blocking은 sync를 멈추는 경고: 기억 자체가 망가지는 것 (ADR-0005 원칙 3의 예외).
 func blocking(warn string) bool {
-	for _, k := range []string{"없는 ID", "필수 필드", "중복 ID", "이력 없는 변경", "이력 파일"} {
-		if strings.Contains(warn, k) {
+	for _, k := range blockingWarnings {
+		if strings.Contains(warn, T(k)) {
 			return true
 		}
 	}
@@ -66,13 +69,13 @@ func commitMessage(w *wiki.Wiki, root string) string {
 	}
 	var parts []string
 	if len(added) > 0 {
-		parts = append(parts, "새 "+strings.Join(wiki.SortedKeys(added), ", "))
+		parts = append(parts, T("new ")+strings.Join(wiki.SortedKeys(added), ", "))
 	}
 	if len(changed) > 0 {
-		parts = append(parts, "수정 "+strings.Join(wiki.SortedKeys(changed), ", "))
+		parts = append(parts, T("changed ")+strings.Join(wiki.SortedKeys(changed), ", "))
 	}
 	if other > 0 {
-		parts = append(parts, fmt.Sprintf("기타 파일 %d", other))
+		parts = append(parts, fmt.Sprintf(T("other files %d"), other))
 	}
 	if len(parts) == 0 {
 		return "llmw sync: INDEX"
@@ -82,10 +85,10 @@ func commitMessage(w *wiki.Wiki, root string) string {
 
 func cmdSync(e *Env) int {
 	fs := newFlags(e, "sync")
-	msg := fs.String("m", "", "커밋 메시지 (없으면 자동)")
-	branch := fs.Bool("branch", false, "main 대신 llmw/<날짜> 브랜치로 push")
-	cont := fs.Bool("continue", false, "충돌을 고친 뒤 이어서")
-	noPush := fs.Bool("no-push", false, "commit까지만")
+	msg := fs.String("m", "", "commit message (automatic when empty)")
+	branch := fs.Bool("branch", false, "push to a llmw/<date> branch instead of main")
+	cont := fs.Bool("continue", false, "continue after fixing conflicts")
+	noPush := fs.Bool("no-push", false, "stop after commit")
 	if _, err := parse(fs, e.Args); err != nil {
 		return ExitUsage
 	}
@@ -95,11 +98,11 @@ func cmdSync(e *Env) int {
 	}
 	root := r.Root
 	if _, err := git(root, "rev-parse", "--git-dir"); err != nil {
-		return e.fail(fmt.Errorf("위키가 git 저장소가 아님: %s", root))
+		return e.fail(fmt.Errorf(T("the wiki is not a git repository: %s"), root))
 	}
 	if *cont {
 		if out, err := git(root, "rebase", "--continue"); err != nil {
-			return e.fail(fmt.Errorf("rebase --continue 실패:\n%s", out))
+			return e.fail(fmt.Errorf(T("rebase --continue failed:\n%s"), out))
 		}
 		return push(e, root, *branch, *noPush)
 	}
@@ -111,21 +114,21 @@ func cmdSync(e *Env) int {
 		}
 	}
 	if len(stop) > 0 {
-		fmt.Fprintf(e.Err, "멈춤: 오류 %d개 (고친 뒤 다시 sync)\n", len(stop))
+		fmt.Fprintf(e.Err, T("stopped: %d error(s) (fix them, then sync again)\n"), len(stop))
 		for _, x := range stop {
 			fmt.Fprintln(e.Err, "  "+x)
 		}
 		return ExitFail
 	}
 	if n := len(warns); n > 0 {
-		fmt.Fprintf(e.Out, "경고 %d개 (계속함) — llmw check\n", n)
+		fmt.Fprintf(e.Out, T("%d warning(s) (continuing) — llmw check\n"), n)
 	}
 	if err := w.WriteIndexes(); err != nil {
 		return e.fail(err)
 	}
 	// 위키 문서(.md)만 올린다. 같은 저장소의 코드(cli/) 변경은 사람이 따로 커밋한다.
 	if out, err := git(root, "add", "-A", "--", "*.md"); err != nil {
-		return e.fail(fmt.Errorf("git add 실패: %s", out))
+		return e.fail(fmt.Errorf(T("git add failed: %s"), out))
 	}
 	if _, err := git(root, "diff", "--cached", "--quiet"); err != nil {
 		m := *msg
@@ -133,19 +136,19 @@ func cmdSync(e *Env) int {
 			m = commitMessage(w, root)
 		}
 		if out, err := git(root, "commit", "-q", "-m", m); err != nil {
-			return e.fail(fmt.Errorf("commit 실패: %s", out))
+			return e.fail(fmt.Errorf(T("commit failed: %s"), out))
 		}
 		fmt.Fprintln(e.Out, "commit: "+m)
 	} else {
-		fmt.Fprintln(e.Out, "commit: 바뀐 것 없음")
+		fmt.Fprintln(e.Out, T("commit: nothing changed"))
 	}
 	if _, err := git(root, "rev-parse", "--abbrev-ref", "@{u}"); err != nil {
-		fmt.Fprintln(e.Out, "pull: 추적 브랜치 없음, 건너뜀")
+		fmt.Fprintln(e.Out, T("pull: no upstream branch, skipped"))
 		return push(e, root, *branch, *noPush)
 	}
 	if out, err := git(root, "pull", "--rebase", "-q"); err != nil {
 		if code, ok := resolveIndexConflicts(e, root); !ok {
-			fmt.Fprintf(e.Err, "pull --rebase 충돌. 파일을 고치고 `git add` 후 `llmw sync --continue`\n%s\n", out)
+			fmt.Fprintf(e.Err, T("pull --rebase conflict. Fix the files, `git add` them, then `llmw sync --continue`\n%s\n"), out)
 			return code
 		}
 	}
@@ -179,7 +182,7 @@ func resolveIndexConflicts(e *Env, root string) (int, bool) {
 		if _, err := git(root, append([]string{"add"}, files...)...); err != nil {
 			return ExitFail, false
 		}
-		fmt.Fprintf(e.Out, "INDEX 충돌 %d개 다시 만들어 해결\n", len(files))
+		fmt.Fprintf(e.Out, T("resolved %d INDEX conflict(s) by rebuilding\n"), len(files))
 		if _, err := git(root, "rebase", "--continue"); err == nil {
 			if st, _ := git(root, "status"); !strings.Contains(st, "rebase in progress") {
 				return ExitOK, true
@@ -194,22 +197,22 @@ func push(e *Env, root string, toBranch, noPush bool) int {
 		return ExitOK
 	}
 	if ahead, err := gitOut(root, "rev-list", "--count", "@{u}..HEAD"); err == nil && ahead == "0" && !toBranch {
-		fmt.Fprintln(e.Out, "push: 보낼 것 없음")
+		fmt.Fprintln(e.Out, T("push: nothing to send"))
 		return ExitOK
 	}
 	if !toBranch {
 		out, err := git(root, "push", "-q")
 		if err == nil {
-			fmt.Fprintln(e.Out, "push: 완료")
+			fmt.Fprintln(e.Out, T("push: done"))
 			return ExitOK
 		}
-		fmt.Fprintf(e.Out, "push 거부 (%s) → 브랜치로\n", firstLine(out))
+		fmt.Fprintf(e.Out, T("push rejected (%s) → pushing a branch\n"), firstLine(out))
 	}
 	b := "llmw/" + wiki.Now().Format("20060102-1504")
 	if out, err := git(root, "push", "-q", "origin", "HEAD:refs/heads/"+b); err != nil {
-		return e.fail(fmt.Errorf("push 실패: %s", out))
+		return e.fail(fmt.Errorf(T("push failed: %s"), out))
 	}
-	fmt.Fprintf(e.Out, "push: %s 브랜치 (main에 합치려면 PR)\n", b)
+	fmt.Fprintf(e.Out, T("push: branch %s (open a PR to merge into main)\n"), b)
 	return ExitOK
 }
 

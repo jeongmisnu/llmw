@@ -4,20 +4,58 @@ package app
 // AI용 요약은 guide가 맡고, 여기서는 설명과 예를 넉넉히 둔다. AI 경로(guide, context, 오류 메시지)의 출력은 늘리지 않는다.
 
 import (
+	"embed"
 	_ "embed"
 	"fmt"
 	"io"
 	"strings"
+
+	"github.com/jeongmisnu/llmw/internal/i18n"
 )
 
-var (
-	//go:embed help/overview.txt
-	helpOverview string
-	//go:embed help/commands.txt
-	helpCommandsText string
+//go:embed help
+var helpFS embed.FS
 
-	helpCommands = parseHelp(helpCommandsText)
-)
+// helpText는 언어별 도움말 (help/<언어>/overview.txt, commands.txt). 없는 언어·항목은 영어로.
+type helpText struct {
+	overview string
+	commands map[string]string
+}
+
+var helpByLang = loadHelp()
+
+func loadHelp() map[string]helpText {
+	out := map[string]helpText{}
+	dirs, _ := helpFS.ReadDir("help")
+	for _, d := range dirs {
+		if !d.IsDir() {
+			continue
+		}
+		ov, _ := helpFS.ReadFile("help/" + d.Name() + "/overview.txt")
+		cm, _ := helpFS.ReadFile("help/" + d.Name() + "/commands.txt")
+		out[d.Name()] = helpText{overview: string(ov), commands: parseHelp(string(cm))}
+	}
+	return out
+}
+
+func helpOverview() string {
+	if h := helpByLang[i18n.Lang()]; h.overview != "" {
+		return h.overview
+	}
+	return helpByLang[i18n.Default].overview
+}
+
+// helpTopics는 명령이 아닌 도움말 항목.
+var helpTopics = map[string]bool{"lang": true}
+
+// helpTopic은 명령이나 주제(lang 등) 하나의 도움말.
+func helpTopic(name string) (string, bool) {
+	if h, ok := helpByLang[i18n.Lang()].commands[name]; ok {
+		return h, true
+	}
+	h, ok := helpByLang[i18n.Default].commands[name]
+	return h, ok
+}
 
 // parseHelp는 "== 이름" 줄로 나눈 명령별 도움말을 읽는다.
 func parseHelp(text string) map[string]string {
@@ -43,16 +81,16 @@ func parseHelp(text string) map[string]string {
 }
 
 func printHelp(w io.Writer) {
-	fmt.Fprintf(w, "llmw %s — %s", Version, helpOverview)
+	fmt.Fprintf(w, "llmw %s — %s", Version, helpOverview())
 }
 
 // printCommandHelp는 명령 하나의 도움말. 설명이 없으면 사용법 한 줄로 대신한다.
 func printCommandHelp(w io.Writer, c *command) {
-	if h, ok := helpCommands[c.name]; ok {
+	if h, ok := helpTopic(c.name); ok {
 		fmt.Fprint(w, h)
 		return
 	}
-	fmt.Fprintf(w, "사용법: llmw %s\n  %s\n", c.usage, c.summary)
+	fmt.Fprintf(w, T("usage: llmw %s\n  %s\n"), T(c.usage), T(c.summary))
 }
 
 // wantsHelp는 명령 인자에 -h나 --help가 있는지 본다 ("--" 뒤는 값이라 보지 않는다).
@@ -72,11 +110,11 @@ func isHelpArg(a string) bool { return a == "-h" || a == "--help" || a == "-help
 
 // unknownCommand는 모르는 명령 오류. 비슷한 명령이 있으면 함께 알려 준다.
 func unknownCommand(w io.Writer, name string) {
-	fmt.Fprintf(w, "오류: 모르는 명령 %q.", name)
+	fmt.Fprintf(w, T("error: unknown command %q."), name)
 	if s := suggest(name); s != "" {
-		fmt.Fprintf(w, " 혹시 `llmw %s`?", s)
+		fmt.Fprintf(w, T(" Did you mean `llmw %s`?"), s)
 	}
-	fmt.Fprintln(w, " 목록은 `llmw --help`")
+	fmt.Fprintln(w, T(" See `llmw --help` for the list"))
 }
 
 // suggest는 편집 거리 2 이하로 가장 가까운 명령 이름.

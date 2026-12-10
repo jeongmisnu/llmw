@@ -345,7 +345,7 @@ func (r *renderer) inline(src string) string {
 			return hold(fmt.Sprintf(`<a class="wl" href="%s" title="%s">%s</a>`,
 				html.EscapeString(href), html.EscapeString(title), html.EscapeString(target)))
 		}
-		return hold(fmt.Sprintf(`<span class="wl broken" title="없는 문서">%s</span>`, html.EscapeString(target)))
+		return hold(fmt.Sprintf(`<span class="wl broken" title="%s">%s</span>`, html.EscapeString(T("missing document")), html.EscapeString(target)))
 	})
 	src = mdLinkRE.ReplaceAllStringFunc(src, func(m string) string {
 		p := mdLinkRE.FindStringSubmatch(m)

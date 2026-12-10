@@ -31,7 +31,7 @@ var kindStatus = map[string]string{
 }
 
 func init() {
-	register(command{name: "guide", usage: "guide [adr|q|spec|plan|log|rules]", summary: "AI용 짧은 사용법 (처음 한 번)", v1: true, run: cmdGuide})
+	register(command{name: "guide", usage: "guide [adr|q|spec|plan|log|rules]", summary: "a short guide for AI (read once)", v1: true, run: cmdGuide})
 }
 
 func cmdGuide(e *Env) int {
@@ -46,7 +46,7 @@ func cmdGuide(e *Env) int {
 	}
 	k, ok := wiki.Kinds[topic]
 	if !ok {
-		fmt.Fprintln(e.Err, "사용법: llmw "+lookup("guide").usage)
+		fmt.Fprintln(e.Err, T("usage: llmw ")+T(lookup("guide").usage))
 		return ExitUsage
 	}
 	root := ""

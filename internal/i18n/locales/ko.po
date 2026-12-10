@@ -1,0 +1,952 @@
+# Korean messages for llmw. Format and rules: TRANSLATING.md.
+# msgid = English text in the code (do not change here), msgstr = Korean.
+
+msgid "new adr|q|log \"title\" | new spec|plan <name> \"title\"  [--summary line] [--body -|text] [--meta k=v]... [--slug s]"
+msgstr "new adr|q|log \"제목\" | new spec|plan <이름> \"제목\"  [--summary 한줄] [--body -|텍스트] [--meta k=v]... [--slug s]"
+
+msgid "create a document (numbered automatically, --body - reads stdin)"
+msgstr "문서 만들기 (번호 자동, --body -는 표준 입력)"
+
+msgid "set <ID> [status] [key=value | key+=value,value]... [--approved \"user's words\"] [--note reason]"
+msgstr "set <ID> [status] [키=값 | 키+=값,값]... [--approved \"사람 말\"] [--note 이유]"
+
+msgid "change status and front matter (--approved for finished documents)"
+msgstr "status·머리말 바꾸기 (끝맺은 문서는 --approved)"
+
+msgid "supersede <old ADR> <new ADR> --approved \"user's words\""
+msgstr "supersede <옛ADR> <새ADR> --approved \"사람 말\""
+
+msgid "replace an old decision with a new one"
+msgstr "옛 결정을 새 결정으로 대체"
+
+msgid "link the ADR that answers a question"
+msgstr "질문에 답한 ADR 연결"
+
+msgid "fix <ID> \"old\" \"new\" --note reason [--approved \"user's words\"]"
+msgstr "fix <ID> \"옛\" \"새\" --note 이유 [--approved \"사람 말\"]"
+
+msgid "change body text + history (a wording fix without approval)"
+msgstr "본문 바꾸기 + 이력 (허락 없으면 표기 수정)"
+
+msgid "history <ID> [--full] [--record reason [--approved \"user's words\"]]"
+msgstr "history <ID> [--full] [--record 이유 [--approved \"사람 말\"]]"
+
+msgid "show the change history, or record a change made by hand"
+msgstr "수정 이력 보기·손으로 바꾼 것 기록"
+
+msgid "revert <ID> <number> [--approved \"user's words\"]"
+msgstr "revert <ID> <번호> [--approved \"사람 말\"]"
+
+msgid "undo a change history entry"
+msgstr "수정 이력 항목 되돌리기"
+
+msgid "ack <ID> <number|all>"
+msgstr "ack <ID> <번호|all>"
+
+msgid "the user has seen a wording fix"
+msgstr "표기 수정을 사람이 확인함"
+
+msgid "project add <key> \"name\" | project list"
+msgstr "project add <키> \"이름\" | project list"
+
+msgid "manage projects"
+msgstr "프로젝트 관리"
+
+msgid "%d warning(s) — llmw check\n"
+msgstr "경고 %d개 — llmw check\n"
+
+msgid "refused: %s is %s (a finished document). A %s needs the user's approval first.\n"
+msgstr "거부: %s은(는) %s(끝맺은 문서). %s은 사람 허락이 먼저다.\n"
+
+msgid "Ask the user, then run again with their words in --approved \"...\". For a wording fix that keeps the meaning, use llmw fix.\n"
+msgstr "사람에게 묻고, 허락한 말 원문을 --approved \"...\"로 넣어 다시 실행. 뜻이 안 바뀌는 표기 수정이면 llmw fix.\n"
+
+msgid "usage: llmw "
+msgstr "사용법: llmw "
+
+msgid "kind must be one of adr q spec plan log\n"
+msgstr "종류는 adr q spec plan log 중 하나\n"
+
+msgid "usage: llmw new %s <name> \"title\"\n"
+msgstr "사용법: llmw new %s <이름> \"제목\"\n"
+
+msgid "usage: llmw new %s \"title\"\n"
+msgstr "사용법: llmw new %s \"제목\"\n"
+
+msgid "no template: %v"
+msgstr "템플릿 없음: %v"
+
+msgid "already exists: %s"
+msgstr "이미 있음: %s"
+
+msgid "--meta takes key=value (not id): %q\n"
+msgstr "--meta는 키=값 (id 제외): %q\n"
+
+msgid "  summary is empty → llmw set %s summary=\"one line\"\n"
+msgstr "  summary 비어 있음 → llmw set %s summary=\"한 줄\"\n"
+
+msgid "  body is still the template → fill the file or create it again with --body (sections: llmw guide %s)\n"
+msgstr "  본문은 템플릿 그대로 → 파일을 채우거나 --body로 다시 만들기 (섹션: llmw guide %s)\n"
+
+msgid "  missing template sections: %s\n"
+msgstr "  템플릿 섹션 없음: %s\n"
+
+msgid " (nothing changed)"
+msgstr " (바뀐 것 없음)"
+
+msgid "status change"
+msgstr "상태 변경"
+
+msgid "content change"
+msgstr "내용 변경"
+
+msgid "revert"
+msgstr "되돌림"
+
+msgid "change"
+msgstr "변경"
+
+msgid "%s: the text to replace appears %d times (it must appear exactly once). Add surrounding text to tell them apart"
+msgstr "%s: 바꿀 글이 %d번 나옴 (정확히 1번이어야 함). 앞뒤 글을 더 넣어 구별할 것"
+
+msgid " · history %d(%s)"
+msgstr " · 이력 %d(%s)"
+
+msgid " · tell the user"
+msgstr " · 사람에게 알릴 것"
+
+msgid "%s not found (scope: %s). Search with llmw find"
+msgstr "%s 을(를) 찾지 못함 (범위: %s). llmw find로 찾기"
+
+msgid "+= works only on list fields (%s)"
+msgstr "+=는 목록 필드만 (%s)"
+
+msgid "status must be one of %s"
+msgstr "status는 %s 중 하나"
+
+msgid "%s not found"
+msgstr "%s 을(를) 찾지 못함"
+
+msgid "%s → superseded%s, replaced by %s%s\n"
+msgstr "%s → superseded%s, %s가 대체%s\n"
+
+msgid "  note: the status of %s is still %s\n"
+msgstr "  참고: %s의 status는 아직 %s\n"
+
+msgid "--note reason is required"
+msgstr "--note 이유가 필요함"
+
+msgid " (not a finished document, so fixed without history)"
+msgstr " (끝맺은 문서가 아니라 이력 없이 고침)"
+
+msgid "%s: fixed%s\n"
+msgstr "%s: 고침%s\n"
+
+msgid "%s is not a finished document, so it keeps no history"
+msgstr "%s은(는) 끝맺은 문서가 아니라 이력을 남기지 않는다"
+
+msgid "%s: recorded%s\n"
+msgstr "%s: 기록%s\n"
+
+msgid "%s: no history\n"
+msgstr "%s: 이력 없음\n"
+
+msgid " approved: "
+msgstr " 허락: "
+
+msgid "(diff: %s or --full)\n"
+msgstr "(diff: %s 또는 --full)\n"
+
+msgid "%s has no history entry %d"
+msgstr "%s 이력 %d번 없음"
+
+msgid "%s history entry %d has no recorded text and cannot be undone (undo it with git)"
+msgstr "%s 이력 %d번은 내용이 기록되지 않아 되돌릴 수 없음 (git으로 되돌릴 것)"
+
+msgid "%s: history %d reverted%s\n"
+msgstr "%s: 이력 %d 되돌림%s\n"
+
+msgid "%s: no pending entry %s"
+msgstr "%s: 확인 대기 항목 %s 없음"
+
+msgid "%s: %d acknowledged\n"
+msgstr "%s: 확인 %d개\n"
+
+msgid "(no projects)"
+msgstr "(프로젝트 없음)"
+
+msgid "usage: llmw project add <key> \"name\""
+msgstr "사용법: llmw project add <키> \"이름\""
+
+msgid "bad key %q (lowercase letters, digits and hyphens; not 'common')"
+msgstr "키 형식 오류: %q (영문 소문자·숫자·하이픈, 'common' 불가)"
+
+msgid "already exists: projects/%s"
+msgstr "이미 있음: projects/%s"
+
+msgid "+ projects/%s/ → fill in the summary and TL;DR in PROJECT.md\n"
+msgstr "+ projects/%s/ → PROJECT.md의 summary와 TL;DR을 채울 것\n"
+
+msgid "init | init --wiki [path]"
+msgstr "init | init --wiki [경로]"
+
+msgid "connect a code repository to a wiki project (asks). --wiki makes a new wiki"
+msgstr "코드 저장소를 위키 프로젝트와 연결 (묻기). --wiki는 새 위키"
+
+msgid "link <key> --agents claude,gpt,gemini [--path wiki-path]"
+msgstr "link <키> --agents claude,gpt,gemini [--path 위키경로]"
+
+msgid "init without questions (for AI and scripts)"
+msgstr "init을 묻지 않고 실행 (AI·스크립트용)"
+
+msgid "undo link (removes .llmw-link, the llmw block, hooks)"
+msgstr "link 되돌리기 (.llmw-link, llmw 블록, 훅 제거)"
+
+msgid "unknown AI %q (claude, gpt, gemini)"
+msgstr "모르는 AI %q (claude, gpt, gemini)"
+
+msgid "  Codex: trust this hook once in /hooks before it runs"
+msgstr "  Codex: 처음 한 번 /hooks에서 이 훅을 신뢰(trust)해야 돈다"
+
+msgid "  note: CLAUDE.md has an old wiki import line (llm-wiki/CLAUDE.md). The llmw block replaces it, so you can remove it"
+msgstr "  참고: CLAUDE.md에 옛 위키 임포트 줄(llm-wiki/CLAUDE.md)이 있음. llmw 블록이 대신하므로 지워도 된다"
+
+msgid "linked: %s → %s (%s)\n"
+msgstr "연결: %s → %s (%s)\n"
+
+msgid "not linked (no %s)"
+msgstr "연결 안 됨 (%s 없음)"
+
+msgid "projects:"
+msgstr "프로젝트:"
+
+msgid "key to link (for a new project, run `llmw project add` first): "
+msgstr "연결할 키 (새 프로젝트면 `llmw project add` 먼저): "
+
+msgid "AI tools in use (numbers, comma-separated): 1) Claude 2) GPT(Codex) 3) Gemini: "
+msgstr "쓰는 AI 번호 (여러 개는 쉼표): 1) Claude 2) GPT(Codex) 3) Gemini: "
+
+msgid "bad number: %q"
+msgstr "번호 오류: %q"
+
+msgid "already a wiki: %s"
+msgstr "이미 위키: %s"
+
+msgid "new wiki: %s → `llmw project add <key> \"name\"`\n"
+msgstr "새 위키: %s → `llmw project add <키> \"이름\"`\n"
+
+msgid "llmw %s: not implemented yet."
+msgstr "llmw %s: 아직 구현 전."
+
+msgid " Use `./wiki %s` for now."
+msgstr " 지금은 `./wiki %s`를 쓴다."
+
+msgid "the wiki root and key found, and why"
+msgstr "찾은 위키 루트, 키, 근거"
+
+msgid "rebuild every INDEX.md"
+msgstr "모든 INDEX.md 다시 만들기"
+
+msgid "check links, IDs, required fields and writing rules (changes no files)"
+msgstr "링크·ID·필수 필드·작성 규칙 검사 (파일 안 바꿈)"
+
+msgid "show the INDEX of the current scope"
+msgstr "현재 범위의 INDEX 보기"
+
+msgid "find <query>"
+msgstr "find <검색어>"
+
+msgid "search IDs, titles and summaries in every scope"
+msgstr "모든 범위의 ID·제목·요약 검색"
+
+msgid "front matter + first section"
+msgstr "머리말 + 첫 섹션"
+
+msgid "document file path"
+msgstr "문서 파일 경로"
+
+msgid "decision history (by date). With an ID: lineage, history, related sessions"
+msgstr "결정 이력 (날짜순). ID를 주면 계보·이력·관련 세션"
+
+msgid "renumber <ID> [--path file] [--refs ID,ID] [--dry-run]"
+msgstr "renumber <ID> [--path 파일] [--refs ID,ID] [--dry-run]"
+
+msgid "resolve a number clash (the newer document gets the next number)"
+msgstr "번호 충돌 해결 (나중에 생긴 쪽에 다음 번호)"
+
+msgid "wiki: %s (%s)\n"
+msgstr "위키: %s (%s)\n"
+
+msgid "scope: %s (%s)\n"
+msgstr "범위: %s (%s)\n"
+
+msgid "link file: %s\n"
+msgstr "연결 파일: %s\n"
+
+msgid "warning: no projects/%s/PROJECT.md\n"
+msgstr "경고: projects/%s/PROJECT.md 없음\n"
+
+msgid "%s: %d project(s), %d document(s), %d warning(s)\n"
+msgstr "%s: 프로젝트 %d개, 문서 %d개, 경고 %d개\n"
+
+msgid "  warning: %s\n"
+msgstr "  경고: %s\n"
+
+msgid "INDEX updated"
+msgstr "INDEX 갱신"
+
+msgid "check"
+msgstr "검사"
+
+msgid "usage: llmw find <query>"
+msgstr "사용법: llmw find <검색어>"
+
+msgid "not in any front matter. To search bodies too: grep -rn '<query>' --include='*.md' ."
+msgstr "머리말에는 없음. 본문까지 찾으려면: grep -rn '<검색어>' --include='*.md' ."
+
+msgid "usage: llmw %s <ID>\n"
+msgstr "사용법: llmw %s <ID>\n"
+
+msgid "%s not found (scope: %s)"
+msgstr "%s 을(를) 찾지 못함 (범위: %s)"
+
+msgid "\n(sections left out: %s — --full shows all)\n"
+msgstr "\n(생략된 섹션: %s — --full로 전체)\n"
+
+msgid "sync [-m message] [--branch] [--continue] [--no-push]"
+msgstr "sync [-m 메시지] [--branch] [--continue] [--no-push]"
+
+msgid "new "
+msgstr "새 "
+
+msgid "changed "
+msgstr "수정 "
+
+msgid "other files %d"
+msgstr "기타 파일 %d"
+
+msgid "the wiki is not a git repository: %s"
+msgstr "위키가 git 저장소가 아님: %s"
+
+msgid "rebase --continue failed:\n%s"
+msgstr "rebase --continue 실패:\n%s"
+
+msgid "stopped: %d error(s) (fix them, then sync again)\n"
+msgstr "멈춤: 오류 %d개 (고친 뒤 다시 sync)\n"
+
+msgid "%d warning(s) (continuing) — llmw check\n"
+msgstr "경고 %d개 (계속함) — llmw check\n"
+
+msgid "git add failed: %s"
+msgstr "git add 실패: %s"
+
+msgid "commit failed: %s"
+msgstr "commit 실패: %s"
+
+msgid "commit: nothing changed"
+msgstr "commit: 바뀐 것 없음"
+
+msgid "pull: no upstream branch, skipped"
+msgstr "pull: 추적 브랜치 없음, 건너뜀"
+
+msgid "pull --rebase conflict. Fix the files, `git add` them, then `llmw sync --continue`\n%s\n"
+msgstr "pull --rebase 충돌. 파일을 고치고 `git add` 후 `llmw sync --continue`\n%s\n"
+
+msgid "resolved %d INDEX conflict(s) by rebuilding\n"
+msgstr "INDEX 충돌 %d개 다시 만들어 해결\n"
+
+msgid "push: nothing to send"
+msgstr "push: 보낼 것 없음"
+
+msgid "push: done"
+msgstr "push: 완료"
+
+msgid "push rejected (%s) → pushing a branch\n"
+msgstr "push 거부 (%s) → 브랜치로\n"
+
+msgid "push failed: %s"
+msgstr "push 실패: %s"
+
+msgid "push: branch %s (open a PR to merge into main)\n"
+msgstr "push: %s 브랜치 (main에 합치려면 PR)\n"
+
+msgid "environment variable "
+msgstr "환경 변수 "
+
+msgid "above the current folder: "
+msgstr "현재 폴더 위의 "
+
+msgid " path"
+msgstr "의 path"
+
+msgid "clone search ("
+msgstr "클론 찾기 ("
+
+msgid "wiki folder does not exist: %s (%s)"
+msgstr "위키 폴더가 없음: %s (%s)"
+
+msgid "default"
+msgstr "기본값"
+
+msgid "current folder inside the wiki"
+msgstr "위키 안 현재 폴더"
+
+msgid "id cannot be changed"
+msgstr "id는 바꾸지 않는다"
+
+msgid "the old text is empty or the same as the new text"
+msgstr "옛 글이 비었거나 새 글과 같음"
+
+msgid "cannot link to common. Create a project first with `llmw project add <key> \"name\"`"
+msgstr "common에는 연결하지 않는다. `llmw project add <키> \"이름\"`로 프로젝트를 먼저 만들 것"
+
+msgid "cannot link the wiki repository itself (run this in a code repository)"
+msgstr "위키 저장소 자체는 연결하지 않는다 (코드 저장소에서 실행)"
+
+msgid "wiki not found"
+msgstr "위키를 찾지 못함"
+
+msgid "reverted %d"
+msgstr "%d번 되돌림"
+
+msgid "body"
+msgstr "본문"
+
+msgid " (approved)"
+msgstr " (허락 있음)"
+
+msgid " [pending]"
+msgstr " [확인 대기]"
+
+msgid "cannot read the history file: "
+msgstr "이력 파일을 읽지 못함: "
+
+msgid "usage: llmw log [<ID>] [-n 30] [--all] [--sessions]"
+msgstr "사용법: llmw log [<ID>] [-n 30] [--all] [--sessions]"
+
+msgid "recorded [%s] %s"
+msgstr "기록 [%s] %s"
+
+msgid "session — "
+msgstr "세션 — "
+
+msgid "no records"
+msgstr "기록 없음"
+
+msgid "(%d line(s) left out — -n 0 shows all)\n"
+msgstr "(생략 %d줄 — -n 0으로 전부)\n"
+
+msgid "lineage: "
+msgstr "계보: "
+
+msgid "answer: "
+msgstr "답: "
+
+msgid "recorded"
+msgstr "기록"
+
+msgid "\ndocuments that point here: "
+msgstr "\n이 문서를 가리키는 문서: "
+
+msgid "no scope '%s'"
+msgstr "범위 '%s' 없음"
+
+msgid "%s: only numbered documents (ADR, Q, LOG) can be renumbered"
+msgstr "%s: 번호로 매기는 문서(ADR, Q, LOG)만 renumber할 수 있음"
+
+msgid "%s: not a file with id %s (candidates: %s)"
+msgstr "%s: id가 %s인 파일이 아님 (후보: %s)"
+
+msgid "%s: no number clash (%d file(s) with this id). Use --path to renumber anyway"
+msgstr "%s: 번호 충돌 없음 (같은 id 파일 %d개). 그래도 바꾸려면 --path"
+
+msgid "--refs %s not found"
+msgstr "--refs %s 을(를) 찾지 못함"
+
+msgid "  %s: no reference to %s\n"
+msgstr "  %s: %s 참조 없음\n"
+
+msgid "  fixed references: %s\n"
+msgstr "  참조 고침: %s\n"
+
+msgid "%s already exists"
+msgstr "%s 이미 있음"
+
+msgid "  finished document, so recorded as history %d (wording) · tell the user\n"
+msgstr "  끝맺은 문서라 이력 %d(표기)에 남김 · 사람에게 알릴 것\n"
+
+msgid "  %s is a finished document: llmw fix %s \"[[%s]]\" \"[[%s]]\" --note \"resolve number clash\"\n"
+msgstr "  %s는 끝맺은 문서: llmw fix %s \"[[%s]]\" \"[[%s]]\" --note \"번호 충돌 해결\"\n"
+
+msgid "  documents that point to %s: %s\n  if any of them meant %s, fix the reference in that document\n"
+msgstr "  %s를 가리키는 문서: %s\n  이 중 %s를 뜻한 문서가 있으면 그 문서의 참조를 고칠 것\n"
+
+msgid "error: %v\n"
+msgstr "오류: %v\n"
+
+msgid "%s needs a value"
+msgstr "%s 뒤에 값이 필요함"
+
+msgid "more: llmw %s --help\n"
+msgstr "자세히: llmw %s --help\n"
+
+msgid "error: unknown option %s\n"
+msgstr "오류: 모르는 옵션 %s\n"
+
+msgid "unknown option %s"
+msgstr "모르는 옵션 %s"
+
+msgid "no project '%s' (%s). See `llmw project list`"
+msgstr "프로젝트 '%s' 없음 (%s). `llmw project list`로 확인"
+
+msgid "read-only web viewer for users"
+msgstr "사람용 읽기 전용 웹 뷰어"
+
+msgid "caution: %s can be opened from other machines. There is no authentication, so use it only on a network you trust.\n"
+msgstr "주의: %s 은(는) 다른 기기에서도 열린다. 인증이 없으니 믿는 망에서만 쓴다.\n"
+
+msgid "wiki viewer (read-only): %s\nwiki: %s\nPress Ctrl+C to stop\n"
+msgstr "위키 뷰어 (읽기 전용): %s\n위키: %s\n끝내려면 Ctrl+C\n"
+
+msgid "a short guide for AI (read once)"
+msgstr "AI용 짧은 사용법 (처음 한 번)"
+
+msgid "error: unknown command %q."
+msgstr "오류: 모르는 명령 %q."
+
+msgid " Did you mean `llmw %s`?"
+msgstr " 혹시 `llmw %s`?"
+
+msgid " See `llmw --help` for the list"
+msgstr " 목록은 `llmw --help`"
+
+msgid "usage: llmw %s\n  %s\n"
+msgstr "사용법: llmw %s\n  %s\n"
+
+msgid "%w. Use --wiki <path>, LLMW_ROOT, or connect with `llmw link`"
+msgstr "%w. --wiki <경로>, LLMW_ROOT, 또는 `llmw link`로 연결"
+
+msgid "session start context (confirmed decisions, rejected alternatives, open questions)"
+msgstr "세션 시작 맥락 (확정 결정·버린 대안·열린 질문)"
+
+msgid "drafts, open questions, warnings, pending acks, uncommitted and unpushed changes"
+msgstr "초안·열린 질문·경고·확인 대기·미커밋·미푸시"
+
+msgid "context [--budget N] [--full] [--json] [--hook | --hook-json]"
+msgstr "context [--budget N] [--full] [--json] [--hook | --hook-json]"
+
+msgid "in progress"
+msgstr "진행 중"
+
+msgid "open questions"
+msgstr "열린 질문"
+
+msgid "%d warning(s):"
+msgstr "경고 %d:"
+
+msgid "%d writing rule warning(s) — llmw check"
+msgstr "작성 규칙 경고 %d — llmw check"
+
+msgid "wording fixes waiting for the user: "
+msgstr "표기 수정 확인 대기: "
+
+msgid " — tell the user, then llmw ack <ID> all"
+msgstr " — 사용자에게 알리고 llmw ack <ID> all"
+
+msgid "%d uncommitted file(s) — llmw sync"
+msgstr "미커밋 파일 %d — llmw sync"
+
+msgid "unpushed commits: "
+msgstr "미푸시 커밋 "
+
+msgid "new commits on the remote: "
+msgstr "원격에 새 커밋 "
+
+msgid "scope %s\n"
+msgstr "범위 %s\n"
+
+msgid "nothing to do"
+msgstr "손볼 것 없음"
+
+msgid "missing sections: "
+msgstr "섹션 없음: "
+
+msgid "sections not in the template: "
+msgstr "템플릿에 없는 섹션: "
+
+msgid "section order differs from the template"
+msgstr "섹션 순서가 템플릿과 다름"
+
+msgid "alternative without a reason: "
+msgstr "이유 없는 대안: "
+
+msgid "%q(line %d)"
+msgstr "%q(%d줄)"
+
+msgid "relative time words "
+msgstr "상대 시간어 "
+
+msgid " → use absolute dates"
+msgstr " → 절대 날짜"
+
+msgid "pointing words "
+msgstr "지시어 "
+
+msgid "vague wording "
+msgstr "모호한 말투 "
+
+msgid " → state it as do / do not / prefer"
+msgstr " → 한다/하지 않는다/선호한다"
+
+msgid "%q(line %d)→%s"
+msgstr "%q(%d줄)→%s"
+
+msgid "words the glossary says not to use: "
+msgstr "glossary의 쓰지 않는 말 "
+
+msgid "HTML tags (plain Markdown only)"
+msgstr "HTML 태그 (평문 마크다운만)"
+
+msgid "emoji (plain Markdown only)"
+msgstr "이모지 (평문 마크다운만)"
+
+msgid "projects/%s: no PROJECT.md (skipped)"
+msgstr "projects/%s: PROJECT.md 없음 (건너뜀)"
+
+msgid "projects/%s/PROJECT.md: summary is still the template"
+msgstr "projects/%s/PROJECT.md: summary가 템플릿 그대로"
+
+msgid "%s: missing required fields [%s]"
+msgstr "%s: 필수 필드 없음 [%s]"
+
+msgid "%s: summary is still the template (write a one-line summary)"
+msgstr "%s: summary가 템플릿 그대로 (한 줄 요약을 채울 것)"
+
+msgid "%s: duplicate ID %s (%s)"
+msgstr "%s: 중복 ID %s (%s)"
+
+msgid "%s: points to a missing ID → %s"
+msgstr "%s: 없는 ID를 가리킴 → %s"
+
+msgid "a name uses lowercase letters, digits and hyphens (e.g. auth, user-profile)"
+msgstr "이름은 영문 소문자·숫자·하이픈 (예: auth, user-profile)"
+
+msgid "no front matter"
+msgstr "머리말이 없음"
+
+msgid "writing rule"
+msgstr "작성 규칙"
+
+# Phrases that stop `llmw sync`. Each must appear inside the matching full warning above.
+msgid "points to a missing ID"
+msgstr "없는 ID를 가리킴"
+
+msgid "missing required fields"
+msgstr "필수 필드 없음"
+
+msgid "duplicate ID"
+msgstr "중복 ID"
+
+msgid "change without history"
+msgstr "이력 없는 변경"
+
+msgid "cannot read the history file"
+msgstr "이력 파일을 읽지 못함"
+
+msgid "%s: cannot read the history file (%v)"
+msgstr "%s: 이력 파일을 읽지 못함 (%v)"
+
+msgid "%s: change without history (a finished document. If the change was approved: `llmw history %s --record \"reason\" --approved \"user's words\"`)"
+msgstr "%s: 이력 없는 변경 (끝맺은 문서. 허락받은 변경이면 `llmw history %s --record \"이유\" --approved \"사람 말\"`)"
+
+msgid "bad history entry header: %q"
+msgstr "이력 머리줄 형식 오류: %q"
+
+msgid "bad history entry number: %q"
+msgstr "이력 번호 오류: %q"
+
+msgid "bad history set line %q: %v"
+msgstr "이력 set 줄 오류 %q: %v"
+
+msgid "no key"
+msgstr "키 없음"
+
+msgid "LLM wiki"
+msgstr "LLM 위키"
+
+msgid "read-only"
+msgstr "읽기 전용"
+
+msgid "search IDs, titles, bodies"
+msgstr "ID·제목·본문 검색"
+
+msgid "search"
+msgstr "검색"
+
+msgid "link graph"
+msgstr "연결 그래프"
+
+msgid "keyword search"
+msgstr "키워드 검색"
+
+msgid "%d question(s)"
+msgstr "질문 %d"
+
+msgid "wiki root"
+msgstr "위키 루트"
+
+msgid "reload for the latest"
+msgstr "새로고침하면 최신 내용"
+
+msgid "%d check warning(s)"
+msgstr "검사 경고 %d개"
+
+msgid "(none)"
+msgstr "(없음)"
+
+msgid "document link graph"
+msgstr "문서 연결 그래프"
+
+msgid "%d document(s) · %d link(s)"
+msgstr "문서 %d개 · 연결 %d개"
+
+msgid "center:"
+msgstr "중심:"
+
+msgid "show all"
+msgstr "전체 보기"
+
+msgid "distance"
+msgstr "거리"
+
+msgid "%d step"
+msgstr "%d단계"
+
+msgid "scope"
+msgstr "범위"
+
+msgid "session logs"
+msgstr "세션 기록"
+
+msgid "superseded, deprecated, archived"
+msgstr "대체·폐기·보관"
+
+msgid "show"
+msgstr "보기"
+
+msgid "confirmed"
+msgstr "확정"
+
+msgid "draft, proposed"
+msgstr "초안·제안"
+
+msgid "open question"
+msgstr "열린 질문"
+
+msgid "done, superseded"
+msgstr "끝남·대체"
+
+msgid "border = scope, fill = status, arrow = link direction. Wheel to zoom, drag to move, click a document to open it"
+msgstr "테두리 색 = 범위, 채움 = 상태, 화살표 = 가리키는 방향. 휠로 확대, 끌어서 이동, 문서를 누르면 열림"
+
+msgid "%d found"
+msgstr "%d개"
+
+msgid "several words: all must match; \"quotes\" keep a phrase together"
+msgstr "낱말 여러 개는 모두 포함, \"따옴표\"는 한 덩어리"
+
+msgid "query"
+msgstr "검색어"
+
+msgid "kind"
+msgstr "종류"
+
+msgid "status"
+msgstr "상태"
+
+msgid "No matching documents. Try fewer words, or set the filters to “all”."
+msgstr "맞는 문서 없음. 낱말을 줄이거나 필터를 “전체”로 바꿔 본다."
+
+msgid "Searches IDs, titles, summaries, front matter (relations, dates and more) and bodies. With several words, only documents that contain all of them are shown."
+msgstr "ID, 제목, 요약, 머리말(관계·날짜 등), 본문을 모두 찾는다. 낱말을 여러 개 넣으면 모두 들어 있는 문서만 나온다."
+
+msgid "common"
+msgstr "공용"
+
+msgid "file:"
+msgstr "파일:"
+
+msgid "change history"
+msgstr "수정 이력"
+
+msgid "enlarge"
+msgstr "크게 보기"
+
+msgid "no linked documents"
+msgstr "연결된 문서 없음"
+
+msgid "linked documents"
+msgstr "연결된 문서"
+
+msgid "this document points to"
+msgstr "이 문서가 가리킴"
+
+msgid "points to this document"
+msgstr "이 문서를 가리킴"
+
+msgid "contents"
+msgstr "목차"
+
+msgid "missing document"
+msgstr "없는 문서"
+
+msgid "none"
+msgstr "없음"
+
+msgid "applies to every project"
+msgstr "모든 프로젝트에 적용"
+
+msgid "code:"
+msgstr "코드:"
+
+msgid "projects"
+msgstr "프로젝트"
+
+msgid "%d document(s) · %d open question(s)"
+msgstr "문서 %d개 · 열린 질문 %d개"
+
+msgid "%d item(s)"
+msgstr "%d개"
+
+msgid "project overview"
+msgstr "프로젝트 개요"
+
+msgid "%d steps"
+msgstr "%d단계"
+
+msgid "read-only viewer: only AI changes the wiki, through llmw"
+msgstr "읽기 전용 뷰어: 위키는 AI가 llmw로만 고친다"
+
+msgid "cannot read the wiki: "
+msgstr "위키를 읽지 못함: "
+
+msgid " not found"
+msgstr " 없음"
+
+msgid "project "
+msgstr "프로젝트 "
+
+msgid "common (applies to every project)"
+msgstr "공용 (모든 프로젝트에 적용)"
+
+msgid "decisions not to redesign"
+msgstr "재설계하지 않는 결정"
+
+msgid "newest first"
+msgstr "최신순"
+
+msgid "superseded, deprecated, answered, archived"
+msgstr "대체·폐기·답변 완료·보관"
+
+msgid "This decision was superseded. "
+msgstr "이 결정은 대체되었다. "
+
+msgid "answered: "
+msgstr "답변 완료: "
+
+msgid "all"
+msgstr "전체"
+
+msgid "search: "
+msgstr "검색: "
+
+msgid "draft"
+msgstr "초안"
+
+msgid "proposed"
+msgstr "제안"
+
+msgid "open"
+msgstr "열림"
+
+msgid "answered"
+msgstr "답변 완료"
+
+msgid "done"
+msgstr "끝남"
+
+msgid "superseded"
+msgstr "대체됨"
+
+msgid "deprecated"
+msgstr "폐기"
+
+msgid "active"
+msgstr "진행"
+
+msgid "paused"
+msgstr "멈춤"
+
+msgid "Q"
+msgstr "질문"
+
+msgid "LOG"
+msgstr "세션"
+
+msgid "archive"
+msgstr "보관"
+
+msgid "title"
+msgstr "제목"
+
+msgid "summary"
+msgstr "요약"
+
+msgid "front matter"
+msgstr "머리말"
+
+msgid "This document is deprecated."
+msgstr "이 문서는 폐기되었다."
+
+msgid "language: %s (%s)\n"
+msgstr "언어: %s (%s)\n"
+
+# Usage lines with nothing to translate keep the English text.
+msgid "where"
+msgstr "where"
+
+msgid "index"
+msgstr "index"
+
+msgid "check [--strict]"
+msgstr "check [--strict]"
+
+msgid "ls [--all]"
+msgstr "ls [--all]"
+
+msgid "show <ID> [--full]"
+msgstr "show <ID> [--full]"
+
+msgid "path <ID>"
+msgstr "path <ID>"
+
+msgid "log [<ID>] [-n 30] [--all] [--sessions]"
+msgstr "log [<ID>] [-n 30] [--all] [--sessions]"
+
+msgid "status [--fetch]"
+msgstr "status [--fetch]"
+
+msgid "guide [adr|q|spec|plan|log|rules]"
+msgstr "guide [adr|q|spec|plan|log|rules]"
+
+msgid "unlink"
+msgstr "unlink"
+
+msgid "serve [--addr 127.0.0.1:8070] [--open]"
+msgstr "serve [--addr 127.0.0.1:8070] [--open]"
+
+msgid "check → index → commit → pull --rebase → push"
+msgstr "check → index → commit → pull --rebase → push"
+
+msgid "answer <Q-ID> <ADR-ID>"
+msgstr "answer <Q-ID> <ADR-ID>"

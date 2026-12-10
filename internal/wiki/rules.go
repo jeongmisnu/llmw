@@ -13,7 +13,7 @@ import (
 )
 
 // RulePrefix는 작성 규칙 경고의 머리. sync를 멈추지 않는다.
-const RulePrefix = "작성 규칙"
+const RulePrefix = "writing rule"
 
 var (
 	relativeTime = []string{"그저께", "어제", "오늘", "내일", "모레", "최근", "요즘", "지난주", "이번 주", "다음 주",
@@ -90,7 +90,7 @@ func sectionProblems(tmpl, have []string) []string {
 		}
 	}
 	if len(missing) > 0 {
-		out = append(out, "섹션 없음: "+strings.Join(missing, ", "))
+		out = append(out, T("missing sections: ")+strings.Join(missing, ", "))
 	}
 	if !wild {
 		var extra []string
@@ -100,14 +100,14 @@ func sectionProblems(tmpl, have []string) []string {
 			}
 		}
 		if len(extra) > 0 {
-			out = append(out, "템플릿에 없는 섹션: "+strings.Join(extra, ", "))
+			out = append(out, T("sections not in the template: ")+strings.Join(extra, ", "))
 		}
 	}
 	last := -1
 	for _, t := range tmpl {
 		if p, ok := pos[t]; ok {
 			if p < last {
-				out = append(out, "섹션 순서가 템플릿과 다름")
+				out = append(out, T("section order differs from the template"))
 				break
 			}
 			last = p
@@ -150,7 +150,7 @@ func alternativeProblems(body string) []string {
 				continue // 템플릿의 빈 줄
 			}
 			if len(r) < 2 || r[1] == "" || r[1] == "-" {
-				out = append(out, "이유 없는 대안: "+r[0])
+				out = append(out, T("alternative without a reason: ")+r[0])
 			}
 		}
 	}
@@ -162,7 +162,7 @@ func alternativeProblems(body string) []string {
 				continue
 			}
 			if !strings.ContainsAny(t, ":—") && !strings.Contains(t, "[[") {
-				out = append(out, "이유 없는 대안: "+strings.TrimSpace(t[2:]))
+				out = append(out, T("alternative without a reason: ")+strings.TrimSpace(t[2:]))
 			}
 		}
 	}
@@ -220,7 +220,7 @@ func wordList(found map[string]int, words []string) string {
 	var parts []string
 	for _, w := range words {
 		if n, ok := found[w]; ok {
-			parts = append(parts, fmt.Sprintf("%q(%d줄)", w, n))
+			parts = append(parts, fmt.Sprintf(T("%q(line %d)"), w, n))
 		}
 	}
 	return strings.Join(parts, ", ")
@@ -257,32 +257,32 @@ func (w *Wiki) RuleWarnings(strict bool) []string {
 			}
 			plain := plainText(body)
 			if f := findWords(plain, relativeTime, off); len(f) > 0 {
-				probs = append(probs, "상대 시간어 "+wordList(f, relativeTime)+" → 절대 날짜")
+				probs = append(probs, T("relative time words ")+wordList(f, relativeTime)+T(" → use absolute dates"))
 			}
 			if f := findWords(plain, deictic, off); len(f) > 0 {
-				probs = append(probs, "지시어 "+wordList(f, deictic)+" → [[ID]]")
+				probs = append(probs, T("pointing words ")+wordList(f, deictic)+" → [[ID]]")
 			}
 			if f := findWords(plain, vague, off); len(f) > 0 {
-				probs = append(probs, "모호한 말투 "+wordList(f, vague)+" → 한다/하지 않는다/선호한다")
+				probs = append(probs, T("vague wording ")+wordList(f, vague)+T(" → state it as do / do not / prefer"))
 			}
 			if f := findWords(plain, badWords, off); len(f) > 0 {
 				var parts []string
 				for _, b := range badWords {
 					if n, ok := f[b]; ok {
-						parts = append(parts, fmt.Sprintf("%q(%d줄)→%s", b, n, glossary[b]))
+						parts = append(parts, fmt.Sprintf(T("%q(line %d)→%s"), b, n, glossary[b]))
 					}
 				}
-				probs = append(probs, "glossary의 쓰지 않는 말 "+strings.Join(parts, ", "))
+				probs = append(probs, T("words the glossary says not to use: ")+strings.Join(parts, ", "))
 			}
 			probs = append(probs, alternativeProblems(body)...)
 			if htmlRE.MatchString(plain) || commentRE.MatchString(plain) {
-				probs = append(probs, "HTML 태그 (평문 마크다운만)")
+				probs = append(probs, T("HTML tags (plain Markdown only)"))
 			}
 			if emojiRE.MatchString(plain) {
-				probs = append(probs, "이모지 (평문 마크다운만)")
+				probs = append(probs, T("emoji (plain Markdown only)"))
 			}
 			for _, p := range probs {
-				out = append(out, fmt.Sprintf("%s: %s: %s", d.Path, RulePrefix, p))
+				out = append(out, fmt.Sprintf("%s: %s: %s", d.Path, T(RulePrefix), p))
 			}
 		}
 	}

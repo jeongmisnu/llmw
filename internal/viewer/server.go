@@ -15,6 +15,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/jeongmisnu/llmw/internal/i18n"
 	"github.com/jeongmisnu/llmw/internal/wiki"
 )
 
@@ -61,7 +62,7 @@ func readOnly(next http.Handler) http.Handler {
 		h.Set("Cache-Control", "no-store")
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
 			h.Set("Allow", "GET, HEAD")
-			http.Error(w, "읽기 전용 뷰어: 위키는 AI가 llmw로만 고친다", http.StatusMethodNotAllowed)
+			http.Error(w, T("read-only viewer: only AI changes the wiki, through llmw"), http.StatusMethodNotAllowed)
 			return
 		}
 		next.ServeHTTP(w, r)
@@ -107,7 +108,7 @@ func via(wk *wiki.Wiki, src, target *wiki.Doc) string {
 	if body, err := wk.Body(src); err == nil {
 		for _, m := range wikiRE.FindAllStringSubmatch(body, -1) {
 			if wk.Resolve(m[1], src.Scope) == target {
-				out = append(out, "본문")
+				out = append(out, T("body"))
 				break
 			}
 		}
@@ -206,29 +207,31 @@ type graphView struct {
 
 var funcs = template.FuncMap{
 	"statusLabel": statusLabel,
+	"t":           T,
+	"lang":        i18n.Lang,
 }
 
 var statusNames = map[string]string{
-	"confirmed": "확정", "draft": "초안", "proposed": "제안", "open": "열림", "answered": "답변 완료",
-	"done": "끝남", "superseded": "대체됨", "deprecated": "폐기", "active": "진행", "paused": "멈춤",
+	"confirmed": "confirmed", "draft": "draft", "proposed": "proposed", "open": "open", "answered": "answered",
+	"done": "done", "superseded": "superseded", "deprecated": "deprecated", "active": "active", "paused": "paused",
 }
 
 func statusLabel(s string) string {
 	if n, ok := statusNames[s]; ok {
-		return n
+		return T(n)
 	}
 	return s
 }
 
 var kindNames = map[string]string{"decisions": "ADR", "specs": "SPEC", "plans": "PLAN",
-	"questions": "질문", "sessions": "세션", "archive": "보관"}
+	"questions": "Q", "sessions": "LOG", "archive": "archive"}
 
 // ---- 처리 ----
 
 func (s *Server) load(w http.ResponseWriter) *wiki.Wiki {
 	wk, err := wiki.Load(s.Root)
 	if err != nil {
-		http.Error(w, "위키를 읽지 못함: "+err.Error(), http.StatusInternalServerError)
+		http.Error(w, T("cannot read the wiki: ")+err.Error(), http.StatusInternalServerError)
 		return nil
 	}
 	return wk
@@ -250,7 +253,7 @@ func (s *Server) base(wk *wiki.Wiki, title, current string) page {
 }
 
 func navOf(sc *wiki.Scope, current string) scopeNav {
-	n := scopeNav{Key: sc.Key, Title: "공용", Status: sc.Meta.Get("status"), Docs: len(sc.Docs),
+	n := scopeNav{Key: sc.Key, Title: T("common"), Status: sc.Meta.Get("status"), Docs: len(sc.Docs),
 		Open: len(sc.Group().OpenQuestions), Current: sc.Key == current}
 	if sc.Key != wiki.Common {
 		n.Title = sc.Meta.Get("title")
@@ -267,7 +270,7 @@ func docHref(d *wiki.Doc) string {
 
 func rowOf(d *wiki.Doc, here string) docRow {
 	return docRow{Ref: wiki.Ref(d, here), Href: docHref(d), ID: d.ID, Title: d.Title,
-		Status: d.Status, Summary: d.Summary, Kind: kindNames[d.Folder]}
+		Status: d.Status, Summary: d.Summary, Kind: T(kindNames[d.Folder])}
 }
 
 func rows(ds []*wiki.Doc, here string) []docRow {
@@ -279,7 +282,7 @@ func rows(ds []*wiki.Doc, here string) []docRow {
 }
 
 func notFound(w http.ResponseWriter, what string) {
-	http.Error(w, what+" 없음", http.StatusNotFound)
+	http.Error(w, what+T(" not found"), http.StatusNotFound)
 }
 
 func (s *Server) home(w http.ResponseWriter, r *http.Request) {
@@ -297,10 +300,10 @@ func (s *Server) showScope(w http.ResponseWriter, key string) {
 	}
 	sc := wk.Scope(key)
 	if sc == nil {
-		notFound(w, "프로젝트 "+key)
+		notFound(w, T("project ")+key)
 		return
 	}
-	v := scopeView{Key: sc.Key, Title: "공용 (모든 프로젝트에 적용)"}
+	v := scopeView{Key: sc.Key, Title: T("common (applies to every project)")}
 	if key == wiki.Common {
 		for _, o := range wk.Scopes {
 			if o.Key != wiki.Common {
@@ -319,9 +322,9 @@ func (s *Server) showScope(w http.ResponseWriter, key string) {
 	}
 	g := sc.Group()
 	v.Groups = []group{
-		{Name: "확정", Note: "재설계하지 않는 결정", Rows: rows(g.Confirmed, key)},
-		{Name: "진행 중", Note: "초안·제안", Rows: rows(g.InProgress, key)},
-		{Name: "열린 질문", Rows: rows(g.OpenQuestions, key)},
+		{Name: T("confirmed"), Note: T("decisions not to redesign"), Rows: rows(g.Confirmed, key)},
+		{Name: T("in progress"), Note: T("draft, proposed"), Rows: rows(g.InProgress, key)},
+		{Name: T("open questions"), Rows: rows(g.OpenQuestions, key)},
 	}
 	var logs, hidden []*wiki.Doc
 	for _, d := range sc.Docs {
@@ -335,8 +338,8 @@ func (s *Server) showScope(w http.ResponseWriter, key string) {
 	sort.SliceStable(logs, func(i, j int) bool { return logs[i].ID > logs[j].ID })
 	sort.SliceStable(hidden, func(i, j int) bool { return hidden[i].ID < hidden[j].ID })
 	v.Groups = append(v.Groups,
-		group{Name: "세션 기록", Note: "최신순", Rows: rows(logs, key), Collapsed: len(logs) > wiki.RecentLogs},
-		group{Name: "대체·폐기·답변 완료·보관", Rows: rows(hidden, key), Collapsed: true})
+		group{Name: T("session logs"), Note: T("newest first"), Rows: rows(logs, key), Collapsed: len(logs) > wiki.RecentLogs},
+		group{Name: T("superseded, deprecated, answered, archived"), Rows: rows(hidden, key), Collapsed: true})
 	p := s.base(wk, v.Title, key)
 	p.Body = v
 	s.render(w, "scope", p)
@@ -355,7 +358,7 @@ func (s *Server) doc(w http.ResponseWriter, r *http.Request) {
 	key, id := r.PathValue("key"), r.PathValue("id")
 	sc := wk.Scope(key)
 	if sc == nil {
-		notFound(w, "프로젝트 "+key)
+		notFound(w, T("project ")+key)
 		return
 	}
 	d := wk.Resolve(key+":"+id, key)
@@ -380,11 +383,11 @@ func (s *Server) doc(w http.ResponseWriter, r *http.Request) {
 	v.Meta = metaRows(d, lk)
 	switch d.Status {
 	case "superseded":
-		v.Banner = template.HTML("이 결정은 대체되었다. " + string(refsHTML(d.Meta["superseded_by"].Items(), lk)))
+		v.Banner = template.HTML(T("This decision was superseded. ") + string(refsHTML(d.Meta["superseded_by"].Items(), lk)))
 	case "deprecated":
-		v.Banner = "이 문서는 폐기되었다."
+		v.Banner = template.HTML(template.HTMLEscapeString(T("This document is deprecated.")))
 	case "answered":
-		v.Banner = template.HTML("답변 완료: " + string(refsHTML(d.Meta["answered_by"].Items(), lk)))
+		v.Banner = template.HTML(T("answered: ") + string(refsHTML(d.Meta["answered_by"].Items(), lk)))
 	}
 	if g := buildGraph(wk, GraphOptions{Focus: nodeKey(d), Depth: 1, Logs: true, Hidden: true}); len(g.nodes) > 1 {
 		v.Graph = g.svg(320, 240, key, true)
@@ -452,7 +455,7 @@ func refsHTML(ids []string, lk *linker) template.HTML {
 }
 
 func options(values []string, label func(string) string, cur string) []option {
-	out := []option{{Value: "", Label: "전체", Selected: cur == ""}}
+	out := []option{{Value: "", Label: T("all"), Selected: cur == ""}}
 	for _, v := range values {
 		out = append(out, option{Value: v, Label: label(v), Selected: v == cur})
 	}
@@ -479,14 +482,14 @@ func (s *Server) search(w http.ResponseWriter, r *http.Request) {
 		v.Hits = search(wk, o)
 	}
 	v.Scopes = options(scopeKeys(wk), func(k string) string { return k }, o.Scope)
-	v.Kinds = options(wiki.Folders, func(k string) string { return kindNames[k] }, o.Kind)
+	v.Kinds = options(wiki.Folders, func(k string) string { return T(kindNames[k]) }, o.Kind)
 	statuses := make([]string, 0, len(wiki.Statuses))
 	for st := range wiki.Statuses {
 		statuses = append(statuses, st)
 	}
 	sort.Strings(statuses)
 	v.Status = options(statuses, statusLabel, o.Status)
-	p := s.base(wk, "검색: "+o.Query, "")
+	p := s.base(wk, T("search: ")+o.Query, "")
 	p.Query = o.Query
 	p.Body = v
 	s.render(w, "search", p)
@@ -505,7 +508,7 @@ func (s *Server) graphPage(w http.ResponseWriter, r *http.Request) {
 		o.Depth = 3
 	}
 	if o.Scope != "" && wk.Scope(o.Scope) == nil {
-		notFound(w, "프로젝트 "+o.Scope)
+		notFound(w, T("project ")+o.Scope)
 		return
 	}
 	v := graphView{Scope: o.Scope, Focus: o.Focus, Depth: o.Depth, Logs: o.Logs, Hidden: o.Hidden}
@@ -527,7 +530,7 @@ func (s *Server) graphPage(w http.ResponseWriter, r *http.Request) {
 	v.SVG = g.svg(1100, 720, here, false)
 	v.Nodes, v.Edges, v.Legend = len(g.nodes), len(g.edges), g.legend()
 	v.Scopes = options(scopeKeys(wk), func(k string) string { return k }, o.Scope)
-	p := s.base(wk, "문서 연결 그래프", o.Scope)
+	p := s.base(wk, T("document link graph"), o.Scope)
 	p.Body = v
 	s.render(w, "graph", p)
 }

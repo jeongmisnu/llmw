@@ -8,6 +8,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/jeongmisnu/llmw/internal/i18n"
 )
 
 func run(args ...string) (int, string, string) {
@@ -73,28 +75,39 @@ func TestReadCommandsOnFixture(t *testing.T) {
 // 사용자용 도움말: 모든 명령이 개요와 명령별 설명을 갖고, 사용법의 옵션을 빠뜨리지 않는다.
 func TestHelpCoversCommands(t *testing.T) {
 	optRE := regexp.MustCompile(`--[a-z][a-z-]*`)
-	for _, c := range commands {
-		if !regexp.MustCompile(`(?m)^  ` + c.name + ` `).MatchString(helpOverview) {
-			t.Errorf("개요에 없음: %s", c.name)
+	for lang, ht := range helpByLang {
+		for _, c := range commands {
+			if !regexp.MustCompile(`(?m)^  ` + c.name + ` `).MatchString(ht.overview) {
+				t.Errorf("%s: 개요에 없음: %s", lang, c.name)
+			}
+			h, ok := ht.commands[c.name]
+			if !ok {
+				t.Errorf("%s: 명령 도움말 없음: %s", lang, c.name)
+				continue
+			}
+			if !strings.HasPrefix(h, "llmw "+c.name+" — ") {
+				t.Errorf("%s: %s 도움말 첫 줄: %q", lang, c.name, strings.SplitN(h, "\n", 2)[0])
+			}
+			for _, o := range optRE.FindAllString(c.usage, -1) {
+				if !strings.Contains(h, o) {
+					t.Errorf("%s: %s 도움말에 옵션 %s 없음", lang, c.name, o)
+				}
+			}
 		}
-		h, ok := helpCommands[c.name]
-		if !ok {
-			t.Errorf("명령 도움말 없음: %s", c.name)
-			continue
+		for name := range ht.commands {
+			if lookup(name) == nil && !helpTopics[name] {
+				t.Errorf("%s: 없는 명령의 도움말: %s", lang, name)
+			}
 		}
-		if !strings.HasPrefix(h, "llmw "+c.name+" — ") {
-			t.Errorf("%s 도움말 첫 줄: %q", c.name, strings.SplitN(h, "\n", 2)[0])
-		}
-		for _, o := range optRE.FindAllString(c.usage, -1) {
-			if !strings.Contains(h, o) {
-				t.Errorf("%s 도움말에 옵션 %s 없음", c.name, o)
+		// 모든 언어가 같은 항목을 갖는다.
+		for name := range helpByLang[i18n.Default].commands {
+			if _, ok := ht.commands[name]; !ok {
+				t.Errorf("%s: 영어에는 있는 도움말이 없음: %s", lang, name)
 			}
 		}
 	}
-	for name := range helpCommands {
-		if lookup(name) == nil {
-			t.Errorf("없는 명령의 도움말: %s", name)
-		}
+	if _, ok := helpByLang["ko"]; !ok {
+		t.Fatal("한국어 도움말 없음")
 	}
 }
 

@@ -1,0 +1,59 @@
+a wiki tool that gives AI coding tools a memory of your plans and decisions
+
+Users plan and decide; AI records with llmw. The commands that write documents are
+usually run by the AI. The commands users run themselves are mostly the first setup
+(init, project add), browsing (serve, find, show, status) and acknowledging wording
+fixes (ack).
+
+Usage: llmw [--wiki <path>] [-p <key>] [--lang <code>] <command> [args]
+
+First setup
+  init        connect a code repository to a wiki project (asks questions). New wiki: init --wiki
+  project     add and list projects
+  link        same as init, without questions (for scripts and AI)
+  unlink      undo link
+  where       show which wiki, project and language llmw uses
+
+Browsing
+  serve       view the wiki in a browser (read-only)
+  status      things to look at: drafts, open questions, warnings, pending acks, unpushed work
+  find        search IDs, titles and summaries
+  show        a document's front matter and first section
+  ls          list the documents of the current project
+  log         decision history, or one document's lineage
+  path        a document's file path
+  context     the summary an AI gets when a session starts
+
+Writing (usually run by the AI)
+  new         create a document (ADR, Q, SPEC, PLAN, LOG)
+  set         change status and front matter
+  supersede   replace an old decision with a new one
+  answer      link the decision that answers a question
+  fix         change part of a body (recorded in history for finished documents)
+
+Change history of finished documents
+  history     show the change history
+  ack         the user has seen a wording fix
+  revert      undo a change history entry
+
+Checking and publishing
+  check       broken links, duplicate IDs, missing fields, writing rules (changes no files)
+  index       rebuild INDEX.md
+  sync        check → index → commit → pull → push
+  renumber    resolve duplicate numbers after a merge
+
+For AI
+  guide       a short guide the AI reads once
+
+Global options (before or after the command)
+  --wiki <path>         wiki folder to use. Found automatically when omitted (llmw help where)
+  -p, --project <key>   project scope. Taken from .llmw-link or the current folder when omitted
+  --lang <code>         output language: en, ko (llmw help lang)
+  -h, --help            help
+  -v, --version         version
+  --                    read the arguments after this as values, not options (e.g. text starting with -)
+
+Exit codes: 0 success, 1 failure or warnings, 2 usage error,
+            4 refused to change a finished document without the user's approval
+
+Details and examples for each command: llmw help <command> or llmw <command> --help

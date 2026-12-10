@@ -1,35 +1,35 @@
 {{define "top"}}<!DOCTYPE html>
-<html lang="ko">
+<html lang="{{lang}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{.Title}} · LLM 위키</title>
+<title>{{.Title}} · {{t "LLM wiki"}}</title>
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
 <aside class="side">
-  <a class="brand" href="/">LLM 위키</a>
-  <div class="ro">읽기 전용</div>
+  <a class="brand" href="/">{{t "LLM wiki"}}</a>
+  <div class="ro">{{t "read-only"}}</div>
   <form class="search" action="/search" method="get" role="search">
-    <input type="search" name="q" value="{{.Query}}" placeholder="ID·제목·본문 검색" aria-label="검색">
+    <input type="search" name="q" value="{{.Query}}" placeholder="{{t "search IDs, titles, bodies"}}" aria-label="{{t "search"}}">
   </form>
-  <div class="tools"><a href="/graph">연결 그래프</a> · <a href="/search">키워드 검색</a></div>
+  <div class="tools"><a href="/graph">{{t "link graph"}}</a> · <a href="/search">{{t "keyword search"}}</a></div>
   <nav>
     {{range .Nav}}<a class="scope{{if .Current}} on{{end}}" href="{{if eq .Key "common"}}/{{else}}/s/{{.Key}}{{end}}">
       <span class="key">{{.Key}}</span><span class="name">{{.Title}}</span>
-      <span class="count">{{.Docs}}{{if .Open}} · 질문 {{.Open}}{{end}}</span>
+      <span class="count">{{.Docs}}{{if .Open}} · {{printf (t "%d question(s)") .Open}}{{end}}</span>
     </a>{{end}}
   </nav>
   <footer>
-    <div class="path" title="위키 루트">{{.Root}}</div>
-    <div>llmw {{.Version}} · 새로고침하면 최신 내용</div>
+    <div class="path" title="{{t "wiki root"}}">{{.Root}}</div>
+    <div>llmw {{.Version}} · {{t "reload for the latest"}}</div>
   </footer>
 </aside>
 <main>
 {{end}}
 
 {{define "bottom"}}
-{{if .Warnings}}<details class="warnings"><summary>검사 경고 {{len .Warnings}}개</summary><ul>{{range .Warnings}}<li>{{.}}</li>{{end}}</ul></details>{{end}}
+{{if .Warnings}}<details class="warnings"><summary>{{printf (t "%d check warning(s)") (len .Warnings)}}</summary><ul>{{range .Warnings}}<li>{{.}}</li>{{end}}</ul></details>{{end}}
 </main>
 <script src="/static/graph.js" defer></script>
 </body>
@@ -43,5 +43,5 @@
   <a class="doc" href="{{.Href}}"><span class="id">{{.Ref}}</span> <span class="title">{{.Title}}</span></a>
   {{template "status" .Status}}
   <div class="summary">{{.Summary}}</div>
-</li>{{else}}<li class="none">(없음)</li>{{end}}
+</li>{{else}}<li class="none">{{t "(none)"}}</li>{{end}}
 </ul>{{end}}

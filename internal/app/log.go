@@ -55,10 +55,10 @@ func entryText(e *wiki.Entry) string {
 		parts = append(parts, fmt.Sprintf("%s %s→%s", f.Key, old, f.New))
 	}
 	if e.Target > 0 {
-		parts = append(parts, fmt.Sprintf("%d번 되돌림", e.Target))
+		parts = append(parts, fmt.Sprintf(T("reverted %d"), e.Target))
 	}
 	if e.HasText && len(e.Fields) == 0 && e.Target == 0 {
-		parts = append(parts, "본문")
+		parts = append(parts, T("body"))
 	}
 	text := e.Kind
 	if len(parts) > 0 {
@@ -68,10 +68,10 @@ func entryText(e *wiki.Entry) string {
 		text += " — " + e.Note
 	}
 	if e.Approved != "" {
-		text += " (허락 있음)"
+		text += T(" (approved)")
 	}
 	if e.State == wiki.StatePending {
-		text += " [확인 대기]"
+		text += T(" [pending]")
 	}
 	return text
 }
@@ -79,7 +79,7 @@ func entryText(e *wiki.Entry) string {
 func historyEvents(w *wiki.Wiki, d *wiki.Doc, ref string) []logEvent {
 	h, err := w.LoadHistory(d)
 	if err != nil {
-		return []logEvent{{ref: ref, what: "이력 파일을 읽지 못함: " + err.Error()}}
+		return []logEvent{{ref: ref, what: T("cannot read the history file: ") + err.Error()}}
 	}
 	var out []logEvent
 	for _, e := range h.Entries {
@@ -90,12 +90,12 @@ func historyEvents(w *wiki.Wiki, d *wiki.Doc, ref string) []logEvent {
 
 func cmdLog(e *Env) int {
 	fs := newFlags(e, "log")
-	n := fs.Int("n", 30, "보여줄 줄 수 (0 = 전부)")
-	all := fs.Bool("all", false, "모든 범위")
-	sessions := fs.Bool("sessions", false, "세션 LOG도 넣기")
+	n := fs.Int("n", 30, "lines to show (0 = all)")
+	all := fs.Bool("all", false, "every scope")
+	sessions := fs.Bool("sessions", false, "include session LOGs")
 	args, err := parse(fs, e.Args)
 	if err != nil || len(args) > 1 {
-		fmt.Fprintln(e.Err, "사용법: llmw log [<ID>] [-n 30] [--all] [--sessions]")
+		fmt.Fprintln(e.Err, T("usage: llmw log [<ID>] [-n 30] [--all] [--sessions]"))
 		return ExitUsage
 	}
 	if len(args) == 1 {
@@ -118,9 +118,9 @@ func cmdLog(e *Env) int {
 				continue
 			}
 			if date := docDate(d); date != "" {
-				what := fmt.Sprintf("기록 [%s] %s", d.Status, d.Title)
+				what := fmt.Sprintf(T("recorded [%s] %s"), d.Status, d.Title)
 				if isLog {
-					what = "세션 — " + d.Summary
+					what = T("session — ") + d.Summary
 				}
 				ev = append(ev, logEvent{date: date, ref: ref, what: what})
 			}
@@ -131,7 +131,7 @@ func cmdLog(e *Env) int {
 	}
 	sortEvents(ev)
 	if len(ev) == 0 {
-		fmt.Fprintln(e.Out, "기록 없음")
+		fmt.Fprintln(e.Out, T("no records"))
 		return ExitOK
 	}
 	shown := ev
@@ -142,7 +142,7 @@ func cmdLog(e *Env) int {
 		fmt.Fprintf(e.Out, "%s %s %s\n", orDash(x.date), x.ref, x.what)
 	}
 	if len(shown) < len(ev) {
-		fmt.Fprintf(e.Out, "(생략 %d줄 — -n 0으로 전부)\n", len(ev)-len(shown))
+		fmt.Fprintf(e.Out, T("(%d line(s) left out — -n 0 shows all)\n"), len(ev)-len(shown))
 	}
 	return ExitOK
 }
@@ -200,23 +200,23 @@ func logDoc(e *Env, id string) int {
 		for _, x := range c {
 			parts = append(parts, fmt.Sprintf("%s(%s)", wiki.Ref(x, here), x.Status))
 		}
-		fmt.Fprintln(e.Out, "계보: "+strings.Join(parts, " → "))
+		fmt.Fprintln(e.Out, T("lineage: ")+strings.Join(parts, " → "))
 	}
 	if a := d.Meta.Get("answered_by"); a != "" {
-		fmt.Fprintln(e.Out, "답: "+a)
+		fmt.Fprintln(e.Out, T("answer: ")+a)
 	}
 
 	var ev []logEvent
 	ref := wiki.Ref(d, here)
 	if date := docDate(d); date != "" {
-		ev = append(ev, logEvent{date: date, ref: ref, what: "기록"})
+		ev = append(ev, logEvent{date: date, ref: ref, what: T("recorded")})
 	}
 	ev = append(ev, historyEvents(w, d, ref)...)
 	var related []string
 	for _, b := range w.Backlinks(d) {
 		bref := wiki.Ref(b, here)
 		if b.Folder == "sessions" {
-			ev = append(ev, logEvent{date: docDate(b), ref: bref, what: "세션 — " + b.Summary})
+			ev = append(ev, logEvent{date: docDate(b), ref: bref, what: T("session — ") + b.Summary})
 			continue
 		}
 		related = append(related, bref+"("+b.Status+")")
@@ -227,7 +227,7 @@ func logDoc(e *Env, id string) int {
 		fmt.Fprintf(e.Out, "%s %s %s\n", orDash(x.date), x.ref, x.what)
 	}
 	if len(related) > 0 {
-		fmt.Fprintln(e.Out, "\n이 문서를 가리키는 문서: "+strings.Join(related, ", "))
+		fmt.Fprintln(e.Out, T("\ndocuments that point here: ")+strings.Join(related, ", "))
 	}
 	return ExitOK
 }

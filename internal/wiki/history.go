@@ -1,6 +1,7 @@
 package wiki
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -158,11 +159,11 @@ func parseEntries(text string) ([]*Entry, error) {
 		case strings.HasPrefix(l, "## "):
 			parts := strings.Split(l[3:], " · ")
 			if len(parts) != 5 {
-				return nil, fmt.Errorf("이력 머리줄 형식 오류: %q", l)
+				return nil, fmt.Errorf(T("bad history entry header: %q"), l)
 			}
 			n, err := strconv.Atoi(parts[0])
 			if err != nil {
-				return nil, fmt.Errorf("이력 번호 오류: %q", l)
+				return nil, fmt.Errorf(T("bad history entry number: %q"), l)
 			}
 			cur = &Entry{N: n, Date: parts[1], Kind: parts[2], Actor: parts[3], State: parts[4]}
 			out = append(out, cur)
@@ -178,7 +179,7 @@ func parseEntries(text string) ([]*Entry, error) {
 		case strings.HasPrefix(l, "- set: "):
 			f, err := parseField(strings.TrimPrefix(l, "- set: "))
 			if err != nil {
-				return nil, fmt.Errorf("이력 set 줄 오류 %q: %v", l, err)
+				return nil, fmt.Errorf(T("bad history set line %q: %v"), l, err)
 			}
 			cur.Fields = append(cur.Fields, f)
 		case l == fence+" 옛" || l == fence+" 새":
@@ -201,7 +202,7 @@ func parseField(s string) (FieldChange, error) {
 	var f FieldChange
 	key, rest, ok := strings.Cut(s, " ")
 	if !ok {
-		return f, fmt.Errorf("키 없음")
+		return f, errors.New(T("no key"))
 	}
 	f.Key = key
 	if strings.HasPrefix(rest, "- → ") {
@@ -230,7 +231,7 @@ func (w *Wiki) HistoryWarnings() []string {
 			}
 			h, err := w.LoadHistory(d)
 			if err != nil {
-				out = append(out, fmt.Sprintf("%s: 이력 파일을 읽지 못함 (%v)", d.Path, err))
+				out = append(out, fmt.Sprintf(T("%s: cannot read the history file (%v)"), d.Path, err))
 				continue
 			}
 			last := h.Last()
@@ -239,7 +240,7 @@ func (w *Wiki) HistoryWarnings() []string {
 			}
 			text, err := w.ReadDoc(d)
 			if err == nil && Hash(text) != last.Hash {
-				out = append(out, fmt.Sprintf("%s: 이력 없는 변경 (끝맺은 문서. 허락받은 변경이면 `llmw history %s --record \"이유\" --approved \"사람 말\"`)", d.Path, Ref(d, Common)))
+				out = append(out, fmt.Sprintf(T("%s: change without history (a finished document. If the change was approved: `llmw history %s --record \"reason\" --approved \"user's words\"`)"), d.Path, Ref(d, Common)))
 			}
 		}
 	}

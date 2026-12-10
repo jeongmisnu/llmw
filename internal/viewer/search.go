@@ -107,31 +107,31 @@ func score(d *wiki.Doc, body string, ts []string) (searchHit, bool) {
 		}
 		if strings.Contains(title, t) {
 			s += 20
-			fields["제목"] = true
+			fields["title"] = true
 		}
 		if strings.Contains(summary, t) {
 			s += 10
-			fields["요약"] = true
+			fields["summary"] = true
 		}
 		if strings.Contains(metaText, t) {
 			s += 5
-			fields["머리말"] = true
+			fields["front matter"] = true
 		}
 		if n := strings.Count(lowBody, t); n > 0 {
 			s += min(n, 10)
-			fields["본문"] = true
+			fields["body"] = true
 		}
 		if s == 0 {
 			return h, false // 모든 낱말이 있어야 한다
 		}
 		h.Score += s
 	}
-	for _, f := range []string{"ID", "제목", "요약", "머리말", "본문"} {
+	for _, f := range []string{"ID", "title", "summary", "front matter", "body"} {
 		if fields[f] {
-			h.Fields = append(h.Fields, f)
+			h.Fields = append(h.Fields, T(f))
 		}
 	}
-	if fields["본문"] {
+	if fields["body"] {
 		h.Snippets = snippets(body, ts, 2)
 	}
 	return h, true

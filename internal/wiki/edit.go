@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"embed"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -97,11 +98,11 @@ func NextID(scopeDir string, k Kind, name string) (string, error) {
 	switch k.Mode {
 	case "name":
 		if !ValidName(name) {
-			return "", fmt.Errorf("이름은 영문 소문자·숫자·하이픈 (예: auth, user-profile)")
+			return "", errors.New(T("a name uses lowercase letters, digits and hyphens (e.g. auth, user-profile)"))
 		}
 		id := k.Prefix + "-" + name
 		if existing[id] {
-			return "", fmt.Errorf("%s 이미 있음", id)
+			return "", fmt.Errorf(T("%s already exists"), id)
 		}
 		return id, nil
 	case "date":
@@ -166,7 +167,7 @@ func FormatList(items []string) string { return "[" + strings.Join(items, ", ") 
 func SetFields(text string, updates []Update) (string, error) {
 	head, rest, ok := splitHead(text)
 	if !ok {
-		return "", fmt.Errorf("머리말이 없음")
+		return "", errors.New(T("no front matter"))
 	}
 	lines := strings.Split(head, "\n")
 	for _, u := range updates {
@@ -205,7 +206,7 @@ func SetFields(text string, updates []Update) (string, error) {
 func ReplaceBody(text, body string) (string, error) {
 	head, _, ok := splitHead(text)
 	if !ok {
-		return "", fmt.Errorf("머리말이 없음")
+		return "", errors.New(T("no front matter"))
 	}
 	return "---" + head + "\n---\n\n" + strings.TrimSpace(body) + "\n", nil
 }
