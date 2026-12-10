@@ -7,7 +7,7 @@ A small CLI that gives AI coding tools a memory of your plans and decisions.
 
 > **Early release.** This is the tool as its author uses it every day, opened early to hear what other users think. Expect rough edges.
 > **Language:** help, messages, errors and the web viewer come in **English** (default) and **Korean**. Pick one with `--lang ko`, `LLMW_LANG=ko`, or a `lang: ko` line in `~/.config/llmw/config`; otherwise `llmw` follows your system locale (`LANG=ko_KR.UTF-8` → Korean). See `llmw help lang`.
-> The AI guide (`llmw guide`), the session context and the document templates are still **Korean** for now. Want another language? See [TRANSLATING.md](TRANSLATING.md).
+> Each wiki also has its own language (`lang:` in `.llmw/config`) for what llmw writes into it and what the AI reads: templates, `INDEX.md`, change history, `llmw guide` and `llmw context`. `llmw init --wiki` uses your output language. The bundled `example/` wiki is Korean. Want another language? See [TRANSLATING.md](TRANSLATING.md).
 
 ---
 
@@ -305,7 +305,6 @@ Documents are meant to read the same to any AI. `llmw guide rules` has the full 
 
 ## Roadmap
 
-- English AI guide, session context and document templates (a per-wiki language)
 - Local LLMs: let local models in agent tools such as Aider, OpenCode, Continue or Goose use `llmw`, with a shorter guide and context for smaller models
 - Prebuilt binaries on GitHub Releases
 

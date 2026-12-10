@@ -82,8 +82,14 @@ llmw --lang — 출력 언어
 llmw where가 지금 쓰는 언어와 그 근거를 보여줍니다.
 
 언어는 도움말, 메시지, 오류, 웹 뷰어를 바꿉니다.
-위키에 쓰는 글(템플릿, INDEX.md, 수정 이력)과 AI가 읽는 것(llmw guide, llmw context)은
-바꾸지 않습니다.
+
+위키 언어
+llmw가 위키에 쓰는 글(템플릿, INDEX.md, 수정 이력, AGENTS.md 블록)과 AI가 읽는 것
+(llmw guide, llmw context, 작성 규칙 검사)은 위키 자체의 언어를 따릅니다. 여러 사용자가
+함께 쓰는 위키도 같은 형식으로 쓰게 하려는 것입니다.
+<위키>/.llmw/config의 `lang:` 줄이 위키 언어입니다. llmw init --wiki가 그때의 출력 언어를
+적습니다. 이 줄이 없는 위키는 한국어입니다 (언어 설정 전에 만든 위키).
+위키 언어를 바꾸려면 이 줄을 고치고, 문서의 섹션 이름과 _template.md 파일도 맞춰 고칩니다.
 
 새 언어를 더하려면 llmw 저장소의 TRANSLATING.md를 보세요.
 

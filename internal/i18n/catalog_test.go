@@ -16,6 +16,7 @@ import (
 //   - {{t "..."}} and (t "...") in viewer templates
 var (
 	goCallRE   = regexp.MustCompile(`\bT\(("(?:[^"\\]|\\.)*")\)`)
+	goWikiRE   = regexp.MustCompile(`\bC(?:List)?\(("(?:[^"\\]|\\.)*")\)`)
 	goFieldRE  = regexp.MustCompile(`\b(?:usage|summary): ("(?:[^"\\]|\\.)*")`)
 	tmplCallRE = regexp.MustCompile(`\bt ("(?:[^"\\]|\\.)*")`)
 	verbRE     = regexp.MustCompile(`%[-+# 0-9.]*[a-zA-Z%]`)
@@ -23,7 +24,7 @@ var (
 
 // sourceMessages walks internal/ and returns the messages that must be translated,
 // and the Go sources (messages passed through a variable, such as status names, appear there as literals).
-func sourceMessages(t *testing.T) (map[string]string, map[string]bool) {
+func sourceMessages(t *testing.T, wikiTexts bool) (map[string]string, map[string]bool) {
 	t.Helper()
 	msgs := map[string]string{}
 	lits := map[string]bool{}
@@ -52,11 +53,14 @@ func sourceMessages(t *testing.T) (map[string]string, map[string]bool) {
 				msgs[s] = p
 			}
 		}
-		if isGo {
+		if isGo && wikiTexts {
+			add(goWikiRE)
+			lits[src] = true
+		} else if isGo {
 			add(goCallRE)
 			add(goFieldRE)
 			lits[src] = true
-		} else {
+		} else if !wikiTexts {
 			add(tmplCallRE)
 		}
 		return nil
@@ -88,12 +92,30 @@ func TestCatalogsComplete(t *testing.T) {
 	if err := LoadError(); err != nil {
 		t.Fatal(err)
 	}
-	msgs, lits := sourceMessages(t)
+	msgs, lits := sourceMessages(t, false)
 	for _, lang := range Languages() {
-		if lang == Default {
-			continue
+		if lang != Default {
+			checkCatalog(t, lang+".po", Catalog(lang), msgs, lits)
 		}
-		cat := Catalog(lang)
+	}
+}
+
+// Every wiki language must translate every wiki text (C("..."), CList("...")) in the same way.
+func TestWikiCatalogsComplete(t *testing.T) {
+	if err := ContentLoadError(); err != nil {
+		t.Fatal(err)
+	}
+	msgs, lits := sourceMessages(t, true)
+	for _, lang := range ContentLanguages() {
+		if lang != Default {
+			checkCatalog(t, "content/"+lang+"/wiki.po", ContentCatalog(lang), msgs, lits)
+		}
+	}
+}
+
+func checkCatalog(t *testing.T, name string, cat map[string]string, msgs map[string]string, lits map[string]bool) {
+	t.Helper()
+	{
 		var missing []string
 		for m, file := range msgs {
 			if !hasLetters(m) {
@@ -105,17 +127,17 @@ func TestCatalogsComplete(t *testing.T) {
 		}
 		sort.Strings(missing)
 		for _, m := range missing {
-			t.Errorf("%s.po: missing translation for %s", lang, m)
+			t.Errorf("%s: missing translation for %s", name, m)
 		}
 		for id, str := range cat {
 			if _, ok := msgs[id]; !ok && !inSource(lits, id) {
-				t.Errorf("%s.po: msgid not used in the source: %q", lang, id)
+				t.Errorf("%s: msgid not used in the source: %q", name, id)
 			}
 			if str == "" {
 				continue
 			}
 			if a, b := verbs(id), verbs(str); strings.Join(a, " ") != strings.Join(b, " ") {
-				t.Errorf("%s.po: printf verbs differ for %q: %v vs %v", lang, id, a, b)
+				t.Errorf("%s: printf verbs differ for %q: %v vs %v", name, id, a, b)
 			}
 		}
 	}

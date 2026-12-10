@@ -21,11 +21,28 @@ func init() {
 	register(command{name: "status", usage: "status [--fetch]", summary: "drafts, open questions, warnings, pending acks, uncommitted and unpushed changes", v1: true, run: cmdStatus})
 }
 
-// Principles는 context 둘째 부분: 목적과 원칙 3줄 (ADR-0005, ADR-0006).
-var Principles = []string{
-	"- 위키 = 사람의 기획을 AI가 이어받는 기억. 확정 결정은 다시 설계하지 않고, 바꿀 근거가 생기면 ID를 들어 사람에게 묻는다",
-	"- 끝맺은 문서(confirmed·done·answered·superseded)의 내용·상태 변경은 사람 허락 먼저 (`--approved \"원문\"`), 표기 수정은 `llmw fix` 후 알린다",
-	"- 더 보기: `llmw show <ID>` (TL;DR만) · `llmw find <말>`. 쓰기·규칙: `llmw guide`",
+// principles는 context 둘째 부분: 목적과 원칙 3줄 (ADR-0005, ADR-0006). 위키 언어로 낸다.
+var principles = []string{
+	"- Wiki = memory through which AI carries on the user's plans. Do not redesign confirmed decisions; when there is a reason to change one, cite the ID and ask the user",
+	"- Changes to content or status of finished documents (confirmed·done·answered·superseded) need the user's approval first (`--approved \"exact words\"`); fix wording with `llmw fix`, then tell the user",
+	"- More: `llmw show <ID>` (TL;DR only) · `llmw find <words>`. Writing and rules: `llmw guide`",
+}
+
+// context에서 줄인 것의 이름 (위키 언어로 낸다).
+const (
+	omitSummary   = "confirmed summaries"
+	omitAlts      = "rejected alternatives"
+	omitProgress  = "in progress"
+	omitQuestions = "open questions"
+	omitNext      = "next"
+)
+
+func translatedPrinciples() []string {
+	out := make([]string, len(principles))
+	for i, p := range principles {
+		out[i] = C(p)
+	}
+	return out
 }
 
 // EstTokens는 SPEC-llmw의 추정: 한글·한자 1자 ≈ 1토큰, 그 밖의 글자 4자 ≈ 1토큰.
@@ -76,7 +93,7 @@ func notChosen(w *wiki.Wiki, d *wiki.Doc) []string {
 		return nil
 	}
 	var out []string
-	if sec := wiki.Section(body, "검토한 대안"); sec != "" {
+	if sec := wiki.Section(body, C("Alternatives considered")); sec != "" {
 		for _, l := range strings.Split(sec, "\n") {
 			l = strings.TrimSpace(l)
 			if !strings.HasPrefix(l, "|") {
@@ -86,16 +103,16 @@ func notChosen(w *wiki.Wiki, d *wiki.Doc) []string {
 			for i := range cells {
 				cells[i] = strings.TrimSpace(cells[i])
 			}
-			if len(cells) < 2 || cells[0] == "" || cells[0] == "대안" || strings.HasPrefix(cells[0], "---") {
+			if len(cells) < 2 || cells[0] == "" || cells[0] == C("Alternative") || strings.HasPrefix(cells[0], "---") {
 				continue
 			}
 			out = append(out, cells[0]+" — "+cells[1])
 		}
 	}
-	if sec := wiki.Section(body, "하지 않기로 한 것"); sec != "" {
+	if sec := wiki.Section(body, C("Not doing")); sec != "" {
 		for _, l := range strings.Split(sec, "\n") {
 			l = strings.TrimSpace(l)
-			if strings.HasPrefix(l, "- ") && !strings.Contains(l, "검토 후 버린 대안과 이유") {
+			if strings.HasPrefix(l, "- ") && !strings.Contains(l, C("rejected alternative, with its reason")) {
 				out = append(out, strings.TrimPrefix(l, "- "))
 			}
 		}
@@ -109,7 +126,7 @@ func buildContext(r *locate.Result, w *wiki.Wiki) *ctxData {
 	scope := w.Scope(r.Key)
 	if r.Key == wiki.Common {
 		for _, s := range w.Scopes[1:] {
-			c.Intro = append(c.Intro, fmt.Sprintf("- 프로젝트 %s: %s — %s", s.Key, s.Meta.Get("title"), s.Meta.Get("summary")))
+			c.Intro = append(c.Intro, fmt.Sprintf(C("- project %s: %s — %s"), s.Key, s.Meta.Get("title"), s.Meta.Get("summary")))
 		}
 	} else {
 		if text, err := wikiReadProject(r.Root, r.Key); err == nil {
@@ -144,7 +161,7 @@ func buildContext(r *locate.Result, w *wiki.Wiki) *ctxData {
 				l := g.RecentLogs[0]
 				if body, err := w.Body(l); err == nil {
 					for _, line := range strings.Split(body, "\n") {
-						if v, ok := strings.CutPrefix(strings.TrimSpace(line), "- 다음 할 일:"); ok && strings.TrimSpace(v) != "" {
+						if v, ok := strings.CutPrefix(strings.TrimSpace(line), C("- Next:")); ok && strings.TrimSpace(v) != "" {
 							c.logRef, c.logNext = l.ID, strings.TrimSpace(v)
 						}
 					}
@@ -162,14 +179,14 @@ func wikiReadProject(root, key string) (string, error) {
 
 func (c *ctxData) render() string {
 	var b []string
-	b = append(b, Principles...)
+	b = append(b, translatedPrinciples()...)
 	if len(c.Intro) > 0 {
-		b = append(b, "", "## 프로젝트")
+		b = append(b, "", C("## project"))
 		b = append(b, c.Intro...)
 	}
-	b = append(b, "", "## 확정 결정 (다시 설계하지 않음)")
+	b = append(b, "", C("## confirmed decisions (do not redesign)"))
 	if len(c.confirmed) == 0 {
-		b = append(b, "- (없음)")
+		b = append(b, C("- (none)"))
 	}
 	for _, d := range c.confirmed {
 		if d.titleOnly {
@@ -179,7 +196,7 @@ func (c *ctxData) render() string {
 		}
 	}
 	if len(c.notChosen) > 0 {
-		b = append(b, "", "## 하지 않기로 한 것 (다시 제안하지 않음)")
+		b = append(b, "", C("## not doing (do not propose again)"))
 		for _, a := range c.notChosen {
 			b = append(b, fmt.Sprintf("- %s: %s", a.ref, strings.Join(a.alts, " / ")))
 		}
@@ -189,36 +206,36 @@ func (c *ctxData) render() string {
 			return
 		}
 		if count {
-			b = append(b, "", fmt.Sprintf("## %s: %d개 (llmw ls)", title, len(ds)))
+			b = append(b, "", fmt.Sprintf(C("## %s: %d (llmw ls)"), C(title), len(ds)))
 			return
 		}
-		b = append(b, "", "## "+title)
+		b = append(b, "", "## "+C(title))
 		for _, d := range ds {
 			b = append(b, fmt.Sprintf("- %s [%s] %s — %s", d.ref, d.d.Status, d.d.Title, d.d.Summary))
 		}
 	}
-	list("진행 중", c.progress, c.progressCount)
-	list("열린 질문", c.questions, c.questionCount)
+	list(omitProgress, c.progress, c.progressCount)
+	list(omitQuestions, c.questions, c.questionCount)
 	if c.logNext != "" {
-		b = append(b, "", fmt.Sprintf("## 다음 할 일 (%s)", c.logRef), "- "+c.logNext)
+		b = append(b, "", fmt.Sprintf(C("## next (%s)"), c.logRef), "- "+c.logNext)
 	}
 	if len(c.omitted) > 0 {
 		var parts []string
-		for _, k := range []string{"확정 요약", "버린 대안", "진행 중", "열린 질문", "다음 할 일"} {
+		for _, k := range []string{omitSummary, omitAlts, omitProgress, omitQuestions, omitNext} {
 			if n := c.omitted[k]; n > 0 {
-				parts = append(parts, fmt.Sprintf("%s %d", k, n))
+				parts = append(parts, fmt.Sprintf("%s %d", C(k), n))
 			}
 		}
-		b = append(b, "", "생략: "+strings.Join(parts, ", ")+" — llmw find·show로 찾기")
+		b = append(b, "", C("omitted: ")+strings.Join(parts, ", ")+C(" — find them with llmw find·show"))
 	}
 	body := strings.Join(b, "\n")
 	commit := c.Commit
 	if commit == "" {
 		commit = "-"
 	}
-	head := fmt.Sprintf("# llmw context · 위키 %s · 범위 %s · 커밋 %s", c.Wiki, c.Scope, commit)
-	n := EstTokens(head + body + " · 약 0000토큰")
-	return fmt.Sprintf("%s · 약 %d토큰\n%s\n", head, n, body)
+	head := fmt.Sprintf(C("# llmw context · wiki %s · scope %s · commit %s"), c.Wiki, c.Scope, commit)
+	n := EstTokens(head + body + fmt.Sprintf(C(" · about %d tokens"), 1000))
+	return fmt.Sprintf("%s"+C(" · about %d tokens")+"\n%s\n", head, n, body)
 }
 
 // shrink는 예산을 넘을 때 한 단계 줄인다. 줄일 것이 없으면 false.
@@ -228,7 +245,7 @@ func (c *ctxData) render() string {
 func (c *ctxData) shrink() bool {
 	if c.logNext != "" {
 		c.logNext = ""
-		c.omitted["다음 할 일"]++
+		c.omitted[omitNext]++
 		return true
 	}
 	if c.Scope != wiki.Common && (c.dropAlt(true) || c.titleOnly(true)) {
@@ -236,12 +253,12 @@ func (c *ctxData) shrink() bool {
 	}
 	if len(c.questions) > 0 && !c.questionCount {
 		c.questionCount = true
-		c.omitted["열린 질문"] = len(c.questions)
+		c.omitted[omitQuestions] = len(c.questions)
 		return true
 	}
 	if len(c.progress) > 0 && !c.progressCount {
 		c.progressCount = true
-		c.omitted["진행 중"] = len(c.progress)
+		c.omitted[omitProgress] = len(c.progress)
 		return true
 	}
 	return c.dropAlt(false) || c.titleOnly(false)
@@ -263,7 +280,7 @@ func (c *ctxData) dropAlt(commonOnly bool) bool {
 	if best < 0 {
 		return false
 	}
-	c.omitted["버린 대안"] += len(c.notChosen[best].alts)
+	c.omitted[omitAlts] += len(c.notChosen[best].alts)
 	c.notChosen = append(c.notChosen[:best], c.notChosen[best+1:]...)
 	return true
 }
@@ -283,7 +300,7 @@ func (c *ctxData) titleOnly(commonOnly bool) bool {
 		return false
 	}
 	best.titleOnly = true
-	c.omitted["확정 요약"]++
+	c.omitted[omitSummary]++
 	return true
 }
 
@@ -323,7 +340,7 @@ func cmdContext(e *Env) int {
 	}
 	if *asJSON {
 		j := map[string]any{"wiki": c.Wiki, "scope": c.Scope, "commit": c.Commit, "tokens": EstTokens(out),
-			"principles": Principles, "intro": c.Intro, "omitted": c.omitted}
+			"principles": translatedPrinciples(), "intro": c.Intro, "omitted": c.omitted}
 		var conf, prog, qs []map[string]string
 		for _, d := range c.confirmed {
 			m := map[string]string{"id": d.ref, "title": d.d.Title}

@@ -10,6 +10,8 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+
+	"github.com/jeongmisnu/llmw/internal/i18n"
 )
 
 const Common = "common"
@@ -22,8 +24,6 @@ var (
 	HiddenStatus = map[string]bool{"superseded": true, "deprecated": true, "answered": true}
 	Statuses     = map[string]bool{"draft": true, "proposed": true, "confirmed": true, "deprecated": true,
 		"superseded": true, "open": true, "answered": true, "done": true}
-	Placeholders = map[string]bool{"인덱스에 들어갈 한 줄 요약": true, "한 줄 요약": true,
-		"무엇을 만드는 프로젝트인지 한 줄": true}
 	// Python의 \w는 유니코드 글자·숫자를 포함하므로 같은 뜻으로 옮긴다.
 	linkRE = regexp.MustCompile(`\[\[((?:[\p{L}\p{N}_-]+:)?[A-Za-z]+-[\p{L}\p{N}_-]+)\]\]`)
 )
@@ -69,6 +69,7 @@ func readText(path string) (string, error) {
 
 // Load는 root의 위키를 읽는다. 문서 문제는 오류가 아니라 Warnings에 쌓인다.
 func Load(root string) (*Wiki, error) {
+	UseLanguage(root)
 	w := &Wiki{Root: root, byKey: map[string]*Scope{}, backlinks: map[ref][]ref{}}
 	w.addScope(&Scope{Key: Common, Dir: root, Meta: Meta{}})
 	entries, err := os.ReadDir(filepath.Join(root, "projects"))
@@ -90,7 +91,7 @@ func Load(root string) (*Wiki, error) {
 			continue
 		}
 		meta, _ := ParseFrontMatter(text)
-		if Placeholders[meta.Get("summary")] {
+		if isPlaceholder(meta.Get("summary")) {
 			w.warn(T("projects/%s/PROJECT.md: summary is still the template"), name)
 		}
 		w.addScope(&Scope{Key: name, Dir: dir, Meta: meta})
@@ -174,7 +175,7 @@ func (w *Wiki) loadDocs(s *Scope) error {
 				continue
 			}
 			id := meta.Get("id")
-			if Placeholders[meta.Get("summary")] {
+			if isPlaceholder(meta.Get("summary")) {
 				w.warn(T("%s: summary is still the template (write a one-line summary)"), rel)
 			}
 			if prev, ok := s.byID[id]; ok {
@@ -297,4 +298,36 @@ func (w *Wiki) DocByPath(rel string) *Doc {
 		}
 	}
 	return nil
+}
+
+// placeholders는 템플릿의 summary 자리 글 (영어 원문). 위키 언어와 상관없이 모든 언어로 알아본다.
+var placeholders = []string{"one-line summary for the index", "one-line summary", "what the project builds, in one line"}
+
+func isPlaceholder(s string) bool {
+	for _, p := range placeholders {
+		for _, v := range i18n.CAll(p) {
+			if s == v {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// Language는 위키의 언어: <위키>/.llmw/config의 `lang:`. 없으면 i18n.LegacyContent (언어 설정 전에 만든 위키는 한국어).
+func Language(root string) string {
+	if l := i18n.Normalize(i18n.ConfigLang(filepath.Join(root, ".llmw", "config"))); l != "" {
+		return l
+	}
+	return i18n.LegacyContent
+}
+
+// UseLanguage는 위키에 쓰고 AI가 읽는 글의 언어를 root 위키의 언어로 정한다. 모르는 언어면 영어.
+func UseLanguage(root string) {
+	if root == "" {
+		return
+	}
+	if !i18n.SetContent(Language(root)) {
+		i18n.SetContent(i18n.Default)
+	}
 }

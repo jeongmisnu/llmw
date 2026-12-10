@@ -7,23 +7,16 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/jeongmisnu/llmw/internal/i18n"
 	"github.com/jeongmisnu/llmw/internal/locate"
 	"github.com/jeongmisnu/llmw/internal/wiki"
 )
 
-var (
-	//go:embed guide/guide.md
-	GuideText string
-	//go:embed guide/rules.md
-	RulesText string
-	// WikiAgents는 `init --wiki`가 새 위키에 쓰는 진입 파일.
-	//go:embed guide/AGENTS.md
-	WikiAgents string
-)
+// guide의 글은 위키 언어를 따른다 (internal/i18n/content/<언어>/guide.md, rules.md).
 
 // kindStatus는 종류별 status 흐름.
 var kindStatus = map[string]string{
-	"adr":  "proposed → confirmed(사람이 정함) → superseded",
+	"adr":  "proposed → confirmed (decided by the user) → superseded",
 	"q":    "open → answered (llmw answer)",
 	"spec": "draft → confirmed → deprecated",
 	"plan": "draft → confirmed → deprecated",
@@ -35,23 +28,28 @@ func init() {
 }
 
 func cmdGuide(e *Env) int {
-	if len(e.Args) == 0 {
-		fmt.Fprint(e.Out, GuideText)
+	root := ""
+	if r, err := locate.Find(locate.Options{Wiki: e.Global.Wiki, Cwd: e.Global.Cwd}); err == nil {
+		root = r.Root
+		wiki.UseLanguage(root)
+	}
+	if len(e.Args) == 0 || e.Args[0] == "rules" {
+		name := "guide.md"
+		if len(e.Args) > 0 {
+			name = "rules.md"
+		}
+		text, err := i18n.ContentFile(name)
+		if err != nil {
+			return e.fail(err)
+		}
+		fmt.Fprint(e.Out, text)
 		return ExitOK
 	}
 	topic := e.Args[0]
-	if topic == "rules" {
-		fmt.Fprint(e.Out, RulesText)
-		return ExitOK
-	}
 	k, ok := wiki.Kinds[topic]
 	if !ok {
 		fmt.Fprintln(e.Err, T("usage: llmw ")+T(lookup("guide").usage))
 		return ExitUsage
-	}
-	root := ""
-	if r, err := locate.Find(locate.Options{Wiki: e.Global.Wiki, Cwd: e.Global.Cwd}); err == nil {
-		root = r.Root
 	}
 	tmpl, err := wiki.Template(root, k.Name)
 	if err != nil {
@@ -60,11 +58,11 @@ func cmdGuide(e *Env) int {
 	_, body := wiki.ParseFrontMatter(tmpl)
 	name := ""
 	if k.Mode == "name" {
-		name = " <이름>"
+		name = " <" + C("name") + ">"
 	}
-	idForm := map[string]string{"num": k.Prefix + "-0001 번호 자동", "name": k.Prefix + "-<이름>", "date": k.Prefix + "-YYYYMMDD-NN 자동"}[k.Mode]
-	fmt.Fprintf(e.Out, "# %s: %s/, ID %s. status: %s\n", k.Name, k.Folder, idForm, kindStatus[k.Name])
-	fmt.Fprintf(e.Out, "llmw new %s%s \"제목\" --summary \"INDEX 한 줄\" [--meta related=ID,ID] --body - <<'EOF'\n%s\nEOF\n",
-		k.Name, name, strings.TrimSpace(body))
+	idForm := map[string]string{"num": k.Prefix + "-0001 " + C("numbered automatically"), "name": k.Prefix + "-<" + C("name") + ">", "date": k.Prefix + "-YYYYMMDD-NN " + C("automatic")}[k.Mode]
+	fmt.Fprintf(e.Out, "# %s: %s/, ID %s. status: %s\n", k.Name, k.Folder, idForm, C(kindStatus[k.Name]))
+	fmt.Fprintf(e.Out, "llmw new %s%s \"%s\" --summary \"%s\" [--meta related=ID,ID] --body - <<'EOF'\n%s\nEOF\n",
+		k.Name, name, C("title"), C("one line for INDEX"), strings.TrimSpace(body))
 	return ExitOK
 }

@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/jeongmisnu/llmw/internal/i18n"
 	"github.com/jeongmisnu/llmw/internal/locate"
 	"github.com/jeongmisnu/llmw/internal/wiki"
 )
@@ -57,6 +58,11 @@ func cmdWhere(e *Env) int {
 		fmt.Fprintf(e.Out, T("link file: %s\n"), r.Link.File)
 	}
 	fmt.Fprintf(e.Out, T("language: %s (%s)\n"), langSource.Lang, langSource.From)
+	if cfg, from := wiki.Language(r.Root), filepath.Join(r.Root, locate.MarkerDir, "config"); i18n.ConfigLang(from) != "" {
+		fmt.Fprintf(e.Out, T("wiki language: %s (%s)\n"), cfg, from)
+	} else {
+		fmt.Fprintf(e.Out, T("wiki language: %s (no lang: in %s, so the default for older wikis)\n"), cfg, from)
+	}
 	if !locate.KeyExists(r.Root, r.Key) {
 		fmt.Fprintf(e.Out, T("warning: no projects/%s/PROJECT.md\n"), r.Key)
 		return ExitFail

@@ -82,8 +82,15 @@ llmw picks the language in this order, and the first one set is used:
 llmw where shows the language in use and where it came from.
 
 The language changes help, messages, errors and the web viewer.
-It does not change what is written in the wiki (templates, INDEX.md, change history)
-or what the AI reads (llmw guide, llmw context).
+
+Wiki language
+What llmw writes into a wiki (templates, INDEX.md, change history, the AGENTS.md block)
+and what the AI reads (llmw guide, llmw context, writing rule checks) follow the wiki's
+own language instead, so that every user of a shared wiki writes the same format.
+It is the `lang:` line in <wiki>/.llmw/config. llmw init --wiki writes the output language
+there. A wiki without the line is Korean (wikis made before languages existed).
+To change a wiki's language, change the line and rewrite the section names of its
+documents and its _template.md files to match.
 
 To add a language, see TRANSLATING.md in the llmw repository.
 

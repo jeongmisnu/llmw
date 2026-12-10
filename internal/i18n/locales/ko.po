@@ -950,3 +950,28 @@ msgstr "check → index → commit → pull --rebase → push"
 
 msgid "answer <Q-ID> <ADR-ID>"
 msgstr "answer <Q-ID> <ADR-ID>"
+
+# Kinds and states of change history entries.
+msgid "finish"
+msgstr "끝맺음"
+
+msgid "wording"
+msgstr "표기"
+
+msgid "content"
+msgstr "내용"
+
+msgid "pending"
+msgstr "확인 대기"
+
+msgid "acked"
+msgstr "확인됨"
+
+msgid "# llmw default wiki (step 4 of finding a wiki)\n"
+msgstr "# llmw 기본 위키 (위키 찾기 4단계)\n"
+
+msgid "wiki language: %s (%s)\n"
+msgstr "위키 언어: %s (%s)\n"
+
+msgid "wiki language: %s (no lang: in %s, so the default for older wikis)\n"
+msgstr "위키 언어: %s (%s에 lang: 없음, 예전 위키의 기본값)\n"

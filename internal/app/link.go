@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/jeongmisnu/llmw/internal/i18n"
 	"github.com/jeongmisnu/llmw/internal/locate"
 	"github.com/jeongmisnu/llmw/internal/wiki"
 )
@@ -73,16 +74,10 @@ func init() {
 	register(command{name: "unlink", usage: "unlink", summary: "undo link (removes .llmw-link, the llmw block, hooks)", v1: true, run: cmdUnlink})
 }
 
-// AgentsBlock은 코드 저장소 AGENTS.md에 넣는 llmw 블록.
+// AgentsBlock은 코드 저장소 AGENTS.md에 넣는 llmw 블록. 글은 위키 언어를 따른다 (content/<언어>/agents-block.md).
 func AgentsBlock(key string) string {
-	return blockStart + `
-## 기획 위키 (llmw)
-이 저장소의 기획·결정 기억은 llm-wiki 프로젝트 ` + "`" + key + "`" + `에 있다 (` + "`.llmw-link`" + `).
-- 작업 전 ` + "`llmw context`" + ` 출력을 읽는다 (세션 시작 훅이 이미 넣었으면 생략). 확정 결정은 다시 설계하지 않는다
-- 끝맺은 문서(confirmed·done·answered·superseded)의 내용·상태 변경은 사람 허락 먼저
-- 결정·질문·세션 요약을 남길 때: ` + "`llmw guide`" + `를 한 번 읽고 llmw 명령으로 쓴 뒤 ` + "`llmw sync`" + `
-- ` + "`llmw`" + `가 없으면 위키 클론의 ` + "`cli/bin/llmw`" + ` (찾기: ` + "`find / -maxdepth 4 -name llm-wiki -type d 2>/dev/null`" + `)
-` + blockEnd
+	text, _ := i18n.ContentFile("agents-block.md")
+	return blockStart + "\n" + strings.ReplaceAll(text, "{{key}}", key) + blockEnd
 }
 
 var blockRE = regexp.MustCompile(`(?s)` + regexp.QuoteMeta(blockStart) + `.*?` + regexp.QuoteMeta(blockEnd) + `\n?`)
@@ -196,7 +191,7 @@ func doLink(e *Env, key string, agents []string, path string) int {
 	if u, err := gitOut(r.Root, "remote", "get-url", "origin"); err == nil {
 		remote = remoteID(u)
 	}
-	link := "# llmw 연결. 커밋한다.\nkey: " + key + "\n"
+	link := C("# llmw link. Commit this file.\n") + "key: " + key + "\n"
 	if remote != "" {
 		link += "remote: " + remote + "\n"
 	}
@@ -239,7 +234,7 @@ func doLink(e *Env, key string, agents []string, path string) int {
 			cfg = filepath.Join(x, "llmw", "config")
 		}
 		if _, err := os.Stat(cfg); os.IsNotExist(err) {
-			if err := writeIfChanged(e, home, cfg, "# llmw 기본 위키 (위키 찾기 4단계)\nwiki: "+r.Root+"\n"); err != nil {
+			if err := writeIfChanged(e, home, cfg, T("# llmw default wiki (step 4 of finding a wiki)\n")+"wiki: "+r.Root+"\n"); err != nil {
 				return e.fail(err)
 			}
 		}
@@ -437,12 +432,20 @@ func initWiki(e *Env, dir string) int {
 	if locate.IsWiki(dir) {
 		return e.fail(fmt.Errorf(T("already a wiki: %s"), dir))
 	}
+	// 새 위키의 언어는 지금 출력 언어 (--lang, LLMW_LANG, ...). 위키 글이 없는 언어면 영어.
+	lang := i18n.Lang()
+	if !i18n.SetContent(lang) {
+		lang = i18n.Default
+		i18n.SetContent(lang)
+	}
+	agentsText, _ := i18n.ContentFile("AGENTS.md")
 	files := map[string]string{
-		filepath.Join(locate.MarkerDir, "config"): "# llmw 위키 루트 표시. 이 폴더가 있는 곳이 위키 루트다.\n",
-		"AGENTS.md":   WikiAgents,
+		filepath.Join(locate.MarkerDir, "config"): C("# llmw wiki root marker. The folder that holds this one is the wiki root.\n") +
+			C("# lang: the language of the wiki's documents, templates and AI guide.\n") + "lang: " + lang + "\n",
+		"AGENTS.md":   agentsText,
 		"CLAUDE.md":   importLine + "\n",
 		"GEMINI.md":   importLine + "\n",
-		"glossary.md": "# 용어\n\n| 이름 | 뜻 | 쓰지 않는 말 |\n| --- | --- | --- |\n",
+		"glossary.md": C("# Glossary\n\n| Term | Meaning | Words not to use |\n| --- | --- | --- |\n"),
 	}
 	for _, kind := range wiki.Kinds {
 		t, _ := wiki.Template("", kind.Name)

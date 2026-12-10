@@ -1,0 +1,30 @@
+# llmw usage (summary for AI)
+Wiki = memory through which AI carries on the user's plans. The user decides, AI records. Never create or edit document files or front matter by hand; use llmw.
+Scope: `-p <key>` (default: `.llmw-link` or the current folder, otherwise common). IDs: same scope `ADR-0003`, other scope `pf:ADR-0003`, common `common:ADR-0003`.
+
+## Reading (read little)
+- `llmw context` session start context. Skip it if a hook already injected it
+- `llmw find <words>` search IDs, titles, summaries → `llmw show <ID>` front matter + TL;DR (`--full` only when needed)
+- `llmw ls` scope INDEX · `llmw status` things to fix · `llmw log [<ID>]` decision history, lineage · never read whole folders
+
+## Writing
+```
+llmw new adr "Decision in one sentence" --summary "one line" --body - <<'EOF'
+## Decision
+...
+EOF
+```
+- Kinds: `adr` `q` `log` (numbered automatically), `spec|plan <name> "title"`. Sections: `llmw guide <kind>`
+- `llmw set <ID> confirmed` only when the user decided. `llmw set <ID> summary="..." decided_by+=ADR-0010` front matter key=value, += appends to a list
+- `llmw supersede <old ADR> <new ADR> --approved "user's words"` · `llmw answer <Q> <ADR>`
+- `llmw fix <ID> "old text" "new text" --note reason` replace part of a body (old text must occur exactly once)
+- `llmw sync` check→INDEX→commit→pull→push. Stops on errors (broken links, required fields, unrecorded changes). Writing rule warnings (`llmw check`) do not stop it, but fix them
+- Two documents with the same number after a merge (duplicate ID): `llmw renumber <ID> [--refs documents that meant the new number]`
+
+## Finished documents (confirmed·done·answered·superseded)
+- Changes of meaning and status changes: ask the user first, then `--approved "their exact words"`. Without it llmw refuses (exit code 4)
+- Wording fixes (typos, broken links, formatting): fix with `llmw fix`, then tell the user. When the user has seen it: `llmw ack <ID> all`
+- History `llmw history <ID>`, undo `llmw revert <ID> <number>`
+
+## End of a thread
+Decided → `new adr` (`set confirmed` once the user confirms) · open questions → `new q` · session summary → `new log` · `llmw sync`

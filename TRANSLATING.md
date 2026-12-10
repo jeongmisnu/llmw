@@ -2,25 +2,28 @@
 
 **English** | [한국어](TRANSLATING.ko.md)
 
-`llmw` shows its help, messages, errors and web viewer in the user's language.
-English is the source language. Every other language lives in a few plain text files,
+`llmw` has two languages:
+
+- the **output language**, chosen by each user: help, messages, errors, web viewer
+- the **wiki language**, chosen by each wiki: what llmw writes into the wiki and what the AI reads
+
+English is the source language of both. Every other language lives in plain text files,
 so you can fix a translation or add a language without touching the Go code.
 
 ## What gets translated
 
-| Part | Translated | Where |
+| Part | Language | Where |
 | --- | --- | --- |
-| Help (`llmw help`, `llmw <command> --help`) | yes | `internal/app/help/<lang>/` |
-| Messages, warnings, errors | yes | `internal/i18n/locales/<lang>.po` |
-| Web viewer (`llmw serve`) | yes | `internal/i18n/locales/<lang>.po` |
-| AI guide (`llmw guide`), session context (`llmw context`) | not yet | `internal/app/guide/`, `internal/app/context.go` |
-| What llmw writes into the wiki (templates, `INDEX.md`, change history, the `AGENTS.md` block) | not yet | `internal/wiki/`, `example/` |
+| Help (`llmw help`, `llmw <command> --help`) | output | `internal/app/help/<lang>/` |
+| Messages, warnings, errors | output | `internal/i18n/locales/<lang>.po` |
+| Web viewer (`llmw serve`) | output | `internal/i18n/locales/<lang>.po` |
+| Document templates, AI guide (`llmw guide`), wiki entry file, `AGENTS.md` block | wiki | `internal/i18n/content/<lang>/*.md` |
+| `INDEX.md`, change history, session context (`llmw context`), writing rule words | wiki | `internal/i18n/content/<lang>/wiki.po` |
 
-The last two rows belong to a wiki, not to a user: a wiki shared by several users must not
-change its document format with each user's language. They will get a per-wiki language
-setting later. Until then, please leave them as they are.
+The wiki language belongs to a wiki, not to a user: a wiki shared by several users must not
+change its document format with each user's language.
 
-## How llmw picks the language
+## How llmw picks the output language
 
 The first one that is set wins:
 
@@ -34,12 +37,30 @@ A language code is the two-letter [ISO 639-1](https://en.wikipedia.org/wiki/List
 A language counts as supported when `internal/i18n/locales/<code>.po` exists.
 `llmw where` shows which language is in use and why.
 
+## The wiki language
+
+It is the `lang:` line in `<wiki>/.llmw/config`. `llmw init --wiki` writes the output language there
+(English if that language has no wiki pack). A wiki without the line is Korean, because wikis made
+before languages existed were written in Korean. `llmw where` shows it.
+
+The code finds parts of documents by their text: section names such as `## Alternatives considered`,
+the `- Next:` line of a session log, the "Words not to use" column of `glossary.md`.
+So a wiki pack's templates must use exactly the texts its `wiki.po` gives (a test checks this).
+Change history is read in every language, so a wiki keeps working when its language changes.
+
 ## Files
 
 ```
 internal/i18n/
   i18n.go              picks the language, looks messages up (T)
   locales/ko.po        Korean messages
+  content/en/           English wiki pack (the source)
+    templates/*.md     templates for llmw new (adr, q, spec, plan, log, project)
+    guide.md rules.md  llmw guide, llmw guide rules
+    AGENTS.md          entry file of a new wiki
+    agents-block.md    block llmw link writes into a code repository's AGENTS.md ({{key}} = project key)
+  content/ko/          Korean wiki pack: the same files, plus
+    wiki.po            short wiki texts (English msgid → Korean)
 internal/app/help/
   en/overview.txt      llmw help
   en/commands.txt      llmw help <command>, one section per command
@@ -79,6 +100,18 @@ each starting with a `== <command>` line. The section `== lang` is a help topic,
 - Keep every option (`--full`, `--approved`, ...) that the command's usage line has.
 - A language without help files, or a section missing in one, falls back to English.
 
+### Wiki packs (`content/<lang>/`)
+
+- Translate every file of `content/en/`. Keep front matter keys, IDs, statuses, commands and `{{key}}` as they are;
+  translate the comments after `#` in front matter, section names and hint text.
+- `wiki.po` works like the message files. Some entries are comma-separated word lists that the writing rule
+  check looks for (relative time words, pointing words, vague words). Write the words your language uses
+  for those ideas; they need not be word-for-word translations. Words made of ASCII letters are matched as
+  whole words, ignoring case; other words are matched as written.
+- Section names in templates must equal the matching `wiki.po` texts (`Alternatives considered`, `Not doing`,
+  `Content`, the `Alternative` table column, `- Next:`, the summary placeholders).
+- Keep `rules.md` and `guide.md` short: the AI reads them, and every line costs tokens.
+
 ## Adding a language
 
 Say you are adding Japanese (`ja`):
@@ -90,9 +123,12 @@ Say you are adding Japanese (`ja`):
    (Multi-line `msgstr` entries need their continuation lines removed by hand.)
 2. Fill in every `msgstr`.
 3. Copy `internal/app/help/en/` to `internal/app/help/ja/` and translate both files.
-4. Add the language to the `Languages:` line in the `== lang` section of every `help/<lang>/commands.txt`,
+4. Optional but welcome: a wiki pack. Copy `internal/i18n/content/en/` to `internal/i18n/content/ja/`,
+   translate the files, and create `wiki.po` from `content/ko/wiki.po` the same way as in step 1.
+5. Add the language to the `Languages:` line in the `== lang` section of every `help/<lang>/commands.txt`,
    and to the language notes in `README.md` and `README.ko.md`.
-5. Run the checks below, then try it: `go run ./cmd/llmw --lang ja help`.
+6. Run the checks below, then try it: `go run ./cmd/llmw --lang ja help`, and for a wiki pack
+   `go run ./cmd/llmw --lang ja init --wiki /tmp/ja-wiki`.
 
 Nothing in the Go code needs to change: the `.po` file and the help folder are embedded into the binary when it is built.
 
@@ -110,7 +146,9 @@ When you write Go code that prints something to a user:
 - Command `usage:` and `summary:` strings in `register(...)` are translated when printed; write them in English.
 - In viewer templates, use `{{t "text"}}`, or `{{printf (t "%d item(s)") .N}}` for text with numbers.
 - Call `T` when the message is printed, not in a package-level `var`: the language is chosen when llmw starts, after package variables are set.
-- Do not translate what llmw writes into wiki files or what only the AI reads (see the table above).
+- Text that llmw writes into a wiki or that the AI reads is a wiki text: wrap it in `C(...)` instead of `T(...)`
+  and add it to every `content/<lang>/wiki.po`. Longer texts go in the pack's `.md` files.
+- When you parse a wiki file, accept every language: `i18n.CAll(msg)` gives a text in all wiki languages.
 - Add the new English message and its translation to every `locales/<lang>.po`.
   If you change an English message, change its `msgid` in every `.po` file too, and mark the translation for review
   if you cannot update it yourself (an empty `msgstr` falls back to English).
@@ -125,8 +163,10 @@ go vet ./... && go test ./...
 The tests fail when:
 
 - a `.po` file does not parse, or has the same `msgid` twice
-- a message wrapped in `T(...)`, a `usage:`/`summary:` string, or a `{{t "..."}}` in a template has no translation in some `.po` file
+- a message wrapped in `T(...)`, a `usage:`/`summary:` string, or a `{{t "..."}}` in a template has no translation in some `locales/*.po`,
+  or a `C(...)`/`CList(...)` text has none in some `content/*/wiki.po`
 - a `.po` file has a `msgid` that the code no longer uses
+- a wiki pack misses a file that English has, or its templates do not use its `wiki.po` section names
 - a translation's printf verbs differ from the English ones
 - a help language is missing a command, an option of a command, or a section that English has
 - `llmw --lang en help` shows any Korean

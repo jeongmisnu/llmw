@@ -272,7 +272,7 @@ func cmdRenumber(e *Env) int {
 	}
 	if hist != nil {
 		ent := &wiki.Entry{Date: wiki.Today(), Kind: wiki.KindTypo, Actor: "AI", State: wiki.StatePending,
-			Note:   fmt.Sprintf("번호 충돌 해결: %s가 둘이라 %s로", old, newID),
+			Note:   fmt.Sprintf(C("number clash: two %s, renumbered to %s"), old, newID),
 			Fields: []wiki.FieldChange{idChange}, Hash: wiki.Hash(text)}
 		if err := hist.Append(ent); err != nil {
 			return e.fail(err)

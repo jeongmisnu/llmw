@@ -10,8 +10,8 @@ import (
 
 const (
 	RecentLogs = 3
-	// GeneratedNote는 scripts/wiki.py와 같은 문구다. ADR-0003 대체 뒤 llmw로 바꾼다.
-	GeneratedNote = "> 자동 생성 파일. 직접 고치지 말고 `./wiki index`를 실행할 것."
+	// generatedNote는 INDEX.md 머리의 안내. 한국어는 scripts/wiki.py와 같은 문구다.
+	generatedNote = "> Generated file. Do not edit it; run `llmw index`."
 )
 
 func (w *Wiki) line(d *Doc, here string) string {
@@ -86,27 +86,27 @@ func (w *Wiki) sections(s *Scope) []string {
 		heading string
 		docs    []*Doc
 	}{
-		{"확정 (confirmed) — 재설계 금지", g.Confirmed},
-		{"진행 중 (draft / proposed)", g.InProgress},
-		{"열린 질문", g.OpenQuestions},
+		{C("confirmed — do not redesign"), g.Confirmed},
+		{C("in progress (draft / proposed)"), g.InProgress},
+		{C("open questions"), g.OpenQuestions},
 	} {
 		out = append(out, "## "+sec.heading)
 		for _, d := range sec.docs {
 			out = append(out, w.line(d, s.Key))
 		}
 		if len(sec.docs) == 0 {
-			out = append(out, "- (없음)")
+			out = append(out, C("- (none)"))
 		}
 		out = append(out, "")
 	}
-	out = append(out, fmt.Sprintf("## 최근 세션 (최신 %d개)", RecentLogs))
+	out = append(out, fmt.Sprintf(C("## recent sessions (latest %d)"), RecentLogs))
 	for _, d := range g.RecentLogs {
 		out = append(out, fmt.Sprintf("- %s — %s", d.ID, d.Summary))
 	}
 	if len(g.RecentLogs) == 0 {
-		out = append(out, "- (없음)")
+		out = append(out, C("- (none)"))
 	}
-	out = append(out, "", fmt.Sprintf("_숨김: 대체·폐기·답변 완료·보관 문서 %d개 (`./wiki find`로 찾기)_", g.Hidden))
+	out = append(out, "", fmt.Sprintf(C("_hidden: %d superseded, deprecated, answered or archived documents (find them with `llmw find`)_"), g.Hidden))
 	return out
 }
 
@@ -124,7 +124,7 @@ func (w *Wiki) ProjectLines() []string {
 		if s.Key == Common {
 			continue
 		}
-		lines = append(lines, fmt.Sprintf("- %s %s (%s) — %s · 문서 %d개, 열린 질문 %d개 [projects/%s/INDEX.md]",
+		lines = append(lines, fmt.Sprintf(C("- %s %s (%s) — %s · %d documents, %d open questions [projects/%s/INDEX.md]"),
 			s.Key, metaOr(s.Meta, "title", s.Key), metaOr(s.Meta, "status", "?"), metaOr(s.Meta, "summary", ""),
 			len(s.Docs), len(s.Group().OpenQuestions), s.Key))
 	}
@@ -134,23 +134,23 @@ func (w *Wiki) ProjectLines() []string {
 // Render는 범위 하나의 INDEX.md 줄들이다.
 func (w *Wiki) Render(s *Scope) []string {
 	if s.Key != Common {
-		out := []string{fmt.Sprintf("# INDEX — %s: %s", s.Key, metaOr(s.Meta, "title", s.Key)), "", GeneratedNote,
-			"> 같은 프로젝트 문서는 ID 그대로, 다른 범위는 `키:ID` (공용 = `common:`).",
-			"> 공용 결정은 루트 INDEX.md의 '공용' 부분을 따른다.", ""}
+		out := []string{fmt.Sprintf("# INDEX — %s: %s", s.Key, metaOr(s.Meta, "title", s.Key)), "", C(generatedNote),
+			C("> Documents in the same project by ID, other scopes as `key:ID` (common = `common:`)."),
+			C("> Common decisions are in the 'common' part of the root INDEX.md."), ""}
 		return append(out, w.sections(s)...)
 	}
-	out := []string{"# INDEX", "", GeneratedNote,
-		"> 형식: ID 제목 — 요약 [경로] · ← 이 문서를 가리키는 문서", "",
-		"## 프로젝트 (작업할 프로젝트의 INDEX로 이동)"}
+	out := []string{"# INDEX", "", C(generatedNote),
+		C("> Format: ID title — summary [path] · ← documents that point to it"), "",
+		C("## projects (go to the INDEX of the project you work on)")}
 	if pl := w.ProjectLines(); len(pl) > 0 {
 		out = append(out, pl...)
 	} else {
-		out = append(out, "- (없음) — `./wiki project add <키> \"이름\"`로 추가")
+		out = append(out, C("- (none) — add one with `llmw project add <key> \"name\"`"))
 	}
-	out = append(out, "", "# 공용 (모든 프로젝트에 적용)", "")
+	out = append(out, "", C("# common (applies to every project)"), "")
 	out = append(out, w.sections(s)...)
 	if len(w.Warnings) > 0 {
-		out = append(out, "", "## 경고")
+		out = append(out, "", C("## warnings"))
 		for _, warn := range w.Warnings {
 			out = append(out, "- "+warn)
 		}

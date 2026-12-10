@@ -2,24 +2,28 @@
 
 [English](TRANSLATING.md) | **한국어**
 
-`llmw`는 도움말, 메시지, 오류, 웹 뷰어를 사용자의 언어로 보여줍니다.
-원문은 영어이고, 다른 언어는 평문 파일 몇 개에 들어 있습니다.
+`llmw`에는 언어가 둘 있습니다.
+
+- **출력 언어**: 사용자마다 고릅니다. 도움말, 메시지, 오류, 웹 뷰어
+- **위키 언어**: 위키마다 고릅니다. llmw가 위키에 쓰는 글과 AI가 읽는 것
+
+둘 다 원문은 영어이고, 다른 언어는 평문 파일에 들어 있습니다.
 그래서 Go 코드를 건드리지 않고 번역을 고치거나 새 언어를 더할 수 있습니다.
 
 ## 번역하는 것
 
-| 부분 | 번역 | 위치 |
+| 부분 | 언어 | 위치 |
 | --- | --- | --- |
-| 도움말 (`llmw help`, `llmw <명령> --help`) | 함 | `internal/app/help/<언어>/` |
-| 메시지, 경고, 오류 | 함 | `internal/i18n/locales/<언어>.po` |
-| 웹 뷰어 (`llmw serve`) | 함 | `internal/i18n/locales/<언어>.po` |
-| AI용 가이드(`llmw guide`), 세션 시작 맥락(`llmw context`) | 아직 | `internal/app/guide/`, `internal/app/context.go` |
-| llmw가 위키에 쓰는 것 (템플릿, `INDEX.md`, 수정 이력, `AGENTS.md` 블록) | 아직 | `internal/wiki/`, `example/` |
+| 도움말 (`llmw help`, `llmw <명령> --help`) | 출력 | `internal/app/help/<언어>/` |
+| 메시지, 경고, 오류 | 출력 | `internal/i18n/locales/<언어>.po` |
+| 웹 뷰어 (`llmw serve`) | 출력 | `internal/i18n/locales/<언어>.po` |
+| 문서 템플릿, AI용 가이드(`llmw guide`), 위키 진입 파일, `AGENTS.md` 블록 | 위키 | `internal/i18n/content/<언어>/*.md` |
+| `INDEX.md`, 수정 이력, 세션 시작 맥락(`llmw context`), 작성 규칙 낱말 | 위키 | `internal/i18n/content/<언어>/wiki.po` |
 
-아래 두 줄은 사용자가 아니라 위키에 딸린 것입니다. 여러 사용자가 함께 쓰는 위키의 문서 형식이
-사용자마다 언어에 따라 바뀌면 안 됩니다. 나중에 위키별 언어 설정으로 다룰 예정이니 지금은 그대로 둡니다.
+위키 언어는 사용자가 아니라 위키에 딸린 것입니다. 여러 사용자가 함께 쓰는 위키의 문서 형식이
+사용자마다 바뀌면 안 되기 때문입니다.
 
-## 언어를 정하는 순서
+## 출력 언어를 정하는 순서
 
 처음 정해진 것을 씁니다.
 
@@ -33,12 +37,30 @@
 `internal/i18n/locales/<코드>.po`가 있으면 지원하는 언어입니다.
 `llmw where`가 지금 쓰는 언어와 그 근거를 보여줍니다.
 
+## 위키 언어
+
+`<위키>/.llmw/config`의 `lang:` 줄입니다. `llmw init --wiki`가 그때의 출력 언어를 적습니다
+(그 언어의 위키 묶음이 없으면 영어). 이 줄이 없는 위키는 한국어입니다. 언어 설정 전에 만든 위키는
+한국어로 썼기 때문입니다. `llmw where`가 보여줍니다.
+
+코드는 문서의 일부를 글로 찾습니다. `## 검토한 대안` 같은 섹션 이름, 세션 기록의 `- 다음 할 일:` 줄,
+`glossary.md`의 "쓰지 않는 말" 열 등입니다. 그래서 위키 묶음의 템플릿은 그 `wiki.po`가 주는 글을
+그대로 써야 합니다 (테스트가 검사합니다). 수정 이력은 어느 언어로 쓴 것이든 읽으므로, 위키 언어를 바꿔도
+이력은 계속 읽힙니다.
+
 ## 파일
 
 ```
 internal/i18n/
   i18n.go              언어 고르기, 메시지 찾기 (T)
   locales/ko.po        한국어 메시지
+  content/en/           영어 위키 묶음 (원문)
+    templates/*.md     llmw new의 템플릿 (adr, q, spec, plan, log, project)
+    guide.md rules.md  llmw guide, llmw guide rules
+    AGENTS.md          새 위키의 진입 파일
+    agents-block.md    llmw link가 코드 저장소 AGENTS.md에 넣는 블록 ({{key}} = 프로젝트 키)
+  content/ko/          한국어 위키 묶음: 같은 파일들과
+    wiki.po            짧은 위키 글 (영어 msgid → 한국어)
 internal/app/help/
   en/overview.txt      llmw help
   en/commands.txt      llmw help <명령>, 명령마다 한 부분
@@ -77,6 +99,17 @@ msgstr "%s: 이력 없음\n"
 - 명령 사용법 줄에 있는 옵션(`--full`, `--approved` 등)을 모두 설명에 남깁니다.
 - 도움말 파일이 없는 언어, 또는 빠진 부분은 영어로 보여줍니다.
 
+### 위키 묶음 (`content/<언어>/`)
+
+- `content/en/`의 파일을 모두 번역합니다. 머리말 키, ID, status 값, 명령, `{{key}}`는 그대로 두고,
+  머리말의 `#` 뒤 주석, 섹션 이름, 안내 글을 번역합니다.
+- `wiki.po`는 메시지 파일과 같습니다. 일부 항목은 작성 규칙 검사가 찾는 낱말을 쉼표로 나눈 목록입니다
+  (상대 시간어, 지시어, 모호한 말투). 그 언어에서 그런 뜻으로 쓰는 낱말을 적습니다. 낱낱이 옮길 필요는 없습니다.
+  영문 글자로만 된 낱말은 낱말 단위로 대소문자 없이 찾고, 그 밖의 낱말은 적은 그대로 찾습니다.
+- 템플릿의 섹션 이름은 `wiki.po`의 해당 글과 같아야 합니다 (`Alternatives considered`, `Not doing`,
+  `Content`, 표의 `Alternative` 열, `- Next:`, summary 자리 글).
+- `rules.md`와 `guide.md`는 짧게 둡니다. AI가 읽고, 줄마다 토큰이 듭니다.
+
 ## 새 언어 더하기
 
 일본어(`ja`)를 더한다면:
@@ -88,8 +121,11 @@ msgstr "%s: 이력 없음\n"
    (여러 줄로 된 `msgstr`은 이어진 줄을 손으로 지웁니다.)
 2. `msgstr`을 모두 채웁니다.
 3. `internal/app/help/en/`을 `internal/app/help/ja/`로 복사해 두 파일을 번역합니다.
-4. 모든 `help/<언어>/commands.txt`의 `== lang` 부분 `언어:` 줄과 `README.md`, `README.ko.md`의 언어 안내에 새 언어를 적습니다.
-5. 아래 검사를 돌리고 직접 실행해 봅니다: `go run ./cmd/llmw --lang ja help`.
+4. 선택이지만 환영합니다: 위키 묶음. `internal/i18n/content/en/`을 `internal/i18n/content/ja/`로 복사해 번역하고,
+   `wiki.po`는 1번처럼 `content/ko/wiki.po`에서 만듭니다.
+5. 모든 `help/<언어>/commands.txt`의 `== lang` 부분 `언어:` 줄과 `README.md`, `README.ko.md`의 언어 안내에 새 언어를 적습니다.
+6. 아래 검사를 돌리고 직접 실행해 봅니다: `go run ./cmd/llmw --lang ja help`, 위키 묶음은
+   `go run ./cmd/llmw --lang ja init --wiki /tmp/ja-wiki`.
 
 Go 코드는 바꾸지 않아도 됩니다. `.po` 파일과 도움말 폴더는 빌드할 때 바이너리에 들어갑니다.
 
@@ -107,7 +143,9 @@ Go 코드는 바꾸지 않아도 됩니다. `.po` 파일과 도움말 폴더는 
 - `register(...)`의 `usage:`, `summary:`는 출력할 때 번역합니다. 영어로 씁니다.
 - 뷰어 템플릿에서는 `{{t "글"}}`, 숫자가 들어가면 `{{printf (t "%d item(s)") .N}}`을 씁니다.
 - `T`는 출력할 때 부릅니다. 패키지 수준 `var`에서 부르면 안 됩니다. 언어는 llmw가 시작할 때 정해지고, 패키지 변수는 그 전에 정해집니다.
-- 위키 파일에 쓰는 글과 AI만 읽는 글은 번역하지 않습니다 (위의 표).
+- llmw가 위키에 쓰거나 AI가 읽는 글은 위키 글입니다. `T(...)` 대신 `C(...)`로 감싸고
+  모든 `content/<언어>/wiki.po`에 더합니다. 긴 글은 묶음의 `.md` 파일에 둡니다.
+- 위키 파일을 읽을 때는 모든 언어를 받아들입니다. `i18n.CAll(msg)`가 그 글을 모든 위키 언어로 줍니다.
 - 새 영어 메시지와 그 번역을 모든 `locales/<언어>.po`에 더합니다.
   영어 메시지를 바꾸면 모든 `.po` 파일의 `msgid`도 바꿉니다. 번역을 직접 고칠 수 없으면 `msgstr`을 비워 둡니다 (영어로 보임).
 - 명령의 도움말을 더하거나 바꾸면 모든 `help/<언어>/` 폴더를 함께 고칩니다.
@@ -121,8 +159,10 @@ go vet ./... && go test ./...
 다음일 때 테스트가 실패합니다.
 
 - `.po` 파일을 읽을 수 없거나, 같은 `msgid`가 두 번 있음
-- `T(...)`로 감싼 메시지, `usage:`/`summary:` 문자열, 템플릿의 `{{t "..."}}`에 어떤 `.po` 파일의 번역이 없음
+- `T(...)`로 감싼 메시지, `usage:`/`summary:` 문자열, 템플릿의 `{{t "..."}}`에 어떤 `locales/*.po`의 번역이 없음,
+  또는 `C(...)`/`CList(...)` 글에 어떤 `content/*/wiki.po`의 번역이 없음
 - `.po` 파일에 코드가 더는 쓰지 않는 `msgid`가 있음
+- 위키 묶음에 영어에 있는 파일이 빠졌거나, 템플릿이 그 `wiki.po`의 섹션 이름을 쓰지 않음
 - 번역의 printf 동사가 영어와 다름
 - 어떤 언어의 도움말에 명령, 명령의 옵션, 영어에 있는 부분이 빠짐
 - `llmw --lang en help`에 한국어가 보임

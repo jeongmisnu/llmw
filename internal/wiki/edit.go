@@ -2,7 +2,6 @@ package wiki
 
 import (
 	"crypto/sha256"
-	"embed"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -14,10 +13,9 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
-)
 
-//go:embed templates/*.md
-var builtinTemplates embed.FS
+	"github.com/jeongmisnu/llmw/internal/i18n"
+)
 
 // Kind는 `new`로 만드는 문서 종류.
 type Kind struct {
@@ -50,7 +48,7 @@ var Now = time.Now
 
 func Today() string { return Now().Format("2006-01-02") }
 
-// Template은 위키의 `<폴더>/_template.md`, 없으면 llmw에 내장된 템플릿이다.
+// Template은 위키의 `<폴더>/_template.md`, 없으면 llmw에 내장된 위키 언어의 템플릿이다.
 func Template(root, kind string) (string, error) {
 	var p string
 	if kind == "project" {
@@ -58,11 +56,13 @@ func Template(root, kind string) (string, error) {
 	} else {
 		p = filepath.Join(root, Kinds[kind].Folder, "_template.md")
 	}
-	if b, err := os.ReadFile(p); err == nil {
-		return NormalizeNewlines(string(b)), nil
+	if root != "" {
+		UseLanguage(root)
+		if b, err := os.ReadFile(p); err == nil {
+			return NormalizeNewlines(string(b)), nil
+		}
 	}
-	b, err := builtinTemplates.ReadFile("templates/" + kind + ".md")
-	return string(b), err
+	return i18n.ContentFile("templates/" + kind + ".md")
 }
 
 // TemplateSections는 템플릿 본문의 `## ` 제목들이다.
