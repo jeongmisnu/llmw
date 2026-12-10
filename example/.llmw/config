@@ -1,2 +1,3 @@
-# llmw 위키 루트 표시. 이 폴더가 있는 곳이 위키 루트다.
-lang: ko
+# llmw wiki root marker. The folder that holds this one is the wiki root.
+# lang: the language of the wiki's documents, templates and AI guide.
+lang: en

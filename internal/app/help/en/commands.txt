@@ -9,7 +9,7 @@ Usage:
 Connecting creates these in the code repository:
   - .llmw-link: the project key this repository uses (commit it)
   - an llmw block in AGENTS.md, and an @AGENTS.md line in CLAUDE.md or GEMINI.md when needed
-  - session start hooks for the AI tools you chose (Claude Code, Codex, Gemini CLI)
+  - session start hooks and skill reminder hooks for the AI tools you chose (Claude Code, Codex, Gemini CLI)
 Existing content in those files is left alone. llmw unlink undoes it.
 If the project does not exist yet, create it first with llmw project add.
 
@@ -242,6 +242,45 @@ knows when it starts.
 Examples:
   llmw context -p myapp
   llmw context --full
+
+== skill
+llmw skill — skills for documents
+
+Usage:
+  llmw skill                  skills registered for the current scope, with how many documents use each
+  llmw skill <ID|path>...     the skills of these documents
+  llmw skill --hook           for AI tool hooks (reads the tool call JSON on stdin)
+
+Options:
+  --hook   used by the hooks that llmw link and llmw init --hooks add. Never fails
+
+Some documents are best handled with a particular skill of your AI tool (a design
+skill for UI specs, a review skill for security decisions). Register the skills a project
+uses once, under short IDs, in the front matter of projects/<key>/PROJECT.md:
+
+  skill.ui: frontend-design
+  skill.review: [code-review, security-review]
+
+Skills every project can use go in the wiki's .llmw/config in the same form.
+A project entry wins over a common entry with the same ID.
+A document then names IDs, not skill names, so a renamed skill is fixed in one line:
+
+  skill: ui                   (or skill: [ui, review])
+
+Set it with llmw set <ID> skill=ui or llmw new ... --meta skill=ui. Adding a skill to a
+finished document does not change its meaning, so it needs no approval (it is recorded
+like a wording fix).
+
+The AI sees the skills in llmw context, show and find as (skill: name). The hook
+also reminds it right before a tool reads or edits such a document (Claude Code and
+Codex: before the tool runs; Gemini CLI: right after, because Gemini cannot add context
+before a tool). Each document is mentioned once per session.
+llmw check warns about IDs that are not registered.
+
+Examples:
+  llmw skill
+  llmw skill SPEC-login ADR-0003
+  llmw set SPEC-login skill=ui
 
 == guide
 llmw guide — a short guide for AI

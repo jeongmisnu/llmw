@@ -7,7 +7,7 @@ AI 코딩 도구에게 기획과 결정의 기억을 주는 작은 CLI입니다.
 
 > **초기 공개판입니다.** 만든 사용자가 매일 쓰는 상태 그대로, 다른 사용자의 반응을 듣고 고쳐 나가려고 일찍 공개했습니다. 다듬어지지 않은 곳이 있습니다.
 > **언어:** 도움말, 메시지, 오류, 웹 뷰어는 **영어**(기본)와 **한국어**를 지원합니다. `--lang ko`, `LLMW_LANG=ko`, 또는 `~/.config/llmw/config`의 `lang: ko` 줄로 고르고, 없으면 시스템 로캘을 따릅니다 (`LANG=ko_KR.UTF-8` → 한국어). 자세히는 `llmw help lang`.
-> 위키마다 자기 언어(`.llmw/config`의 `lang:`)도 있습니다. llmw가 위키에 쓰는 글과 AI가 읽는 것(템플릿, `INDEX.md`, 수정 이력, `llmw guide`, `llmw context`)이 이 언어를 따릅니다. `llmw init --wiki`는 그때의 출력 언어로 위키를 만듭니다. 함께 든 `example/` 위키는 한국어입니다. 다른 언어를 더하려면 [TRANSLATING.ko.md](TRANSLATING.ko.md)를 보세요.
+> 위키마다 자기 언어(`.llmw/config`의 `lang:`)도 있습니다. llmw가 위키에 쓰는 글과 AI가 읽는 것(템플릿, `INDEX.md`, 수정 이력, `llmw guide`, `llmw context`)이 이 언어를 따릅니다. `llmw init --wiki`는 그때의 출력 언어로 위키를 만듭니다. 예시 위키는 영어 [`example/`](example/)와 한국어 [`example-ko/`](example-ko/)가 있습니다. 다른 언어를 더하려면 [TRANSLATING.ko.md](TRANSLATING.ko.md)를 보세요.
 
 ---
 
@@ -21,6 +21,7 @@ AI 코딩 도구에게 기획과 결정의 기억을 주는 작은 CLI입니다.
 - [명령 모음](#명령-모음)
 - [브라우저로 위키 보기](#브라우저로-위키-보기)
 - [세션 시작 훅](#세션-시작-훅)
+- [문서별 스킬](#문서별-스킬)
 - [끝맺은 문서 안전장치](#끝맺은-문서-안전장치)
 - [작성 규칙](#작성-규칙)
 - [앞으로 할 일](#앞으로-할-일)
@@ -111,7 +112,7 @@ llmw init                                   # 프로젝트 키와 쓰는 AI를 �
 llmw link myapp --agents claude,gpt,gemini  # 같은 일을 묻지 않고 (스크립트·AI용)
 ```
 
-`.llmw-link`, `AGENTS.md`의 `llmw` 블록, 필요하면 `CLAUDE.md` / `GEMINI.md` 포인터, 세션 시작 훅을 만듭니다. 파일의 기존 내용은 건드리지 않고, `llmw unlink`로 되돌릴 수 있습니다.
+`.llmw-link`, `AGENTS.md`의 `llmw` 블록, 필요하면 `CLAUDE.md` / `GEMINI.md` 포인터, 세션 시작 훅과 [스킬 알림 훅](#문서별-스킬)을 만듭니다. 파일의 기존 내용은 건드리지 않고, `llmw unlink`로 되돌릴 수 있습니다.
 
 **3. 평소에 사용자는 말로 정하고, 명령은 AI가 실행합니다.** 보통 세션은 이렇게 흘러갑니다.
 
@@ -127,11 +128,11 @@ llmw set ADR-0011 confirmed           # 사용자가 정한 뒤에만
 llmw sync                             # check → index → commit → pull → push
 ```
 
-**예시 보기.** [`example/`](example/)은 위 명령으로 만든 작은 위키입니다. 프로젝트 하나, 확정 결정 하나, 열린 질문 하나가 들어 있습니다.
+**예시 보기.** [`example-ko/`](example-ko/)는 위 명령으로 만든 작은 한국어 위키입니다 (영어판은 [`example/`](example/)). 프로젝트 하나, 확정 결정 하나, 열린 질문 하나가 들어 있습니다.
 
 ```sh
-llmw --wiki example -p myapp context
-llmw serve --wiki example --open
+llmw --wiki example-ko -p myapp context
+llmw serve --wiki example-ko --open
 ```
 
 ### llmw가 위키를 찾는 순서
@@ -199,6 +200,7 @@ my-wiki/
 | `llmw ls` | 현재 범위의 INDEX |
 | `llmw log [<ID>]` | 결정 이력. ID를 주면 대체 계보, 수정 이력, 관련 세션 |
 | `llmw path <ID>` | 문서 파일 경로 |
+| `llmw skill [<ID>...]` | 범위에 등록된 스킬, 또는 문서의 스킬 (아래) |
 
 **쓰기**
 
@@ -264,6 +266,33 @@ llmw serve --open          # http://127.0.0.1:8070/
 | Gemini CLI | `GEMINI.md` → `@AGENTS.md` | `.gemini/settings.json` | `llmw context --hook-json` 사용 |
 
 훅은 `PATH`의 `llmw`, 그다음 위키 클론 안의 `cli/bin/llmw`를 찾습니다 (클라우드 세션에 편합니다: `./build.sh`로 만든 바이너리와 작은 실행 스크립트를 위키의 그 자리에 커밋). 둘 다 없거나 무엇이든 실패하면 조용히 끝나서 세션을 막지 않습니다.
+
+---
+
+## 문서별 스킬
+
+어떤 문서는 AI 도구의 특정 스킬로 다루는 게 좋습니다. UI 명세는 디자인 스킬, 보안 결정은 리뷰 스킬처럼요. 프로젝트가 쓰는 스킬을 `projects/<키>/PROJECT.md` 머리말에 짧은 ID로 한 번 등록하고, 문서에는 그 ID를 적습니다:
+
+```yaml
+# projects/myapp/PROJECT.md
+skill.ui: frontend-design
+skill.review: [code-review, security-review]
+
+# specs/SPEC-login.md  (llmw set SPEC-login skill=ui)
+skill: ui
+```
+
+문서에는 스킬 이름이 아니라 ID를 적으므로, 스킬 이름이 바뀌어도 한 줄만 고치면 됩니다. 모든 프로젝트가 쓰는 스킬은 위키의 `.llmw/config`에 같은 형식으로 적습니다. 같은 ID면 프로젝트 등록이 먼저입니다.
+
+AI는 `llmw context`·`show`·`find`에서 문서 옆의 `(skill: frontend-design)`를 보고, 가이드의 규칙 한 줄(그 문서를 자세히 읽거나 고치기 전에 스킬을 불러온다)을 따릅니다. `llmw init`이 설치하는 훅은 도구가 그런 문서를 읽거나 고치기 직전에도 알려 줍니다. 한 세션에서 문서마다 한 번입니다:
+
+| AI | 훅 | 시점 |
+| --- | --- | --- |
+| Claude Code | `Read`, `Edit`, `MultiEdit`, `Write`, `Bash`의 `PreToolUse` | 도구 실행 전 |
+| Codex (GPT) | `Bash`, `apply_patch`의 `PreToolUse` | 도구 실행 전 |
+| Gemini CLI | 파일·셸 도구의 `AfterTool` | 도구 실행 직후 (Gemini는 실행 전에 맥락을 넣을 수 없음) |
+
+훅은 알려 주기만 하고 도구를 막지 않습니다. `llmw check`는 등록 안 된 ID를 경고합니다.
 
 ---
 

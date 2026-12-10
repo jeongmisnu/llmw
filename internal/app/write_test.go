@@ -156,6 +156,17 @@ func TestLinkUnlink(t *testing.T) {
 			t.Errorf("%s에 %q 없음:\n%s", f, want, b)
 		}
 	}
+	for f, want := range map[string][]string{
+		".claude/settings.json": {`"PreToolUse"`, `"matcher": "Read|Edit|MultiEdit|Write|Bash"`, "skill --hook"},
+		".codex/hooks.json":     {`"PreToolUse"`, `"matcher": "Bash|apply_patch"`, "skill --hook"},
+		".gemini/settings.json": {`"AfterTool"`, "skill --hook", `"name": "llmw-skill"`, `"name": "llmw-context"`}} {
+		b, _ := os.ReadFile(filepath.Join(repo, f))
+		for _, x := range want {
+			if !strings.Contains(string(b), x) {
+				t.Errorf("%s에 %q 없음:\n%s", f, x, b)
+			}
+		}
+	}
 	// 두 번 해도 같은 결과 (바뀐 파일 없음)
 	if _, out, _ := g("--wiki", w, "link", "aa", "--agents", "claude,gemini,gpt"); strings.Contains(out, "~ ") {
 		t.Errorf("다시 link가 파일을 바꿈: %q", out)

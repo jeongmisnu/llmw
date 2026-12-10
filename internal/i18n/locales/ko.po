@@ -976,6 +976,27 @@ msgstr "위키 언어: %s (%s)\n"
 msgid "wiki language: %s (no lang: in %s, so the default for older wikis)\n"
 msgstr "위키 언어: %s (%s에 lang: 없음, 예전 위키의 기본값)\n"
 
+msgid "skill [<ID|path>...] [--hook]"
+msgstr "skill [<ID|경로>...] [--hook]"
+
+msgid "skills registered for the scope, or the skills of documents (--hook: reminder before a tool reads or edits a document)"
+msgstr "범위에 등록된 스킬, 또는 문서의 스킬 (--hook: 도구가 문서를 읽거나 고치기 전 알림)"
+
+msgid "scope %s: no skills registered. Add skill.<ID>: <skill name> to the PROJECT.md front matter (common: .llmw/config)\n"
+msgstr "범위 %s: 등록된 스킬 없음. PROJECT.md 머리말에 skill.<ID>: <스킬 이름>을 더하세요 (공용: .llmw/config)\n"
+
+msgid "scope %s skills (ID → skill · documents):\n"
+msgstr "범위 %s 스킬 (ID → 스킬 · 문서 수):\n"
+
+msgid " (unknown skill ID: %s)"
+msgstr " (등록 안 된 스킬 ID: %s)"
+
+msgid "%d unknown skill ID(s) — llmw check"
+msgstr "등록 안 된 스킬 ID %d개 — llmw check"
+
+msgid "%s: unknown skill ID %s → register it in %s as skill.<ID>: <skill name> (registered: %s)"
+msgstr "%s: 등록 안 된 스킬 ID %s → %s에 skill.<ID>: <스킬 이름>으로 등록하세요 (등록됨: %s)"
+
 # web viewer UI/UX
 msgid "menu"
 msgstr "메뉴"

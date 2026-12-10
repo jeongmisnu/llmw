@@ -1,23 +1,23 @@
 # INDEX
 
-> 자동 생성 파일. 직접 고치지 말고 `./wiki index`를 실행할 것.
-> 형식: ID 제목 — 요약 [경로] · ← 이 문서를 가리키는 문서
+> Generated file. Do not edit it; run `llmw index`.
+> Format: ID title — summary [path] · ← documents that point to it
 
-## 프로젝트 (작업할 프로젝트의 INDEX로 이동)
-- myapp My App (active) — llmw 사용법을 보여 주는 예시 프로젝트 · 문서 2개, 열린 질문 1개 [projects/myapp/INDEX.md]
+## projects (go to the INDEX of the project you work on)
+- myapp My App (active) — an example project that shows how llmw is used · 2 documents, 1 open questions [projects/myapp/INDEX.md]
 
-# 공용 (모든 프로젝트에 적용)
+# common (applies to every project)
 
-## 확정 (confirmed) — 재설계 금지
-- (없음)
+## confirmed — do not redesign
+- (none)
 
-## 진행 중 (draft / proposed)
-- (없음)
+## in progress (draft / proposed)
+- (none)
 
-## 열린 질문
-- (없음)
+## open questions
+- (none)
 
-## 최근 세션 (최신 3개)
-- (없음)
+## recent sessions (latest 3)
+- (none)
 
-_숨김: 대체·폐기·답변 완료·보관 문서 0개 (`./wiki find`로 찾기)_
+_hidden: 0 superseded, deprecated, answered or archived documents (find them with `llmw find`)_

@@ -1,18 +1,18 @@
 ---
 id: SPEC-name
-title: 설계 이름
+title: Design name
 status: draft             # draft | confirmed | deprecated
-summary: 인덱스에 들어갈 한 줄 요약
-decided_by: []            # 근거가 된 ADR ID
+summary: one-line summary for the index
+decided_by: []            # ADR IDs this design rests on
 related: []
 updated: YYYY-MM-DD
 ---
 
 ## TL;DR
-- 3줄 이내 핵심. 여기만 읽어도 작업할 수 있게
+- The core in 3 lines or fewer, enough to start work from
 
-## 내용
-다른 문서 내용은 복사하지 않고 [[ID]]로 가리킨다.
+## Content
+Point to other documents with [[ID]] instead of copying them.
 
-## 하지 않기로 한 것
-- 검토 후 버린 대안과 이유 한 줄씩 (재제안 방지)
+## Not doing
+- One line per rejected alternative, with its reason (so it is not proposed again)

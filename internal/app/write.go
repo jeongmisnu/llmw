@@ -404,7 +404,9 @@ func cmdSet(e *Env) int {
 		case wiki.ListFields[key]:
 			val = wiki.AddToList("[]", splitList(val)...)
 		}
-		c.relAdd = false
+		if key != wiki.SkillField { // 스킬 지정은 뜻을 바꾸지 않는다 (끝맺은 문서도 표기 수정처럼)
+			c.relAdd = false
+		}
 		c.fields = append(c.fields, fieldChange(text, key, val))
 	}
 	tag, code := apply(e, w, d, c, o)

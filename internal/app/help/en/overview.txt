@@ -23,6 +23,7 @@ Browsing
   log         decision history, or one document's lineage
   path        a document's file path
   context     the summary an AI gets when a session starts
+  skill       skills registered for the project, or a document's skills
 
 Writing (usually run by the AI)
   new         create a document (ADR, Q, SPEC, PLAN, LOG)
