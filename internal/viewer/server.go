@@ -100,7 +100,11 @@ func via(wk *wiki.Wiki, src, target *wiki.Doc) string {
 	for _, f := range wiki.RelationFields {
 		for _, v := range src.Meta[f].Items() {
 			if hit := wk.Resolve(v, src.Scope); hit == target {
-				out = append(out, f)
+				if l, ok := metaLabels[f]; ok {
+					out = append(out, l())
+				} else {
+					out = append(out, f)
+				}
 				break
 			}
 		}
@@ -146,6 +150,35 @@ func incoming(wk *wiki.Wiki, d *wiki.Doc, here string) []linkRow {
 
 type docRow struct {
 	Ref, Href, ID, Title, Status, Summary, Kind string
+	Date                                        string // updated 또는 date (YYYY-MM-DD)
+}
+
+// docDate는 문서의 마지막 날짜: updated가 있으면 그것, 없으면 date.
+func docDate(d *wiki.Doc) string {
+	if v := d.Meta.Get("updated"); v != "" {
+		return v
+	}
+	return d.Meta.Get("date")
+}
+
+// recent는 날짜가 있는 문서를 최신순으로 n개 (세션 기록 제외).
+func recent(ds []*wiki.Doc, here string, n int) []docRow {
+	var with []*wiki.Doc
+	for _, d := range ds {
+		if d.Folder != "sessions" && docDate(d) != "" {
+			with = append(with, d)
+		}
+	}
+	sort.SliceStable(with, func(i, j int) bool {
+		if a, b := docDate(with[i]), docDate(with[j]); a != b {
+			return a > b
+		}
+		return nodeKey(with[i]) < nodeKey(with[j])
+	})
+	if len(with) > n {
+		with = with[:n]
+	}
+	return rows(with, here)
 }
 
 type group struct {
@@ -160,6 +193,15 @@ type scopeView struct {
 	CodePath                    string
 	Groups                      []group
 	Projects                    []projectCard // common일 때만
+	Attention                   []group       // common일 때만: 모든 범위의 열린 질문과 초안·제안 (사람이 판단할 것)
+	Recent                      []docRow      // 최근 바뀐 문서
+	Stats                       []stat
+}
+
+// stat은 첫 화면 숫자 한 칸.
+type stat struct {
+	Label, Href, Class string
+	N                  int
 }
 
 type metaRow struct {
@@ -189,6 +231,7 @@ type option struct {
 
 type searchView struct {
 	Query                 string
+	Filtered              bool // 검색어나 필터가 하나라도 있음
 	Terms                 []string
 	Hits                  []searchHit
 	Scopes, Kinds, Status []option
@@ -270,7 +313,7 @@ func docHref(d *wiki.Doc) string {
 
 func rowOf(d *wiki.Doc, here string) docRow {
 	return docRow{Ref: wiki.Ref(d, here), Href: docHref(d), ID: d.ID, Title: d.Title,
-		Status: d.Status, Summary: d.Summary, Kind: T(kindNames[d.Folder])}
+		Status: d.Status, Summary: d.Summary, Kind: T(kindNames[d.Folder]), Date: docDate(d)}
 }
 
 func rows(ds []*wiki.Doc, here string) []docRow {
@@ -305,10 +348,28 @@ func (s *Server) showScope(w http.ResponseWriter, key string) {
 	}
 	v := scopeView{Key: sc.Key, Title: T("common (applies to every project)")}
 	if key == wiki.Common {
+		var open, draft, all []*wiki.Doc
+		confirmed := 0
 		for _, o := range wk.Scopes {
 			if o.Key != wiki.Common {
 				v.Projects = append(v.Projects, projectCard{navOf(o, ""), o.Meta.Get("summary")})
 			}
+			og := o.Group()
+			open = append(open, og.OpenQuestions...)
+			draft = append(draft, og.InProgress...)
+			confirmed += len(og.Confirmed)
+			all = append(all, o.Docs...)
+		}
+		v.Attention = []group{
+			{Name: T("open questions"), Note: T("waiting for your answer"), Rows: rows(open, wiki.Common)},
+			{Name: T("in progress"), Note: T("draft, proposed"), Rows: rows(draft, wiki.Common)},
+		}
+		v.Recent = recent(all, wiki.Common, 8)
+		v.Stats = []stat{
+			{Label: T("open questions"), N: len(open), Href: "#attention", Class: "st-open"},
+			{Label: T("in progress"), N: len(draft), Href: "#attention", Class: "st-draft"},
+			{Label: T("confirmed"), N: confirmed, Href: "/search?status=confirmed", Class: "st-confirmed"},
+			{Label: T("projects"), N: len(v.Projects), Href: "#projects"},
 		}
 	} else {
 		n := navOf(sc, key)
@@ -319,6 +380,9 @@ func (s *Server) showScope(w http.ResponseWriter, key string) {
 			h, _ := Render(body, &linker{wk: wk, scope: key, dir: "projects/" + key})
 			v.Project = template.HTML(h)
 		}
+	}
+	if key != wiki.Common {
+		v.Recent = recent(sc.Docs, key, 5)
 	}
 	g := sc.Group()
 	v.Groups = []group{
@@ -390,7 +454,7 @@ func (s *Server) doc(w http.ResponseWriter, r *http.Request) {
 		v.Banner = template.HTML(T("answered: ") + string(refsHTML(d.Meta["answered_by"].Items(), lk)))
 	}
 	if g := buildGraph(wk, GraphOptions{Focus: nodeKey(d), Depth: 1, Logs: true, Hidden: true}); len(g.nodes) > 1 {
-		v.Graph = g.svg(320, 240, key, true)
+		v.Graph = g.svg(320, 260, key, true)
 	}
 	v.GraphHref = "/graph?focus=" + url.QueryEscape(nodeKey(d))
 	hist := filepath.Join(sc.Dir, "history", d.ID+".md")
@@ -401,6 +465,22 @@ func (s *Server) doc(w http.ResponseWriter, r *http.Request) {
 	p := s.base(wk, d.ID+" "+d.Title, key)
 	p.Body = v
 	s.render(w, "doc", p)
+}
+
+// metaLabels는 머리말 필드의 화면 이름. 모르는 필드는 키 그대로 보인다.
+var metaLabels = map[string]func() string{
+	"date":          func() string { return T("date") },
+	"updated":       func() string { return T("updated") },
+	"revision":      func() string { return T("revision") },
+	"decided_by":    func() string { return T("decided by") },
+	"related":       func() string { return T("related") },
+	"affects":       func() string { return T("affects") },
+	"supersedes":    func() string { return T("supersedes") },
+	"superseded_by": func() string { return T("superseded by") },
+	"blocks":        func() string { return T("blocks") },
+	"answered_by":   func() string { return T("answered by") },
+	"source":        func() string { return T("source") },
+	"code_path":     func() string { return T("code path") },
 }
 
 // metaRows는 머리말을 보여줄 순서로. 관계 필드는 링크로 바꾼다.
@@ -432,10 +512,14 @@ func metaRows(d *wiki.Doc, lk *linker) []metaRow {
 	})
 	var out []metaRow
 	for _, k := range keys {
+		label := k
+		if l, ok := metaLabels[k]; ok {
+			label = l()
+		}
 		if isRel[k] {
-			out = append(out, metaRow{k, refsHTML(d.Meta[k].Items(), lk)})
+			out = append(out, metaRow{label, refsHTML(d.Meta[k].Items(), lk)})
 		} else {
-			out = append(out, metaRow{k, template.HTML(template.HTMLEscapeString(d.Meta[k].String()))})
+			out = append(out, metaRow{label, template.HTML(template.HTMLEscapeString(d.Meta[k].String()))})
 		}
 	}
 	return out
@@ -478,9 +562,8 @@ func (s *Server) search(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	o := SearchOptions{Query: strings.TrimSpace(q.Get("q")), Scope: q.Get("scope"), Kind: q.Get("kind"), Status: q.Get("status")}
 	v := searchView{Query: o.Query, Terms: terms(o.Query)}
-	if o.Query != "" {
-		v.Hits = search(wk, o)
-	}
+	v.Filtered = o.Query != "" || o.Scope != "" || o.Kind != "" || o.Status != ""
+	v.Hits = search(wk, o)
 	v.Scopes = options(scopeKeys(wk), func(k string) string { return k }, o.Scope)
 	v.Kinds = options(wiki.Folders, func(k string) string { return T(kindNames[k]) }, o.Kind)
 	statuses := make([]string, 0, len(wiki.Statuses))

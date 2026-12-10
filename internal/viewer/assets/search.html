@@ -1,5 +1,5 @@
 {{define "search"}}{{template "top" .}}{{with .Body}}
-<header class="head"><h1>{{t "keyword search"}} {{if .Query}}<small>{{printf (t "%d found") (len .Hits)}}</small>{{end}}</h1></header>
+<header class="head"><h1>{{t "keyword search"}} {{if .Filtered}}<small>{{printf (t "%d found") (len .Hits)}}</small>{{end}}</h1></header>
 <form class="filters" action="/search" method="get">
   <input type="search" name="q" value="{{.Query}}" placeholder="{{t "several words: all must match; \"quotes\" keep a phrase together"}}" aria-label="{{t "query"}}" autofocus>
   <label>{{t "scope"}} <select name="scope">{{range .Scopes}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}</select></label>
@@ -7,10 +7,11 @@
   <label>{{t "status"}} <select name="status">{{range .Status}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}</select></label>
   <button type="submit">{{t "search"}}</button>
 </form>
-{{if .Query}}<ul class="docs">
+{{if .Filtered}}<ul class="docs">
 {{range .Hits}}<li>
   <a class="doc" href="{{.Href}}"><span class="id">{{.Ref}}</span> <span class="title">{{.TitleHL}}</span></a>
   {{template "status" .Status}} <span class="where">{{range $i, $f := .Fields}}{{if $i}} · {{end}}{{$f}}{{end}}</span>
+  {{if .Date}}<span class="date">{{.Date}}</span>{{end}}
   <div class="summary">{{.SumHL}}</div>
   {{range .Snippets}}<div class="snip">{{.}}</div>{{end}}
 </li>{{else}}<li class="none">{{t "No matching documents. Try fewer words, or set the filters to “all”."}}</li>{{end}}

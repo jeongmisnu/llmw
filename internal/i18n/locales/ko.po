@@ -803,8 +803,8 @@ msgstr "없는 문서"
 msgid "none"
 msgstr "없음"
 
-msgid "applies to every project"
-msgstr "모든 프로젝트에 적용"
+msgid "plans and decisions the AI keeps, for you to read and judge"
+msgstr "AI가 정리한 기획과 결정을 읽고 판단하는 곳"
 
 msgid "code:"
 msgstr "코드:"
@@ -975,3 +975,58 @@ msgstr "위키 언어: %s (%s)\n"
 
 msgid "wiki language: %s (no lang: in %s, so the default for older wikis)\n"
 msgstr "위키 언어: %s (%s에 lang: 없음, 예전 위키의 기본값)\n"
+
+# web viewer UI/UX
+msgid "menu"
+msgstr "메뉴"
+
+msgid "only AI changes the wiki, through llmw"
+msgstr "위키는 AI가 llmw로만 고친다"
+
+msgid "press / to search"
+msgstr "/ 키로 검색"
+
+msgid "needs your judgment"
+msgstr "판단할 것"
+
+msgid "recently changed"
+msgstr "최근 바뀐 문서"
+
+msgid "affects"
+msgstr "영향"
+
+msgid "answered by"
+msgstr "답한 결정"
+
+msgid "blocks"
+msgstr "막는 것"
+
+msgid "code path"
+msgstr "코드 위치"
+
+msgid "date"
+msgstr "날짜"
+
+msgid "decided by"
+msgstr "근거 결정"
+
+msgid "related"
+msgstr "관련"
+
+msgid "revision"
+msgstr "수정 차례"
+
+msgid "source"
+msgstr "출처"
+
+msgid "superseded by"
+msgstr "대체한 결정"
+
+msgid "supersedes"
+msgstr "대체한 옛 결정"
+
+msgid "updated"
+msgstr "갱신"
+
+msgid "waiting for your answer"
+msgstr "답을 기다림"

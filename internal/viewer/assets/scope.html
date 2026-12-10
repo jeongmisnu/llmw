@@ -1,13 +1,26 @@
 {{define "scope"}}{{template "top" .}}{{with .Body}}
 <header class="head">
-  {{if eq .Key "common"}}<h1>{{t "common"}} <small>{{t "applies to every project"}}</small></h1>
+  {{if eq .Key "common"}}<h1>{{t "LLM wiki"}} <small>{{t "plans and decisions the AI keeps, for you to read and judge"}}</small></h1>
   {{else}}<div class="crumb"><a href="/">{{t "common"}}</a> / {{.Key}}</div>
   <h1>{{.Title}} {{if .Status}}{{template "status" .Status}}{{end}}</h1>
   <p class="lead">{{.Summary}}</p>
-  {{if .CodePath}}<p class="meta-line">{{t "code:"}} <code>{{.CodePath}}</code></p>{{end}}{{end}}
+  {{if .CodePath}}<p class="meta-line">{{t "code:"}} <code>{{.CodePath}}</code> · <a href="/graph?scope={{.Key}}">{{t "link graph"}}</a></p>{{end}}{{end}}
 </header>
 
-{{if .Projects}}<section>
+{{if .Stats}}<div class="stats">{{range .Stats}}<a class="stat {{.Class}}" href="{{.Href}}"><b>{{.N}}</b><span>{{.Label}}</span></a>{{end}}</div>{{end}}
+
+{{if .Project}}<details class="overview"><summary>{{t "project overview"}} <small>PROJECT.md</small></summary>
+  <article class="md">{{.Project}}</article>
+</details>{{end}}
+
+{{if .Attention}}<section id="attention" class="attention">
+  <h2>{{t "needs your judgment"}}</h2>
+  <div class="cols">
+  {{range .Attention}}<div><h3>{{.Name}} <small>{{printf (t "%d item(s)") (len .Rows)}} · {{.Note}}</small></h3>{{template "rows" .Rows}}</div>{{end}}
+  </div>
+</section>{{end}}
+
+{{if .Projects}}<section id="projects">
   <h2>{{t "projects"}}</h2>
   <div class="cards">
   {{range .Projects}}<a class="card" href="/s/{{.Key}}">
@@ -19,13 +32,14 @@
   </div>
 </section>{{end}}
 
+{{if .Recent}}<section>
+  <h2>{{t "recently changed"}}</h2>
+  {{template "rows" .Recent}}
+</section>{{end}}
+
+{{if eq .Key "common"}}<h2 class="part">{{t "common (applies to every project)"}}</h2>{{end}}
 {{range .Groups}}<section>
   {{if .Collapsed}}<details><summary><h2>{{.Name}} <small>{{printf (t "%d item(s)") (len .Rows)}}{{if .Note}} · {{.Note}}{{end}}</small></h2></summary>{{template "rows" .Rows}}</details>
   {{else}}<h2>{{.Name}} <small>{{printf (t "%d item(s)") (len .Rows)}}{{if .Note}} · {{.Note}}{{end}}</small></h2>{{template "rows" .Rows}}{{end}}
-</section>{{end}}
-
-{{if .Project}}<section class="project">
-  <h2>{{t "project overview"}} <small>PROJECT.md</small></h2>
-  <article class="md">{{.Project}}</article>
 </section>{{end}}
 {{end}}{{template "bottom" .}}{{end}}
