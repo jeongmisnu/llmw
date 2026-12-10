@@ -1,4 +1,4 @@
-# 용어
+# Glossary
 
-| 이름 | 뜻 | 쓰지 않는 말 |
+| Term | Meaning | Words not to use |
 | --- | --- | --- |

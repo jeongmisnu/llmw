@@ -1,21 +1,21 @@
 ---
 id: PLAN-name
-title: 기획 이름
+title: Plan name
 status: draft             # draft | confirmed | deprecated
-summary: 인덱스에 들어갈 한 줄 요약
+summary: one-line summary for the index
 decided_by: []
 related: []
 updated: YYYY-MM-DD
 ---
 
 ## TL;DR
-- 목표, 범위, 기한을 3줄 이내로
+- Goal, scope and deadline in 3 lines or fewer
 
-## 목표
+## Goal
 
-## 범위
-- 포함:
-- 제외:
+## Scope
+- In:
+- Out:
 
-## 하지 않기로 한 것
-- 검토 후 버린 대안과 이유 한 줄씩
+## Not doing
+- One line per rejected alternative, with its reason

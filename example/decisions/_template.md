@@ -1,25 +1,25 @@
 ---
 id: ADR-0000
-title: 결정을 한 문장으로
+title: The decision in one sentence
 status: proposed          # proposed | confirmed | superseded
-summary: 인덱스에 들어갈 한 줄 요약
+summary: one-line summary for the index
 date: YYYY-MM-DD
 supersedes: []
 superseded_by:
-affects: []               # 이 결정이 바꾸는 SPEC/PLAN ID
-source:                   # 정한 세션 LOG ID
+affects: []               # SPEC/PLAN IDs this decision changes
+source:                   # LOG ID of the session that decided it
 ---
 
-## 결정
-한두 문장.
+## Decision
+One or two sentences.
 
-## 이유
-- 핵심 근거 2~3개
+## Reasons
+- 2 or 3 key reasons
 
-## 검토한 대안
-| 대안 | 버린 이유 |
+## Alternatives considered
+| Alternative | Why rejected |
 | --- | --- |
 |  |  |
 
-## 다시 볼 조건
-- 어떤 일이 생기면 이 결정을 재검토하는지 (없으면 "없음")
+## Revisit when
+- What would make us reconsider this decision ("none" if nothing)

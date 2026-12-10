@@ -7,7 +7,7 @@ AI 코딩 도구에게 기획과 결정의 기억을 주는 작은 CLI입니다.
 
 > **초기 공개판입니다.** 만든 사용자가 매일 쓰는 상태 그대로, 다른 사용자의 반응을 듣고 고쳐 나가려고 일찍 공개했습니다. 다듬어지지 않은 곳이 있습니다.
 > **언어:** 도움말, 메시지, 오류, 웹 뷰어는 **영어**(기본)와 **한국어**를 지원합니다. `--lang ko`, `LLMW_LANG=ko`, 또는 `~/.config/llmw/config`의 `lang: ko` 줄로 고르고, 없으면 시스템 로캘을 따릅니다 (`LANG=ko_KR.UTF-8` → 한국어). 자세히는 `llmw help lang`.
-> 위키마다 자기 언어(`.llmw/config`의 `lang:`)도 있습니다. llmw가 위키에 쓰는 글과 AI가 읽는 것(템플릿, `INDEX.md`, 수정 이력, `llmw guide`, `llmw context`)이 이 언어를 따릅니다. `llmw init --wiki`는 그때의 출력 언어로 위키를 만듭니다. 함께 든 `example/` 위키는 한국어입니다. 다른 언어를 더하려면 [TRANSLATING.ko.md](TRANSLATING.ko.md)를 보세요.
+> 위키마다 자기 언어(`.llmw/config`의 `lang:`)도 있습니다. llmw가 위키에 쓰는 글과 AI가 읽는 것(템플릿, `INDEX.md`, 수정 이력, `llmw guide`, `llmw context`)이 이 언어를 따릅니다. `llmw init --wiki`는 그때의 출력 언어로 위키를 만듭니다. 예시 위키는 영어 [`example/`](example/)와 한국어 [`example-ko/`](example-ko/)가 있습니다. 다른 언어를 더하려면 [TRANSLATING.ko.md](TRANSLATING.ko.md)를 보세요.
 
 ---
 
@@ -128,11 +128,11 @@ llmw set ADR-0011 confirmed           # 사용자가 정한 뒤에만
 llmw sync                             # check → index → commit → pull → push
 ```
 
-**예시 보기.** [`example/`](example/)은 위 명령으로 만든 작은 위키입니다. 프로젝트 하나, 확정 결정 하나, 열린 질문 하나가 들어 있습니다.
+**예시 보기.** [`example-ko/`](example-ko/)는 위 명령으로 만든 작은 한국어 위키입니다 (영어판은 [`example/`](example/)). 프로젝트 하나, 확정 결정 하나, 열린 질문 하나가 들어 있습니다.
 
 ```sh
-llmw --wiki example -p myapp context
-llmw serve --wiki example --open
+llmw --wiki example-ko -p myapp context
+llmw serve --wiki example-ko --open
 ```
 
 ### llmw가 위키를 찾는 순서
