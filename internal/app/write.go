@@ -326,7 +326,7 @@ func apply(e *Env, w *wiki.Wiki, d *wiki.Doc, c change, o changeOpts) (string, i
 	if err := h.Append(ent); err != nil {
 		return "", e.fail(err)
 	}
-	tag := fmt.Sprintf(T(" · history %d(%s)"), ent.N, kind)
+	tag := fmt.Sprintf(T(" · history %d(%s)"), ent.N, T(kind))
 	if state == wiki.StatePending {
 		tag += T(" · tell the user")
 	}
@@ -565,9 +565,9 @@ func cmdHistory(e *Env) int {
 		return ExitOK
 	}
 	for _, en := range h.Entries {
-		line := fmt.Sprintf("%d %s %s %s", en.N, en.Date, en.Kind, en.Actor)
+		line := fmt.Sprintf("%d %s %s %s", en.N, en.Date, T(en.Kind), en.Actor)
 		if en.State != wiki.StateNone {
-			line += " [" + en.State + "]"
+			line += " [" + T(en.State) + "]"
 		}
 		if en.Note != "" {
 			line += " — " + en.Note

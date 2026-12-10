@@ -7,19 +7,23 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+
+	"github.com/jeongmisnu/llmw/internal/i18n"
 )
 
 // 수정 이력 (ADR-0006, SPEC-llmw "수정 이력"): <범위>/history/<ID>.md, 덧붙이기만 한다.
 
+// 종류와 확인 상태는 코드 안에서 영어 이름으로 다루고, 파일에는 위키 언어로 쓴다 (C).
+// 읽을 때는 어느 언어로 쓴 것이든 알아본다 (canonical).
 const (
-	KindFinish = "끝맺음" // 끝맺은 상태가 됨 (기준점)
-	KindStatus = "상태"
-	KindTypo   = "표기"
-	KindEdit   = "내용"
-	KindRevert = "되돌림"
+	KindFinish = "finish" // 끝맺은 상태가 됨 (기준점)
+	KindStatus = "status"
+	KindTypo   = "wording"
+	KindEdit   = "content"
+	KindRevert = "revert"
 
-	StatePending = "확인 대기"
-	StateAcked   = "확인됨"
+	StatePending = "pending"
+	StateAcked   = "acked"
 	StateNone    = "-"
 
 	fence = "~~~~"
@@ -113,7 +117,7 @@ func (h *History) Save() error {
 		return err
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "# 수정 이력: %s\n\n> llmw가 쓴다. 되돌리기: `llmw revert %s <번호>`, 확인: `llmw ack %s <번호>`\n", h.ID, h.ID, h.ID)
+	fmt.Fprintf(&b, C("# Change history: %s\n\n> Written by llmw. Undo: `llmw revert %s <number>`, acknowledge: `llmw ack %s <number>`\n"), h.ID, h.ID, h.ID)
 	for _, e := range h.Entries {
 		b.WriteString("\n")
 		b.WriteString(e.render())
@@ -123,15 +127,15 @@ func (h *History) Save() error {
 
 func (e *Entry) render() string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "## %d · %s · %s · %s · %s\n", e.N, e.Date, e.Kind, e.Actor, e.State)
+	fmt.Fprintf(&b, "## %d · %s · %s · %s · %s\n", e.N, e.Date, C(e.Kind), e.Actor, stateText(e.State))
 	if e.Note != "" {
-		fmt.Fprintf(&b, "- 이유: %s\n", oneLine(e.Note))
+		fmt.Fprintf(&b, "- %s: %s\n", C("reason"), oneLine(e.Note))
 	}
 	if e.Approved != "" {
-		fmt.Fprintf(&b, "- 허락: %s\n", strconv.Quote(e.Approved))
+		fmt.Fprintf(&b, "- %s: %s\n", C("approved"), strconv.Quote(e.Approved))
 	}
 	if e.Target > 0 {
-		fmt.Fprintf(&b, "- 되돌린 항목: %d\n", e.Target)
+		fmt.Fprintf(&b, "- %s: %d\n", C("reverted entry"), e.Target)
 	}
 	for _, f := range e.Fields {
 		old := "-"
@@ -141,7 +145,7 @@ func (e *Entry) render() string {
 		fmt.Fprintf(&b, "- set: %s %s → %s\n", f.Key, old, strconv.Quote(f.New))
 	}
 	if e.HasText {
-		fmt.Fprintf(&b, "%s 옛\n%s\n%s\n%s 새\n%s\n%s\n", fence, e.Old, fence, fence, e.New, fence)
+		fmt.Fprintf(&b, "%s %s\n%s\n%s\n%s %s\n%s\n%s\n", fence, C("old"), e.Old, fence, fence, C("new"), e.New, fence)
 	}
 	fmt.Fprintf(&b, "- hash: %s\n", e.Hash)
 	return b.String()
@@ -165,15 +169,15 @@ func parseEntries(text string) ([]*Entry, error) {
 			if err != nil {
 				return nil, fmt.Errorf(T("bad history entry number: %q"), l)
 			}
-			cur = &Entry{N: n, Date: parts[1], Kind: parts[2], Actor: parts[3], State: parts[4]}
+			cur = &Entry{N: n, Date: parts[1], Kind: canonical(parts[2], kinds), Actor: parts[3], State: canonical(parts[4], states)}
 			out = append(out, cur)
 		case cur == nil:
-		case strings.HasPrefix(l, "- 이유: "):
-			cur.Note = strings.TrimPrefix(l, "- 이유: ")
-		case strings.HasPrefix(l, "- 허락: "):
-			cur.Approved, _ = strconv.Unquote(strings.TrimPrefix(l, "- 허락: "))
-		case strings.HasPrefix(l, "- 되돌린 항목: "):
-			cur.Target, _ = strconv.Atoi(strings.TrimPrefix(l, "- 되돌린 항목: "))
+		case labeled(l, "reason") != nil:
+			cur.Note = *labeled(l, "reason")
+		case labeled(l, "approved") != nil:
+			cur.Approved, _ = strconv.Unquote(*labeled(l, "approved"))
+		case labeled(l, "reverted entry") != nil:
+			cur.Target, _ = strconv.Atoi(*labeled(l, "reverted entry"))
 		case strings.HasPrefix(l, "- hash: "):
 			cur.Hash = strings.TrimPrefix(l, "- hash: ")
 		case strings.HasPrefix(l, "- set: "):
@@ -182,12 +186,13 @@ func parseEntries(text string) ([]*Entry, error) {
 				return nil, fmt.Errorf(T("bad history set line %q: %v"), l, err)
 			}
 			cur.Fields = append(cur.Fields, f)
-		case l == fence+" 옛" || l == fence+" 새":
+		case fenceOf(l, "old") || fenceOf(l, "new"):
 			var block []string
+			isOld := fenceOf(l, "old")
 			for i++; i < len(lines) && lines[i] != fence; i++ {
 				block = append(block, lines[i])
 			}
-			if l == fence+" 옛" {
+			if isOld {
 				cur.Old = strings.Join(block, "\n")
 			} else {
 				cur.New = strings.Join(block, "\n")
@@ -256,4 +261,47 @@ func (w *Wiki) PendingAcks(scope *Scope) map[string]int {
 		}
 	}
 	return out
+}
+
+var (
+	kinds  = []string{KindFinish, KindStatus, KindTypo, KindEdit, KindRevert}
+	states = []string{StatePending, StateAcked}
+)
+
+// canonical은 어느 위키 언어로 쓴 종류·상태든 영어 이름으로 바꾼다. 모르는 값은 그대로.
+func canonical(s string, names []string) string {
+	for _, n := range names {
+		for _, v := range i18n.CAll(n) {
+			if s == v {
+				return n
+			}
+		}
+	}
+	return s
+}
+
+func stateText(s string) string {
+	if s == StateNone {
+		return s
+	}
+	return C(s)
+}
+
+// labeled는 `- <이름>: 값` 줄의 값. 이름은 어느 위키 언어든 된다. 아니면 nil.
+func labeled(line, name string) *string {
+	for _, v := range i18n.CAll(name) {
+		if rest, ok := strings.CutPrefix(line, "- "+v+": "); ok {
+			return &rest
+		}
+	}
+	return nil
+}
+
+func fenceOf(line, name string) bool {
+	for _, v := range i18n.CAll(name) {
+		if line == fence+" "+v {
+			return true
+		}
+	}
+	return false
 }

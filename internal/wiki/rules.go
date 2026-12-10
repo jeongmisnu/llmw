@@ -15,12 +15,14 @@ import (
 // RulePrefix는 작성 규칙 경고의 머리. sync를 멈추지 않는다.
 const RulePrefix = "writing rule"
 
-var (
-	relativeTime = []string{"그저께", "어제", "오늘", "내일", "모레", "최근", "요즘", "지난주", "이번 주", "다음 주",
-		"지난달", "이번 달", "다음 달", "작년", "올해", "내년"}
-	deictic = []string{"위 결정", "위의 결정", "앞서 말한", "앞서 정한", "앞에서 말한", "위에서 말한", "아래 결정", "이전 결정"}
-	vague   = []string{"가능하면", "웬만하면", "되도록", "가급적", "아마도", "적당히"}
+// 규칙이 찾는 낱말 목록. 위키 언어마다 다르다 (쉼표로 나눈 목록, content/<언어>/wiki.po).
+const (
+	relativeTimeWords = "the day before yesterday, yesterday, today, tomorrow, the day after tomorrow, recently, lately, these days, last week, this week, next week, last month, this month, next month, last year, this year, next year"
+	deicticWords      = "the decision above, the above decision, as mentioned, as said before, as decided earlier, mentioned above, the decision below, the previous decision"
+	vagueWords        = "if possible, ideally, preferably, where possible, probably, maybe, as appropriate"
+)
 
+var (
 	fencedRE  = regexp.MustCompile("(?ms)^(```|~~~).*?^(```|~~~)[^\n]*$")
 	codeRE    = regexp.MustCompile("`[^`\n]*`")
 	quoteRE   = regexp.MustCompile(`"[^"\n]*"|“[^”\n]*”|'[^'\n]*'`)
@@ -57,8 +59,8 @@ func kindOf(folder string) string {
 	return ""
 }
 
-// wildcardSection은 템플릿에서 "아무 섹션이나 여러 개"를 뜻하는 자리다 (SPEC의 `## 내용`).
-const wildcardSection = "내용"
+// wildcardSection()은 템플릿에서 "아무 섹션이나 여러 개"를 뜻하는 자리다 (SPEC의 `## 내용`).
+func wildcardSection() string { return C("Content") }
 
 // sectionProblems는 템플릿 섹션과 비교한 문제들이다.
 func sectionProblems(tmpl, have []string) []string {
@@ -69,7 +71,7 @@ func sectionProblems(tmpl, have []string) []string {
 	wild := false
 	known := map[string]bool{}
 	for _, t := range tmpl {
-		if t == wildcardSection {
+		if t == wildcardSection() {
 			wild = true
 		}
 		known[t] = true
@@ -82,7 +84,7 @@ func sectionProblems(tmpl, have []string) []string {
 	}
 	var missing []string
 	for _, t := range tmpl {
-		if t == wildcardSection {
+		if t == wildcardSection() {
 			continue
 		}
 		if _, ok := pos[t]; !ok {
@@ -143,7 +145,7 @@ func tableRows(section string) (header []string, rows [][]string) {
 func alternativeProblems(body string) []string {
 	var out []string
 	// ADR: `## 검토한 대안` 표의 둘째 칸
-	if sec := Section(body, "검토한 대안"); sec != "" {
+	if sec := Section(body, C("Alternatives considered")); sec != "" {
 		_, rows := tableRows(sec)
 		for _, r := range rows {
 			if r[0] == "" && (len(r) < 2 || r[1] == "") {
@@ -155,7 +157,7 @@ func alternativeProblems(body string) []string {
 		}
 	}
 	// SPEC·PLAN: `## 하지 않기로 한 것` 목록 줄에 이유(`:`, `—`, `[[ID]]`)가 있어야 한다
-	if sec := Section(body, "하지 않기로 한 것"); sec != "" {
+	if sec := Section(body, C("Not doing")); sec != "" {
 		for _, line := range strings.Split(sec, "\n") {
 			t := strings.TrimSpace(line)
 			if !strings.HasPrefix(t, "- ") || strings.TrimSpace(t[2:]) == "" {
@@ -179,7 +181,7 @@ func LoadGlossary(root string) map[string]string {
 	header, rows := tableRows(NormalizeNewlines(string(b)))
 	col := -1
 	for i, h := range header {
-		if strings.Contains(h, "쓰지 않는") {
+		if strings.Contains(h, C("not to use")) {
 			col = i
 		}
 	}
@@ -208,12 +210,22 @@ func findWords(text string, words []string, offset ...int) map[string]int {
 	out := map[string]int{}
 	for n, line := range strings.Split(text, "\n") {
 		for _, w := range words {
-			if _, seen := out[w]; !seen && strings.Contains(line, w) {
+			if _, seen := out[w]; !seen && containsWord(line, w) {
 				out[w] = n + 1 + off
 			}
 		}
 	}
 	return out
+}
+
+var asciiWord = regexp.MustCompile(`^[A-Za-z][A-Za-z ']*$`)
+
+// containsWord는 영어 같은 낱말이면 낱말 경계·대소문자 무시로, 그 밖(한국어 등)은 글자 그대로 찾는다.
+func containsWord(line, w string) bool {
+	if asciiWord.MatchString(w) {
+		return regexp.MustCompile(`(?i)\b` + regexp.QuoteMeta(w) + `\b`).MatchString(line)
+	}
+	return strings.Contains(line, w)
 }
 
 func wordList(found map[string]int, words []string) string {
@@ -256,14 +268,14 @@ func (w *Wiki) RuleWarnings(strict bool) []string {
 				probs = append(probs, sectionProblems(tmplCache[kind], Headings(body))...)
 			}
 			plain := plainText(body)
-			if f := findWords(plain, relativeTime, off); len(f) > 0 {
-				probs = append(probs, T("relative time words ")+wordList(f, relativeTime)+T(" → use absolute dates"))
+			if f := findWords(plain, CList(relativeTimeWords), off); len(f) > 0 {
+				probs = append(probs, T("relative time words ")+wordList(f, CList(relativeTimeWords))+T(" → use absolute dates"))
 			}
-			if f := findWords(plain, deictic, off); len(f) > 0 {
-				probs = append(probs, T("pointing words ")+wordList(f, deictic)+" → [[ID]]")
+			if f := findWords(plain, CList(deicticWords), off); len(f) > 0 {
+				probs = append(probs, T("pointing words ")+wordList(f, CList(deicticWords))+" → [[ID]]")
 			}
-			if f := findWords(plain, vague, off); len(f) > 0 {
-				probs = append(probs, T("vague wording ")+wordList(f, vague)+T(" → state it as do / do not / prefer"))
+			if f := findWords(plain, CList(vagueWords), off); len(f) > 0 {
+				probs = append(probs, T("vague wording ")+wordList(f, CList(vagueWords))+T(" → state it as do / do not / prefer"))
 			}
 			if f := findWords(plain, badWords, off); len(f) > 0 {
 				var parts []string

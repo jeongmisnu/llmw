@@ -60,7 +60,7 @@ func entryText(e *wiki.Entry) string {
 	if e.HasText && len(e.Fields) == 0 && e.Target == 0 {
 		parts = append(parts, T("body"))
 	}
-	text := e.Kind
+	text := T(e.Kind)
 	if len(parts) > 0 {
 		text += ": " + strings.Join(parts, ", ")
 	}

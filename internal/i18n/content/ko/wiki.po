@@ -1,0 +1,209 @@
+# Korean wiki texts for llmw: what llmw writes into a wiki and what the AI reads.
+# Format and rules: TRANSLATING.md. msgid = English text in the code, msgstr = Korean.
+
+msgid "confirmed — do not redesign"
+msgstr "확정 (confirmed) — 재설계 금지"
+
+msgid "in progress (draft / proposed)"
+msgstr "진행 중 (draft / proposed)"
+
+msgid "open questions"
+msgstr "열린 질문"
+
+msgid "- (none)"
+msgstr "- (없음)"
+
+msgid "_hidden: %d superseded, deprecated, answered or archived documents (find them with `llmw find`)_"
+msgstr "_숨김: 대체·폐기·답변 완료·보관 문서 %d개 (`./wiki find`로 찾기)_"
+
+msgid "- %s %s (%s) — %s · %d documents, %d open questions [projects/%s/INDEX.md]"
+msgstr "- %s %s (%s) — %s · 문서 %d개, 열린 질문 %d개 [projects/%s/INDEX.md]"
+
+msgid "> Documents in the same project by ID, other scopes as `key:ID` (common = `common:`)."
+msgstr "> 같은 프로젝트 문서는 ID 그대로, 다른 범위는 `키:ID` (공용 = `common:`)."
+
+msgid "> Common decisions are in the 'common' part of the root INDEX.md."
+msgstr "> 공용 결정은 루트 INDEX.md의 '공용' 부분을 따른다."
+
+msgid "> Format: ID title — summary [path] · ← documents that point to it"
+msgstr "> 형식: ID 제목 — 요약 [경로] · ← 이 문서를 가리키는 문서"
+
+msgid "- (none) — add one with `llmw project add <key> \"name\"`"
+msgstr "- (없음) — `./wiki project add <키> \"이름\"`로 추가"
+
+msgid "> Generated file. Do not edit it; run `llmw index`."
+msgstr "> 자동 생성 파일. 직접 고치지 말고 `./wiki index`를 실행할 것."
+
+msgid "## recent sessions (latest %d)"
+msgstr "## 최근 세션 (최신 %d개)"
+
+msgid "## projects (go to the INDEX of the project you work on)"
+msgstr "## 프로젝트 (작업할 프로젝트의 INDEX로 이동)"
+
+msgid "# common (applies to every project)"
+msgstr "# 공용 (모든 프로젝트에 적용)"
+
+msgid "## warnings"
+msgstr "## 경고"
+
+msgid "Content"
+msgstr "내용"
+
+msgid "Alternatives considered"
+msgstr "검토한 대안"
+
+msgid "Not doing"
+msgstr "하지 않기로 한 것"
+
+msgid "not to use"
+msgstr "쓰지 않는"
+
+msgid "the day before yesterday, yesterday, today, tomorrow, the day after tomorrow, recently, lately, these days, last week, this week, next week, last month, this month, next month, last year, this year, next year"
+msgstr "그저께, 어제, 오늘, 내일, 모레, 최근, 요즘, 지난주, 이번 주, 다음 주, 지난달, 이번 달, 다음 달, 작년, 올해, 내년"
+
+msgid "the decision above, the above decision, as mentioned, as said before, as decided earlier, mentioned above, the decision below, the previous decision"
+msgstr "위 결정, 위의 결정, 앞서 말한, 앞서 정한, 앞에서 말한, 위에서 말한, 아래 결정, 이전 결정"
+
+msgid "if possible, ideally, preferably, where possible, probably, maybe, as appropriate"
+msgstr "가능하면, 웬만하면, 되도록, 가급적, 아마도, 적당히"
+
+msgid "one-line summary for the index"
+msgstr "인덱스에 들어갈 한 줄 요약"
+
+msgid "one-line summary"
+msgstr "한 줄 요약"
+
+msgid "what the project builds, in one line"
+msgstr "무엇을 만드는 프로젝트인지 한 줄"
+
+msgid "# Change history: %s\n\n> Written by llmw. Undo: `llmw revert %s <number>`, acknowledge: `llmw ack %s <number>`\n"
+msgstr "# 수정 이력: %s\n\n> llmw가 쓴다. 되돌리기: `llmw revert %s <번호>`, 확인: `llmw ack %s <번호>`\n"
+
+msgid "finish"
+msgstr "끝맺음"
+
+msgid "status"
+msgstr "상태"
+
+msgid "wording"
+msgstr "표기"
+
+msgid "content"
+msgstr "내용"
+
+msgid "revert"
+msgstr "되돌림"
+
+msgid "pending"
+msgstr "확인 대기"
+
+msgid "acked"
+msgstr "확인됨"
+
+msgid "reason"
+msgstr "이유"
+
+msgid "approved"
+msgstr "허락"
+
+msgid "reverted entry"
+msgstr "되돌린 항목"
+
+msgid "old"
+msgstr "옛"
+
+msgid "new"
+msgstr "새"
+
+msgid "proposed → confirmed (decided by the user) → superseded"
+msgstr "proposed → confirmed(사람이 정함) → superseded"
+
+msgid "name"
+msgstr "이름"
+
+msgid "numbered automatically"
+msgstr "번호 자동"
+
+msgid "automatic"
+msgstr "자동"
+
+msgid "title"
+msgstr "제목"
+
+msgid "one line for INDEX"
+msgstr "INDEX 한 줄"
+
+msgid "# llmw wiki root marker. The folder that holds this one is the wiki root.\n"
+msgstr "# llmw 위키 루트 표시. 이 폴더가 있는 곳이 위키 루트다.\n"
+
+msgid "# lang: the language of the wiki's documents, templates and AI guide.\n"
+msgstr "# lang: 위키 문서·템플릿·AI 가이드의 언어.\n"
+
+msgid "# Glossary\n\n| Term | Meaning | Words not to use |\n| --- | --- | --- |\n"
+msgstr "# 용어\n\n| 이름 | 뜻 | 쓰지 않는 말 |\n| --- | --- | --- |\n"
+
+msgid "# llmw link. Commit this file.\n"
+msgstr "# llmw 연결. 커밋한다.\n"
+
+msgid "number clash: two %s, renumbered to %s"
+msgstr "번호 충돌 해결: %s가 둘이라 %s로"
+
+msgid "- Wiki = memory through which AI carries on the user's plans. Do not redesign confirmed decisions; when there is a reason to change one, cite the ID and ask the user"
+msgstr "- 위키 = 사람의 기획을 AI가 이어받는 기억. 확정 결정은 다시 설계하지 않고, 바꿀 근거가 생기면 ID를 들어 사람에게 묻는다"
+
+msgid "- Changes to content or status of finished documents (confirmed·done·answered·superseded) need the user's approval first (`--approved \"exact words\"`); fix wording with `llmw fix`, then tell the user"
+msgstr "- 끝맺은 문서(confirmed·done·answered·superseded)의 내용·상태 변경은 사람 허락 먼저 (`--approved \"원문\"`), 표기 수정은 `llmw fix` 후 알린다"
+
+msgid "- More: `llmw show <ID>` (TL;DR only) · `llmw find <words>`. Writing and rules: `llmw guide`"
+msgstr "- 더 보기: `llmw show <ID>` (TL;DR만) · `llmw find <말>`. 쓰기·규칙: `llmw guide`"
+
+msgid "Alternative"
+msgstr "대안"
+
+msgid "rejected alternative, with its reason"
+msgstr "검토 후 버린 대안과 이유"
+
+msgid "- project %s: %s — %s"
+msgstr "- 프로젝트 %s: %s — %s"
+
+msgid "- Next:"
+msgstr "- 다음 할 일:"
+
+msgid "## project"
+msgstr "## 프로젝트"
+
+msgid "## confirmed decisions (do not redesign)"
+msgstr "## 확정 결정 (다시 설계하지 않음)"
+
+msgid "## not doing (do not propose again)"
+msgstr "## 하지 않기로 한 것 (다시 제안하지 않음)"
+
+msgid "## %s: %d (llmw ls)"
+msgstr "## %s: %d개 (llmw ls)"
+
+msgid "## next (%s)"
+msgstr "## 다음 할 일 (%s)"
+
+msgid "omitted: "
+msgstr "생략: "
+
+msgid " — find them with llmw find·show"
+msgstr " — llmw find·show로 찾기"
+
+msgid "# llmw context · wiki %s · scope %s · commit %s"
+msgstr "# llmw context · 위키 %s · 범위 %s · 커밋 %s"
+
+msgid " · about %d tokens"
+msgstr " · 약 %d토큰"
+
+msgid "confirmed summaries"
+msgstr "확정 요약"
+
+msgid "rejected alternatives"
+msgstr "버린 대안"
+
+msgid "in progress"
+msgstr "진행 중"
+
+msgid "next"
+msgstr "다음 할 일"

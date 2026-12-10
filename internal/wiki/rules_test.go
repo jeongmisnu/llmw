@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/jeongmisnu/llmw/internal/i18n"
 )
 
 func TestSectionProblems(t *testing.T) {
@@ -26,7 +28,7 @@ func TestSectionProblems(t *testing.T) {
 
 func TestPlainTextSkipsQuotesAndCode(t *testing.T) {
 	body := "2026-12-08 민뚜: \"최근에 정한 것\"\n`가능하면` [[ADR-0001]]\n```\n어제\n```\n오늘 정함"
-	f := findWords(plainText(body), relativeTime)
+	f := findWords(plainText(body), CList(relativeTimeWords))
 	if _, ok := f["최근"]; ok {
 		t.Fatal("인용 안의 말을 셈")
 	}
@@ -36,7 +38,7 @@ func TestPlainTextSkipsQuotesAndCode(t *testing.T) {
 	if f["오늘"] != 6 {
 		t.Fatalf("오늘 줄 번호: %v", f)
 	}
-	if len(findWords(plainText(body), vague)) != 0 {
+	if len(findWords(plainText(body), CList(vagueWords))) != 0 {
 		t.Fatal("코드 표기 안의 말을 셈")
 	}
 }
@@ -68,5 +70,21 @@ func TestRuleWarnings(t *testing.T) {
 	}
 	if strict := strings.Join(w.RuleWarnings(true), "\n"); !strings.Contains(strict, "ADR-0002") {
 		t.Errorf("strict인데 끝맺은 문서를 안 봄:\n%s", strict)
+	}
+}
+
+// 영어 위키: 낱말 경계와 대소문자 무시.
+func TestEnglishRuleWords(t *testing.T) {
+	defer i18n.SetContent("ko")
+	i18n.SetContent("en")
+	f := findWords("Yesterday we decided.\nThe todays list\nas mentioned", CList(relativeTimeWords))
+	if f["yesterday"] != 1 {
+		t.Fatalf("yesterday: %v", f)
+	}
+	if _, ok := f["today"]; ok {
+		t.Fatalf("matched inside a word: %v", f)
+	}
+	if len(findWords("as mentioned", CList(deicticWords))) != 1 {
+		t.Fatal("deictic")
 	}
 }
