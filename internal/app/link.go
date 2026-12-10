@@ -39,7 +39,7 @@ type hookTarget struct {
 var hookTargets = []hookTarget{
 	{"claude", ".claude/settings.json", `$CLAUDE_PROJECT_DIR`, false, map[string]any{"timeout": 10}},
 	{"gpt", ".codex/hooks.json", `$(git rev-parse --show-toplevel 2>/dev/null || pwd)`, false, map[string]any{"timeout": 10}},
-	{"gemini", ".gemini/settings.json", `$GEMINI_PROJECT_DIR`, true, map[string]any{"name": "llmw-context", "timeout": 10000}},
+	{"gemini", ".gemini/settings.json", `$GEMINI_PROJECT_DIR`, true, map[string]any{"name": "", "timeout": 10000}},
 }
 
 func targetFor(agent string) *hookTarget {
@@ -54,18 +54,81 @@ func targetFor(agent string) *hookTarget {
 	return nil
 }
 
+// hookKind는 llmw가 넣는 훅 하나: 세션 시작 맥락(context) 또는 문서별 스킬 알림(skill).
+type hookKind struct {
+	marker string                    // 우리 훅인지 알아보는 명령 조각
+	name   string                    // Gemini 훅 이름
+	event  func(t hookTarget) string // 도구별 이벤트 이름
+	match  func(t hookTarget) string // 도구별 matcher ("" = 없음)
+	args   func(t hookTarget) string
+}
+
+var (
+	sessionHook = hookKind{
+		marker: "context --hook",
+		name:   "llmw-context",
+		event:  func(hookTarget) string { return "SessionStart" },
+		match:  func(hookTarget) string { return "" },
+		args: func(t hookTarget) string {
+			if t.json {
+				return "context --hook-json"
+			}
+			return "context --hook"
+		},
+	}
+	// skillHook은 문서별 스킬 알림. 파일을 읽거나 고치기 전에(Gemini는 BeforeTool이 맥락을 못 넣어 AfterTool)
+	// 그 문서의 스킬을 알려 준다. Codex는 파일을 셸로 읽으므로 Bash와 apply_patch를 본다.
+	skillHook = hookKind{
+		marker: "skill --hook",
+		name:   "llmw-skill",
+		event: func(t hookTarget) string {
+			if t.agent == "gemini" {
+				return "AfterTool"
+			}
+			return "PreToolUse"
+		},
+		match: func(t hookTarget) string {
+			switch t.agent {
+			case "gemini":
+				return "read_file|read_many_files|write_file|replace|run_shell_command"
+			case "gpt":
+				return "Bash|apply_patch"
+			}
+			return "Read|Edit|MultiEdit|Write|Bash"
+		},
+		args: func(hookTarget) string { return "skill --hook" },
+	}
+	hookKinds = []hookKind{sessionHook, skillHook}
+)
+
 // HookCommand는 훅 명령. 위키 저장소 안이면 그 저장소의 cli/bin/llmw, 코드 저장소면 PATH의 llmw → 위키 클론 순서로 찾고,
 // 없으면 조용히 끝난다 (세션을 막지 않음).
-func HookCommand(t hookTarget, inWiki bool) string {
+func HookCommand(t hookTarget, inWiki bool) string { return hookCommand(t, sessionHook, inWiki) }
+
+func hookCommand(t hookTarget, k hookKind, inWiki bool) string {
 	cands := `llmw "$R/../llm-wiki/cli/bin/llmw" "$HOME/llm-wiki/cli/bin/llmw" /home/user/llm-wiki/cli/bin/llmw /home/claude/llm-wiki/cli/bin/llmw`
 	if inWiki {
 		cands = `"$R/cli/bin/llmw" llmw`
 	}
-	args, tail := "context --hook", "true"
+	tail := "true"
 	if t.json {
-		args, tail = "context --hook-json", "echo '{}'"
+		tail = "echo '{}'"
 	}
-	return fmt.Sprintf(`R="%s"; for c in %s; do command -v "$c" >/dev/null 2>&1 && exec "$c" %s; done; %s`, t.root, cands, args, tail)
+	return fmt.Sprintf(`R="%s"; for c in %s; do command -v "$c" >/dev/null 2>&1 && exec "$c" %s; done; %s`, t.root, cands, k.args(t), tail)
+}
+
+// setHooks는 도구 하나에 llmw 훅을 모두 넣거나(on) 뺀다.
+func setHooks(e *Env, repo string, t hookTarget, inWiki, on bool) error {
+	for _, k := range hookKinds {
+		cmd := ""
+		if on {
+			cmd = hookCommand(t, k, inWiki)
+		}
+		if err := setHook(e, repo, t, k, cmd, on); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func init() {
@@ -109,8 +172,14 @@ func writeIfChanged(e *Env, base, p, text string) error {
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 		return err
 	}
-	rel, _ := filepath.Rel(base, p)
-	fmt.Fprintln(e.Out, "~ "+filepath.ToSlash(rel))
+	if e.wrote == nil {
+		e.wrote = map[string]bool{}
+	}
+	if !e.wrote[p] {
+		e.wrote[p] = true
+		rel, _ := filepath.Rel(base, p)
+		fmt.Fprintln(e.Out, "~ "+filepath.ToSlash(rel))
+	}
 	return os.WriteFile(p, []byte(text), 0o644)
 }
 
@@ -216,7 +285,7 @@ func doLink(e *Env, key string, agents []string, path string) int {
 	}
 	for _, a := range agents {
 		if t := targetFor(a); t != nil {
-			if err := setHook(e, repo, *t, HookCommand(*t, false), true); err != nil {
+			if err := setHooks(e, repo, *t, false, true); err != nil {
 				return e.fail(fmt.Errorf("%s: %v", t.file, err))
 			}
 			if t.agent == "gpt" {
@@ -243,8 +312,9 @@ func doLink(e *Env, key string, agents []string, path string) int {
 	return ExitOK
 }
 
-// setHook은 도구 설정 파일의 SessionStart 훅에 llmw context를 넣거나(on) 뺀다. 명령이 바뀌었으면 새것으로 바꾼다.
-func setHook(e *Env, repo string, t hookTarget, command string, on bool) error {
+// setHook은 도구 설정 파일의 k 이벤트에 llmw 훅을 넣거나(on) 뺀다. 명령이 바뀌었으면 새것으로 바꾼다.
+func setHook(e *Env, repo string, t hookTarget, k hookKind, command string, on bool) error {
+	event, matcher := k.event(t), k.match(t)
 	p := filepath.Join(repo, filepath.FromSlash(t.file))
 	raw := readOrEmpty(p)
 	if raw == "" && !on {
@@ -260,17 +330,18 @@ func setHook(e *Env, repo string, t hookTarget, command string, on bool) error {
 	if hooks == nil {
 		hooks = map[string]any{}
 	}
-	groups, _ := hooks["SessionStart"].([]any)
+	groups, _ := hooks[event].([]any)
 	var kept []any
 	found := false
 	for _, gr := range groups {
 		m, _ := gr.(map[string]any)
 		hs, _ := m["hooks"].([]any)
 		isOurs, same := false, false
+		gm, _ := m["matcher"].(string)
 		for _, h := range hs {
 			if hm, _ := h.(map[string]any); hm != nil {
-				if c, _ := hm["command"].(string); strings.Contains(c, "context --hook") {
-					isOurs, same = true, c == command
+				if c, _ := hm["command"].(string); strings.Contains(c, k.marker) {
+					isOurs, same = true, c == command && gm == matcher
 				}
 			}
 		}
@@ -303,12 +374,19 @@ func setHook(e *Env, repo string, t hookTarget, command string, on bool) error {
 		for k, v := range t.extra {
 			h[k] = v
 		}
-		kept = append(kept, map[string]any{"hooks": []any{h}})
+		if _, ok := h["name"]; ok {
+			h["name"] = k.name
+		}
+		g := map[string]any{"hooks": []any{h}}
+		if matcher != "" {
+			g["matcher"] = matcher
+		}
+		kept = append(kept, g)
 	}
 	if len(kept) == 0 {
-		delete(hooks, "SessionStart")
+		delete(hooks, event)
 	} else {
-		hooks["SessionStart"] = kept
+		hooks[event] = kept
 	}
 	if len(hooks) == 0 {
 		delete(settings, "hooks")
@@ -367,7 +445,7 @@ func cmdUnlink(e *Env) int {
 		return e.fail(err)
 	}
 	for _, t := range hookTargets {
-		if err := setHook(e, repo, t, "", false); err != nil {
+		if err := setHooks(e, repo, t, false, false); err != nil {
 			return e.fail(fmt.Errorf("%s: %v", t.file, err))
 		}
 	}
@@ -477,7 +555,7 @@ func initWiki(e *Env, dir string) int {
 // writeWikiHooks는 위키 저장소 자체에서 세션이 시작될 때 공용 context가 들어가게 한다.
 func writeWikiHooks(e *Env, root string) int {
 	for _, t := range hookTargets {
-		if err := setHook(e, root, t, HookCommand(t, true), true); err != nil {
+		if err := setHooks(e, root, t, true, true); err != nil {
 			return e.fail(fmt.Errorf("%s: %v", t.file, err))
 		}
 	}

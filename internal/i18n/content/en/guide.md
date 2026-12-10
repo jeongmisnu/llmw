@@ -6,6 +6,7 @@ Scope: `-p <key>` (default: `.llmw-link` or the current folder, otherwise common
 - `llmw context` session start context. Skip it if a hook already injected it
 - `llmw find <words>` search IDs, titles, summaries → `llmw show <ID>` front matter + TL;DR (`--full` only when needed)
 - `llmw ls` scope INDEX · `llmw status` things to fix · `llmw log [<ID>]` decision history, lineage · never read whole folders
+- A document marked `(skill: X)` (front matter `skill: <ID>`, IDs registered as `skill.<ID>` in PROJECT.md): load skill X before reading it in depth or changing it. `llmw skill` lists the IDs
 
 ## Writing
 ```

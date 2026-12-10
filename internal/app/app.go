@@ -32,6 +32,7 @@ type Env struct {
 	Out    io.Writer
 	Err    io.Writer
 	Global Global
+	wrote  map[string]bool // writeIfChanged가 이미 알린 파일 (같은 파일을 두 번 알리지 않음)
 }
 
 // Global은 어느 위치에 써도 되는 공통 옵션.

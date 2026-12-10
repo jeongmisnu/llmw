@@ -207,3 +207,15 @@ msgstr "진행 중"
 
 msgid "next"
 msgstr "다음 할 일"
+
+msgid "- `(skill: X)` after a document: load skill X before reading it in depth or changing it"
+msgstr "- 문서 뒤 `(skill: X)`: 그 문서를 자세히 읽거나 고치기 전에 스킬 X를 불러온다"
+
+msgid "→ skill: %s (load it before working on this document)"
+msgstr "→ 스킬: %s (이 문서를 다루기 전에 불러온다)"
+
+msgid "→ skill: unknown ID %s (llmw skill)"
+msgstr "→ 스킬: 등록 안 된 ID %s (llmw skill)"
+
+msgid "%s uses skill %s: load it before working on this document (skip if already loaded)"
+msgstr "%s: 이 문서는 스킬 %s 사용. 다루기 전에 불러온다 (이미 불러왔으면 건너뜀)"

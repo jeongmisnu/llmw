@@ -28,6 +28,9 @@ var principles = []string{
 	"- More: `llmw show <ID>` (TL;DR only) · `llmw find <words>`. Writing and rules: `llmw guide`",
 }
 
+// skillPrinciple은 스킬을 지정한 문서가 context에 있을 때만 붙는 원칙 한 줄.
+const skillPrinciple = "- `(skill: X)` after a document: load skill X before reading it in depth or changing it"
+
 // context에서 줄인 것의 이름 (위키 언어로 낸다).
 const (
 	omitSummary   = "confirmed summaries"
@@ -61,6 +64,7 @@ func EstTokens(s string) int {
 type ctxDoc struct {
 	d         *wiki.Doc
 	ref       string
+	skill     string // " (skill: X)" 또는 ""
 	titleOnly bool
 }
 
@@ -122,6 +126,7 @@ func notChosen(w *wiki.Wiki, d *wiki.Doc) []string {
 
 func buildContext(r *locate.Result, w *wiki.Wiki) *ctxData {
 	c := &ctxData{Wiki: filepath.Base(r.Root), Scope: r.Key, omitted: map[string]int{}}
+	doc := func(d *wiki.Doc) *ctxDoc { return &ctxDoc{d: d, ref: wiki.Ref(d, r.Key), skill: w.SkillNote(d)} }
 	c.Commit, _ = gitOut(r.Root, "rev-parse", "--short", "HEAD")
 	scope := w.Scope(r.Key)
 	if r.Key == wiki.Common {
@@ -143,7 +148,7 @@ func buildContext(r *locate.Result, w *wiki.Wiki) *ctxData {
 	for _, s := range scopes {
 		g := s.Group()
 		for _, d := range g.Confirmed {
-			c.confirmed = append(c.confirmed, &ctxDoc{d: d, ref: wiki.Ref(d, r.Key)})
+			c.confirmed = append(c.confirmed, doc(d))
 		}
 		for _, d := range append(append([]*wiki.Doc{}, g.Confirmed...), g.InProgress...) {
 			if alts := notChosen(w, d); len(alts) > 0 {
@@ -152,10 +157,10 @@ func buildContext(r *locate.Result, w *wiki.Wiki) *ctxData {
 		}
 		if s.Key == r.Key {
 			for _, d := range g.InProgress {
-				c.progress = append(c.progress, &ctxDoc{d: d, ref: wiki.Ref(d, r.Key)})
+				c.progress = append(c.progress, doc(d))
 			}
 			for _, d := range g.OpenQuestions {
-				c.questions = append(c.questions, &ctxDoc{d: d, ref: wiki.Ref(d, r.Key)})
+				c.questions = append(c.questions, doc(d))
 			}
 			if len(g.RecentLogs) > 0 {
 				l := g.RecentLogs[0]
@@ -180,6 +185,9 @@ func wikiReadProject(root, key string) (string, error) {
 func (c *ctxData) render() string {
 	var b []string
 	b = append(b, translatedPrinciples()...)
+	if c.hasSkills() {
+		b = append(b, C(skillPrinciple))
+	}
 	if len(c.Intro) > 0 {
 		b = append(b, "", C("## project"))
 		b = append(b, c.Intro...)
@@ -190,9 +198,9 @@ func (c *ctxData) render() string {
 	}
 	for _, d := range c.confirmed {
 		if d.titleOnly {
-			b = append(b, fmt.Sprintf("- %s %s", d.ref, d.d.Title))
+			b = append(b, fmt.Sprintf("- %s %s%s", d.ref, d.d.Title, d.skill))
 		} else {
-			b = append(b, fmt.Sprintf("- %s %s — %s", d.ref, d.d.Title, d.d.Summary))
+			b = append(b, fmt.Sprintf("- %s %s — %s%s", d.ref, d.d.Title, d.d.Summary, d.skill))
 		}
 	}
 	if len(c.notChosen) > 0 {
@@ -211,7 +219,7 @@ func (c *ctxData) render() string {
 		}
 		b = append(b, "", "## "+C(title))
 		for _, d := range ds {
-			b = append(b, fmt.Sprintf("- %s [%s] %s — %s", d.ref, d.d.Status, d.d.Title, d.d.Summary))
+			b = append(b, fmt.Sprintf("- %s [%s] %s — %s%s", d.ref, d.d.Status, d.d.Title, d.d.Summary, d.skill))
 		}
 	}
 	list(omitProgress, c.progress, c.progressCount)
@@ -236,6 +244,29 @@ func (c *ctxData) render() string {
 	head := fmt.Sprintf(C("# llmw context · wiki %s · scope %s · commit %s"), c.Wiki, c.Scope, commit)
 	n := EstTokens(head + body + fmt.Sprintf(C(" · about %d tokens"), 1000))
 	return fmt.Sprintf("%s"+C(" · about %d tokens")+"\n%s\n", head, n, body)
+}
+
+// hasSkills는 보여 줄 문서 중 스킬을 지정한 것이 있는지. 개수만 보이는 목록은 빼고 센다.
+func (c *ctxData) hasSkills() bool {
+	for _, d := range c.confirmed {
+		if d.skill != "" {
+			return true
+		}
+	}
+	for _, l := range []struct {
+		ds    []*ctxDoc
+		count bool
+	}{{c.progress, c.progressCount}, {c.questions, c.questionCount}} {
+		if l.count {
+			continue
+		}
+		for _, d := range l.ds {
+			if d.skill != "" {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // shrink는 예산을 넘을 때 한 단계 줄인다. 줄일 것이 없으면 false.
@@ -347,13 +378,13 @@ func cmdContext(e *Env) int {
 			if !d.titleOnly {
 				m["summary"] = d.d.Summary
 			}
-			conf = append(conf, m)
+			conf = append(conf, withSkill(w, d, m))
 		}
 		for _, d := range c.progress {
-			prog = append(prog, map[string]string{"id": d.ref, "status": d.d.Status, "title": d.d.Title, "summary": d.d.Summary})
+			prog = append(prog, withSkill(w, d, map[string]string{"id": d.ref, "status": d.d.Status, "title": d.d.Title, "summary": d.d.Summary}))
 		}
 		for _, d := range c.questions {
-			qs = append(qs, map[string]string{"id": d.ref, "title": d.d.Title, "summary": d.d.Summary})
+			qs = append(qs, withSkill(w, d, map[string]string{"id": d.ref, "title": d.d.Title, "summary": d.d.Summary}))
 		}
 		nc := map[string][]string{}
 		for _, a := range c.notChosen {
@@ -379,6 +410,14 @@ func cmdContext(e *Env) int {
 	}
 	fmt.Fprint(e.Out, out)
 	return ExitOK
+}
+
+// withSkill은 JSON 항목에 문서의 스킬 이름을 더한다.
+func withSkill(w *wiki.Wiki, d *ctxDoc, m map[string]string) map[string]string {
+	if names, _ := w.DocSkills(d.d); len(names) > 0 {
+		m["skill"] = strings.Join(names, ", ")
+	}
+	return m
 }
 
 // ---------- status ----------
@@ -414,6 +453,9 @@ func cmdStatus(e *Env) int {
 		for _, x := range warns {
 			lines = append(lines, "  "+x)
 		}
+	}
+	if sk := w.SkillWarnings(); len(sk) > 0 {
+		lines = append(lines, fmt.Sprintf(T("%d unknown skill ID(s) — llmw check"), len(sk)))
 	}
 	if rules := w.RuleWarnings(false); len(rules) > 0 {
 		lines = append(lines, fmt.Sprintf(T("%d writing rule warning(s) — llmw check"), len(rules)))

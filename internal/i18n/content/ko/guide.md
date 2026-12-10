@@ -6,6 +6,7 @@
 - `llmw context` 세션 시작 맥락. 훅이 이미 넣었으면 다시 부르지 않는다
 - `llmw find <말>` ID·제목·요약 검색 → `llmw show <ID>` 머리말+TL;DR (`--full`은 꼭 필요할 때만)
 - `llmw ls` 범위 INDEX · `llmw status` 손볼 것 · `llmw log [<ID>]` 결정 이력·대체 계보 · 폴더를 통째로 읽지 않는다
+- `(skill: X)`가 붙은 문서(머리말 `skill: <ID>`, ID는 PROJECT.md에 `skill.<ID>`로 등록): 자세히 읽거나 고치기 전에 스킬 X를 불러온다. ID 목록은 `llmw skill`
 
 ## 쓰기
 ```
