@@ -6,7 +6,8 @@ A small CLI that gives AI coding tools a memory of your plans and decisions.
 **Users plan and decide; AI implements and records.** `llmw` keeps those records in a plain Markdown wiki (a git repository) and hands the AI a short summary at the start of every session, in a few hundred tokens.
 
 > **Early release.** This is the tool as its author uses it every day, opened early to hear what other users think. Expect rough edges.
-> **Language:** command output, help text, the AI guide (`llmw guide`) and the document templates are currently **Korean**. The commands and file formats work with any language, but English output is not there yet. If you want it, please open an issue.
+> **Language:** help, messages, errors and the web viewer come in **English** (default) and **Korean**. Pick one with `--lang ko`, `LLMW_LANG=ko`, or a `lang: ko` line in `~/.config/llmw/config`; otherwise `llmw` follows your system locale (`LANG=ko_KR.UTF-8` → Korean). See `llmw help lang`.
+> The AI guide (`llmw guide`), the session context and the document templates are still **Korean** for now. Want another language? See [TRANSLATING.md](TRANSLATING.md).
 
 ---
 
@@ -304,7 +305,7 @@ Documents are meant to read the same to any AI. `llmw guide rules` has the full 
 
 ## Roadmap
 
-- English output, guide and templates
+- English AI guide, session context and document templates (a per-wiki language)
 - Local LLMs: let local models in agent tools such as Aider, OpenCode, Continue or Goose use `llmw`, with a shorter guide and context for smaller models
 - Prebuilt binaries on GitHub Releases
 
@@ -312,7 +313,7 @@ Documents are meant to read the same to any AI. `llmw guide rules` has the full 
 
 ## Contributing
 
-Issues and pull requests are welcome, especially reports of how it went with your own AI tool and wiki. Please run `go vet ./... && go test ./...` before sending a change. `llmw` uses only the Go standard library; please keep it that way.
+Issues and pull requests are welcome, especially reports of how it went with your own AI tool and wiki. Please run `go vet ./... && go test ./...` before sending a change. Translations are welcome too: [TRANSLATING.md](TRANSLATING.md) explains how to fix one or add a language. `llmw` uses only the Go standard library; please keep it that way.
 
 ## License
 

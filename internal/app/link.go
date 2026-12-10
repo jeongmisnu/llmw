@@ -5,6 +5,7 @@ package app
 import (
 	"bufio"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -67,9 +68,9 @@ func HookCommand(t hookTarget, inWiki bool) string {
 }
 
 func init() {
-	register(command{name: "init", usage: "init | init --wiki [경로]", summary: "코드 저장소를 위키 프로젝트와 연결 (묻기). --wiki는 새 위키", v1: true, run: cmdInit})
-	register(command{name: "link", usage: "link <키> --agents claude,gpt,gemini [--path 위키경로]", summary: "init을 묻지 않고 실행 (AI·스크립트용)", v1: true, run: cmdLink})
-	register(command{name: "unlink", usage: "unlink", summary: "link 되돌리기 (.llmw-link, llmw 블록, 훅 제거)", v1: true, run: cmdUnlink})
+	register(command{name: "init", usage: "init | init --wiki [path]", summary: "connect a code repository to a wiki project (asks). --wiki makes a new wiki", v1: true, run: cmdInit})
+	register(command{name: "link", usage: "link <key> --agents claude,gpt,gemini [--path wiki-path]", summary: "init without questions (for AI and scripts)", v1: true, run: cmdLink})
+	register(command{name: "unlink", usage: "unlink", summary: "undo link (removes .llmw-link, the llmw block, hooks)", v1: true, run: cmdUnlink})
 }
 
 // AgentsBlock은 코드 저장소 AGENTS.md에 넣는 llmw 블록.
@@ -157,18 +158,18 @@ func remoteID(url string) string {
 
 func cmdLink(e *Env) int {
 	fs := newFlags(e, "link")
-	agents := fs.String("agents", "", "쓰는 AI: claude,gpt,gemini (쉼표)")
-	path := fs.String("path", "", ".llmw-link에 적을 위키 경로 (여러 기기에서 같을 때만)")
+	agents := fs.String("agents", "", "AI tools in use: claude,gpt,gemini (comma-separated)")
+	path := fs.String("path", "", "wiki path to write in .llmw-link (only when it is the same on every machine)")
 	args, err := parse(fs, e.Args)
 	if err != nil || len(args) != 1 {
-		fmt.Fprintln(e.Err, "사용법: llmw "+lookup("link").usage)
+		fmt.Fprintln(e.Err, T("usage: llmw ")+T(lookup("link").usage))
 		return ExitUsage
 	}
 	var list []string
 	for _, a := range splitList(*agents) {
 		a = strings.ToLower(a)
 		if _, ok := Agents[a]; !ok {
-			return e.fail(fmt.Errorf("모르는 AI %q (claude, gpt, gemini)", a))
+			return e.fail(fmt.Errorf(T("unknown AI %q (claude, gpt, gemini)"), a))
 		}
 		list = append(list, a)
 	}
@@ -185,11 +186,11 @@ func doLink(e *Env, key string, agents []string, path string) int {
 		return e.fail(err)
 	}
 	if key == wiki.Common {
-		return e.fail(fmt.Errorf("common에는 연결하지 않는다. `llmw project add <키> \"이름\"`로 프로젝트를 먼저 만들 것"))
+		return e.fail(errors.New(T("cannot link to common. Create a project first with `llmw project add <key> \"name\"`")))
 	}
 	repo := repoRoot(e.cwd())
 	if abs, _ := filepath.Abs(repo); abs == r.Root {
-		return e.fail(fmt.Errorf("위키 저장소 자체는 연결하지 않는다 (코드 저장소에서 실행)"))
+		return e.fail(errors.New(T("cannot link the wiki repository itself (run this in a code repository)")))
 	}
 	remote := ""
 	if u, err := gitOut(r.Root, "remote", "get-url", "origin"); err == nil {
@@ -224,14 +225,14 @@ func doLink(e *Env, key string, agents []string, path string) int {
 				return e.fail(fmt.Errorf("%s: %v", t.file, err))
 			}
 			if t.agent == "gpt" {
-				fmt.Fprintln(e.Out, "  Codex: 처음 한 번 /hooks에서 이 훅을 신뢰(trust)해야 돈다")
+				fmt.Fprintln(e.Out, T("  Codex: trust this hook once in /hooks before it runs"))
 			}
 		}
 	}
 	if old := readOrEmpty(filepath.Join(repo, "CLAUDE.md")); strings.Contains(old, "llm-wiki/CLAUDE.md") {
-		fmt.Fprintln(e.Out, "  참고: CLAUDE.md에 옛 위키 임포트 줄(llm-wiki/CLAUDE.md)이 있음. llmw 블록이 대신하므로 지워도 된다")
+		fmt.Fprintln(e.Out, T("  note: CLAUDE.md has an old wiki import line (llm-wiki/CLAUDE.md). The llmw block replaces it, so you can remove it"))
 	}
-	if r.RootFrom == "--wiki" || strings.HasPrefix(r.RootFrom, "환경 변수") {
+	if r.RootFrom == "--wiki" || strings.HasSuffix(r.RootFrom, locate.EnvRoot) {
 		home, _ := os.UserHomeDir()
 		cfg := filepath.Join(home, ".config", "llmw", "config")
 		if x := os.Getenv("XDG_CONFIG_HOME"); x != "" {
@@ -243,7 +244,7 @@ func doLink(e *Env, key string, agents []string, path string) int {
 			}
 		}
 	}
-	fmt.Fprintf(e.Out, "연결: %s → %s (%s)\n", filepath.Base(repo), key, strings.Join(agents, ","))
+	fmt.Fprintf(e.Out, T("linked: %s → %s (%s)\n"), filepath.Base(repo), key, strings.Join(agents, ","))
 	return ExitOK
 }
 
@@ -333,7 +334,7 @@ func cmdUnlink(e *Env) int {
 	repo := repoRoot(e.cwd())
 	lp := filepath.Join(repo, locate.LinkFile)
 	if _, err := os.Stat(lp); err != nil {
-		return e.fail(fmt.Errorf("연결 안 됨 (%s 없음)", locate.LinkFile))
+		return e.fail(fmt.Errorf(T("not linked (no %s)"), locate.LinkFile))
 	}
 	if err := os.Remove(lp); err != nil {
 		return e.fail(err)
@@ -382,8 +383,8 @@ func cmdUnlink(e *Env) int {
 
 func cmdInit(e *Env) int {
 	fs := newFlags(e, "init")
-	newWiki := fs.Bool("wiki", false, "새 위키 만들기")
-	hooksOnly := fs.Bool("hooks", false, "위키 저장소 자체에 Claude·Codex·Gemini 시작 훅 넣기")
+	newWiki := fs.Bool("wiki", false, "create a new wiki")
+	hooksOnly := fs.Bool("hooks", false, "add Claude, Codex and Gemini session start hooks to the wiki repository itself")
 	args, err := parse(fs, e.Args)
 	if err != nil {
 		return ExitUsage
@@ -407,21 +408,21 @@ func cmdInit(e *Env) int {
 		return e.fail(err)
 	}
 	in := bufio.NewReader(stdin)
-	fmt.Fprintln(e.Out, "프로젝트:")
+	fmt.Fprintln(e.Out, T("projects:"))
 	for _, l := range w.ProjectLines() {
 		fmt.Fprintln(e.Out, "  "+l)
 	}
-	fmt.Fprint(e.Out, "연결할 키 (새 프로젝트면 `llmw project add` 먼저): ")
+	fmt.Fprint(e.Out, T("key to link (for a new project, run `llmw project add` first): "))
 	key, _ := in.ReadString('\n')
 	key = strings.TrimSpace(key)
 	names := []string{"claude", "gpt", "gemini"}
-	fmt.Fprint(e.Out, "쓰는 AI 번호 (여러 개는 쉼표): 1) Claude 2) GPT(Codex) 3) Gemini: ")
+	fmt.Fprint(e.Out, T("AI tools in use (numbers, comma-separated): 1) Claude 2) GPT(Codex) 3) Gemini: "))
 	ans, _ := in.ReadString('\n')
 	var agents []string
 	for _, s := range splitList(ans) {
 		n, err := strconv.Atoi(s)
 		if err != nil || n < 1 || n > len(names) {
-			return e.fail(fmt.Errorf("번호 오류: %q", s))
+			return e.fail(fmt.Errorf(T("bad number: %q"), s))
 		}
 		agents = append(agents, names[n-1])
 	}
@@ -434,7 +435,7 @@ var stdin = os.Stdin
 func initWiki(e *Env, dir string) int {
 	dir, _ = filepath.Abs(dir)
 	if locate.IsWiki(dir) {
-		return e.fail(fmt.Errorf("이미 위키: %s", dir))
+		return e.fail(fmt.Errorf(T("already a wiki: %s"), dir))
 	}
 	files := map[string]string{
 		filepath.Join(locate.MarkerDir, "config"): "# llmw 위키 루트 표시. 이 폴더가 있는 곳이 위키 루트다.\n",
@@ -466,7 +467,7 @@ func initWiki(e *Env, dir string) int {
 	if code := writeWikiHooks(e, dir); code != ExitOK {
 		return code
 	}
-	fmt.Fprintf(e.Out, "새 위키: %s → `llmw project add <키> \"이름\"`\n", dir)
+	fmt.Fprintf(e.Out, T("new wiki: %s → `llmw project add <key> \"name\"`\n"), dir)
 	return e.reindex(dir)
 }
 

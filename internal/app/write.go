@@ -4,6 +4,7 @@ package app
 // 출력은 AI가 읽는 비용을 줄이려고 바뀐 것만 한 줄씩 쓴다. 성공하면 INDEX를 다시 만들고, 경고가 있을 때만 개수를 알린다.
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -19,20 +20,20 @@ import (
 const ExitNeedsApproval = 4
 
 func init() {
-	register(command{name: "new", usage: "new adr|q|log \"제목\" | new spec|plan <이름> \"제목\"  [--summary 한줄] [--body -|텍스트] [--meta k=v]... [--slug s]",
-		summary: "문서 만들기 (번호 자동, --body -는 표준 입력)", v1: true, run: cmdNew})
-	register(command{name: "set", usage: "set <ID> [status] [키=값 | 키+=값,값]... [--approved \"사람 말\"] [--note 이유]",
-		summary: "status·머리말 바꾸기 (끝맺은 문서는 --approved)", v1: true, run: cmdSet})
-	register(command{name: "supersede", usage: "supersede <옛ADR> <새ADR> --approved \"사람 말\"",
-		summary: "옛 결정을 새 결정으로 대체", v1: true, run: cmdSupersede})
-	register(command{name: "answer", usage: "answer <Q-ID> <ADR-ID>", summary: "질문에 답한 ADR 연결", v1: true, run: cmdAnswer})
-	register(command{name: "fix", usage: "fix <ID> \"옛\" \"새\" --note 이유 [--approved \"사람 말\"]",
-		summary: "본문 바꾸기 + 이력 (허락 없으면 표기 수정)", v1: true, run: cmdFix})
-	register(command{name: "history", usage: "history <ID> [--full] [--record 이유 [--approved \"사람 말\"]]",
-		summary: "수정 이력 보기·손으로 바꾼 것 기록", v1: true, run: cmdHistory})
-	register(command{name: "revert", usage: "revert <ID> <번호> [--approved \"사람 말\"]", summary: "수정 이력 항목 되돌리기", v1: true, run: cmdRevert})
-	register(command{name: "ack", usage: "ack <ID> <번호|all>", summary: "표기 수정을 사람이 확인함", v1: true, run: cmdAck})
-	register(command{name: "project", usage: "project add <키> \"이름\" | project list", summary: "프로젝트 관리", v1: true, run: cmdProject})
+	register(command{name: "new", usage: "new adr|q|log \"title\" | new spec|plan <name> \"title\"  [--summary line] [--body -|text] [--meta k=v]... [--slug s]",
+		summary: "create a document (numbered automatically, --body - reads stdin)", v1: true, run: cmdNew})
+	register(command{name: "set", usage: "set <ID> [status] [key=value | key+=value,value]... [--approved \"user's words\"] [--note reason]",
+		summary: "change status and front matter (--approved for finished documents)", v1: true, run: cmdSet})
+	register(command{name: "supersede", usage: "supersede <old ADR> <new ADR> --approved \"user's words\"",
+		summary: "replace an old decision with a new one", v1: true, run: cmdSupersede})
+	register(command{name: "answer", usage: "answer <Q-ID> <ADR-ID>", summary: "link the ADR that answers a question", v1: true, run: cmdAnswer})
+	register(command{name: "fix", usage: "fix <ID> \"old\" \"new\" --note reason [--approved \"user's words\"]",
+		summary: "change body text + history (a wording fix without approval)", v1: true, run: cmdFix})
+	register(command{name: "history", usage: "history <ID> [--full] [--record reason [--approved \"user's words\"]]",
+		summary: "show the change history, or record a change made by hand", v1: true, run: cmdHistory})
+	register(command{name: "revert", usage: "revert <ID> <number> [--approved \"user's words\"]", summary: "undo a change history entry", v1: true, run: cmdRevert})
+	register(command{name: "ack", usage: "ack <ID> <number|all>", summary: "the user has seen a wording fix", v1: true, run: cmdAck})
+	register(command{name: "project", usage: "project add <key> \"name\" | project list", summary: "manage projects", v1: true, run: cmdProject})
 }
 
 // multi는 여러 번 쓸 수 있는 플래그.
@@ -50,9 +51,9 @@ func addChangeFlags(fs interface {
 	String(string, string, string) *string
 }) changeOpts {
 	return changeOpts{
-		approved: fs.String("approved", "", "사람의 허락 원문 (끝맺은 문서의 내용·상태 변경에 필요)"),
-		note:     fs.String("note", "", "바꾼 이유 한 줄"),
-		by:       fs.String("by", "AI", "바꾼 주체 (AI | 사람)"),
+		approved: fs.String("approved", "", "the user's approval, word for word (needed to change content or status of a finished document)"),
+		note:     fs.String("note", "", "one-line reason for the change"),
+		by:       fs.String("by", "AI", "who made the change (AI | user)"),
 	}
 }
 
@@ -66,14 +67,14 @@ func (e *Env) reindex(root string) int {
 		return e.fail(err)
 	}
 	if n := len(w.Warnings); n > 0 {
-		fmt.Fprintf(e.Out, "경고 %d개 — llmw check\n", n)
+		fmt.Fprintf(e.Out, T("%d warning(s) — llmw check\n"), n)
 	}
 	return ExitOK
 }
 
 func needApproval(e *Env, d *wiki.Doc, what string) int {
-	fmt.Fprintf(e.Err, "거부: %s은(는) %s(끝맺은 문서). %s은 사람 허락이 먼저다.\n"+
-		"사람에게 묻고, 허락한 말 원문을 --approved \"...\"로 넣어 다시 실행. 뜻이 안 바뀌는 표기 수정이면 llmw fix.\n",
+	fmt.Fprintf(e.Err, T("refused: %s is %s (a finished document). A %s needs the user's approval first.\n")+
+		T("Ask the user, then run again with their words in --approved \"...\". For a wording fix that keeps the meaning, use llmw fix.\n"),
 		d.ID, d.Status, what)
 	return ExitNeedsApproval
 }
@@ -82,31 +83,31 @@ func needApproval(e *Env, d *wiki.Doc, what string) int {
 
 func cmdNew(e *Env) int {
 	fs := newFlags(e, "new")
-	summary := fs.String("summary", "", "한 줄 요약")
-	slug := fs.String("slug", "", "파일 이름 꼬리 (영문)")
-	body := fs.String("body", "", "본문 (- 이면 표준 입력)")
+	summary := fs.String("summary", "", "one-line summary")
+	slug := fs.String("slug", "", "file name suffix (ASCII)")
+	body := fs.String("body", "", "body (- reads stdin)")
 	var metas multi
-	fs.Var(&metas, "meta", "머리말 키=값 (여러 번)")
+	fs.Var(&metas, "meta", "front matter key=value (repeatable)")
 	args, err := parse(fs, e.Args)
 	if err != nil || len(args) < 2 {
-		fmt.Fprintln(e.Err, "사용법: llmw "+lookup("new").usage)
+		fmt.Fprintln(e.Err, T("usage: llmw ")+T(lookup("new").usage))
 		return ExitUsage
 	}
 	k, ok := wiki.Kinds[args[0]]
 	if !ok {
-		fmt.Fprintf(e.Err, "종류는 adr q spec plan log 중 하나\n")
+		fmt.Fprintf(e.Err, T("kind must be one of adr q spec plan log\n"))
 		return ExitUsage
 	}
 	var name, title string
 	if k.Mode == "name" {
 		if len(args) != 3 {
-			fmt.Fprintf(e.Err, "사용법: llmw new %s <이름> \"제목\"\n", k.Name)
+			fmt.Fprintf(e.Err, T("usage: llmw new %s <name> \"title\"\n"), k.Name)
 			return ExitUsage
 		}
 		name, title = args[1], args[2]
 	} else {
 		if len(args) != 2 {
-			fmt.Fprintf(e.Err, "사용법: llmw new %s \"제목\"\n", k.Name)
+			fmt.Fprintf(e.Err, T("usage: llmw new %s \"title\"\n"), k.Name)
 			return ExitUsage
 		}
 		title = args[1]
@@ -122,7 +123,7 @@ func cmdNew(e *Env) int {
 	}
 	tmpl, err := wiki.Template(r.Root, k.Name)
 	if err != nil {
-		return e.fail(fmt.Errorf("템플릿 없음: %v", err))
+		return e.fail(fmt.Errorf(T("no template: %v"), err))
 	}
 	file := id + ".md"
 	switch {
@@ -133,7 +134,7 @@ func cmdNew(e *Env) int {
 	}
 	target := filepath.Join(dir, k.Folder, file)
 	if _, err := os.Stat(target); err == nil {
-		return e.fail(fmt.Errorf("이미 있음: %s", target))
+		return e.fail(fmt.Errorf(T("already exists: %s"), target))
 	}
 	ups := []wiki.Update{{Key: "id", Value: id}, {Key: "title", Value: title}}
 	tm, _ := wiki.ParseFrontMatter(tmpl)
@@ -148,7 +149,7 @@ func cmdNew(e *Env) int {
 	for _, m := range metas {
 		key, val, ok := strings.Cut(m, "=")
 		if !ok || key == "id" {
-			fmt.Fprintf(e.Err, "--meta는 키=값 (id 제외): %q\n", m)
+			fmt.Fprintf(e.Err, T("--meta takes key=value (not id): %q\n"), m)
 			return ExitUsage
 		}
 		if wiki.ListFields[key] {
@@ -197,12 +198,12 @@ func cmdNew(e *Env) int {
 	}
 	fmt.Fprintf(e.Out, "+ %s %s\n", ref, filepath.ToSlash(rel))
 	if *summary == "" {
-		fmt.Fprintf(e.Out, "  summary 비어 있음 → llmw set %s summary=\"한 줄\"\n", id)
+		fmt.Fprintf(e.Out, T("  summary is empty → llmw set %s summary=\"one line\"\n"), id)
 	}
 	if *body == "" {
-		fmt.Fprintf(e.Out, "  본문은 템플릿 그대로 → 파일을 채우거나 --body로 다시 만들기 (섹션: llmw guide %s)\n", k.Name)
+		fmt.Fprintf(e.Out, T("  body is still the template → fill the file or create it again with --body (sections: llmw guide %s)\n"), k.Name)
 	} else if len(missing) > 0 {
-		fmt.Fprintf(e.Out, "  템플릿 섹션 없음: %s\n", strings.Join(missing, ", "))
+		fmt.Fprintf(e.Out, T("  missing template sections: %s\n"), strings.Join(missing, ", "))
 	}
 	return e.reindex(r.Root)
 }
@@ -248,7 +249,7 @@ func apply(e *Env, w *wiki.Wiki, d *wiki.Doc, c change, o changeOpts) (string, i
 			same = same && f.HadOld && f.Old == f.New
 		}
 		if same {
-			return " (바뀐 것 없음)", ExitOK
+			return T(" (nothing changed)"), ExitOK
 		}
 	}
 	finished := wiki.Finished[d.Status]
@@ -271,9 +272,9 @@ func apply(e *Env, w *wiki.Wiki, d *wiki.Doc, c change, o changeOpts) (string, i
 		kind = wiki.KindTypo // fix를 허락 없이 쓰면 표기 수정
 	}
 	if finished && kind != wiki.KindTypo && !c.typoLike && *o.approved == "" {
-		what := map[string]string{wiki.KindStatus: "상태 변경", wiki.KindEdit: "내용 변경", wiki.KindRevert: "되돌림"}[kind]
+		what := map[string]string{wiki.KindStatus: T("status change"), wiki.KindEdit: T("content change"), wiki.KindRevert: T("revert")}[kind]
 		if what == "" {
-			what = "변경"
+			what = T("change")
 		}
 		return "", needApproval(e, d, what)
 	}
@@ -284,7 +285,7 @@ func apply(e *Env, w *wiki.Wiki, d *wiki.Doc, c change, o changeOpts) (string, i
 	if c.hasText {
 		body := text
 		if n := strings.Count(body, c.old); n != 1 {
-			return "", e.fail(fmt.Errorf("%s: 바꿀 글이 %d번 나옴 (정확히 1번이어야 함). 앞뒤 글을 더 넣어 구별할 것", d.ID, n))
+			return "", e.fail(fmt.Errorf(T("%s: the text to replace appears %d times (it must appear exactly once). Add surrounding text to tell them apart"), d.ID, n))
 		}
 		text = strings.Replace(text, c.old, c.new_, 1)
 	}
@@ -325,9 +326,9 @@ func apply(e *Env, w *wiki.Wiki, d *wiki.Doc, c change, o changeOpts) (string, i
 	if err := h.Append(ent); err != nil {
 		return "", e.fail(err)
 	}
-	tag := fmt.Sprintf(" · 이력 %d(%s)", ent.N, kind)
+	tag := fmt.Sprintf(T(" · history %d(%s)"), ent.N, kind)
 	if state == wiki.StatePending {
-		tag += " · 사람에게 알릴 것"
+		tag += T(" · tell the user")
 	}
 	return tag, ExitOK
 }
@@ -357,7 +358,7 @@ func (e *Env) docArg(id string) (*locate.Result, *wiki.Wiki, *wiki.Doc, int) {
 	}
 	d := w.Resolve(id, r.Key)
 	if d == nil {
-		return nil, nil, nil, e.fail(fmt.Errorf("%s 을(를) 찾지 못함 (범위: %s). llmw find로 찾기", id, r.Key))
+		return nil, nil, nil, e.fail(fmt.Errorf(T("%s not found (scope: %s). Search with llmw find"), id, r.Key))
 	}
 	return r, w, d, ExitOK
 }
@@ -369,7 +370,7 @@ func cmdSet(e *Env) int {
 	o := addChangeFlags(fs)
 	args, err := parse(fs, e.Args)
 	if err != nil || len(args) < 2 {
-		fmt.Fprintln(e.Err, "사용법: llmw "+lookup("set").usage)
+		fmt.Fprintln(e.Err, T("usage: llmw ")+T(lookup("set").usage))
 		return ExitUsage
 	}
 	r, w, d, code := e.docArg(args[0])
@@ -385,7 +386,7 @@ func cmdSet(e *Env) int {
 	for _, a := range args[1:] {
 		if key, val, ok := strings.Cut(a, "+="); ok && !strings.Contains(key, "=") {
 			if !wiki.ListFields[key] {
-				return e.fail(fmt.Errorf("+=는 목록 필드만 (%s)", strings.Join(wiki.SortedKeys(wiki.ListFields), ", ")))
+				return e.fail(fmt.Errorf(T("+= works only on list fields (%s)"), strings.Join(wiki.SortedKeys(wiki.ListFields), ", ")))
 			}
 			raw, _ := wiki.RawField(text, key)
 			c.fields = append(c.fields, fieldChange(text, key, wiki.AddToList(raw, splitList(val)...)))
@@ -397,9 +398,9 @@ func cmdSet(e *Env) int {
 		}
 		switch {
 		case key == "id":
-			return e.fail(fmt.Errorf("id는 바꾸지 않는다"))
+			return e.fail(errors.New(T("id cannot be changed")))
 		case key == "status" && !wiki.Statuses[val]:
-			return e.fail(fmt.Errorf("status는 %s 중 하나", strings.Join(wiki.SortedKeys(wiki.Statuses), " ")))
+			return e.fail(fmt.Errorf(T("status must be one of %s"), strings.Join(wiki.SortedKeys(wiki.Statuses), " ")))
 		case wiki.ListFields[key]:
 			val = wiki.AddToList("[]", splitList(val)...)
 		}
@@ -421,7 +422,7 @@ func cmdSupersede(e *Env) int {
 	o := addChangeFlags(fs)
 	args, err := parse(fs, e.Args)
 	if err != nil || len(args) != 2 {
-		fmt.Fprintln(e.Err, "사용법: llmw "+lookup("supersede").usage)
+		fmt.Fprintln(e.Err, T("usage: llmw ")+T(lookup("supersede").usage))
 		return ExitUsage
 	}
 	r, w, old, code := e.docArg(args[0])
@@ -430,7 +431,7 @@ func cmdSupersede(e *Env) int {
 	}
 	nw := w.Resolve(args[1], r.Key)
 	if nw == nil {
-		return e.fail(fmt.Errorf("%s 을(를) 찾지 못함", args[1]))
+		return e.fail(fmt.Errorf(T("%s not found"), args[1]))
 	}
 	oldText, _ := w.ReadDoc(old)
 	newText, _ := w.ReadDoc(nw)
@@ -449,9 +450,9 @@ func cmdSupersede(e *Env) int {
 	if code != ExitOK {
 		return code
 	}
-	fmt.Fprintf(e.Out, "%s → superseded%s, %s가 대체%s\n", wiki.Ref(old, r.Key), tag1, wiki.Ref(nw, r.Key), tag2)
+	fmt.Fprintf(e.Out, T("%s → superseded%s, replaced by %s%s\n"), wiki.Ref(old, r.Key), tag1, wiki.Ref(nw, r.Key), tag2)
 	if nw.Status != "confirmed" {
-		fmt.Fprintf(e.Out, "  참고: %s의 status는 아직 %s\n", wiki.Ref(nw, r.Key), nw.Status)
+		fmt.Fprintf(e.Out, T("  note: the status of %s is still %s\n"), wiki.Ref(nw, r.Key), nw.Status)
 	}
 	return e.reindex(r.Root)
 }
@@ -461,7 +462,7 @@ func cmdAnswer(e *Env) int {
 	o := addChangeFlags(fs)
 	args, err := parse(fs, e.Args)
 	if err != nil || len(args) != 2 {
-		fmt.Fprintln(e.Err, "사용법: llmw "+lookup("answer").usage)
+		fmt.Fprintln(e.Err, T("usage: llmw ")+T(lookup("answer").usage))
 		return ExitUsage
 	}
 	r, w, q, code := e.docArg(args[0])
@@ -470,7 +471,7 @@ func cmdAnswer(e *Env) int {
 	}
 	adr := w.Resolve(args[1], r.Key)
 	if adr == nil {
-		return e.fail(fmt.Errorf("%s 을(를) 찾지 못함", args[1]))
+		return e.fail(fmt.Errorf(T("%s not found"), args[1]))
 	}
 	text, _ := w.ReadDoc(q)
 	c := change{fields: []wiki.FieldChange{
@@ -492,11 +493,11 @@ func cmdFix(e *Env) int {
 	o := addChangeFlags(fs)
 	args, err := parse(fs, e.Args)
 	if err != nil || len(args) != 3 {
-		fmt.Fprintln(e.Err, "사용법: llmw "+lookup("fix").usage)
+		fmt.Fprintln(e.Err, T("usage: llmw ")+T(lookup("fix").usage))
 		return ExitUsage
 	}
 	if *o.note == "" {
-		fmt.Fprintln(e.Err, "--note 이유가 필요함")
+		fmt.Fprintln(e.Err, T("--note reason is required"))
 		return ExitUsage
 	}
 	r, w, d, code := e.docArg(args[0])
@@ -504,7 +505,7 @@ func cmdFix(e *Env) int {
 		return code
 	}
 	if args[1] == "" || args[1] == args[2] {
-		return e.fail(fmt.Errorf("옛 글이 비었거나 새 글과 같음"))
+		return e.fail(errors.New(T("the old text is empty or the same as the new text")))
 	}
 	c := change{old: args[1], new_: args[2], hasText: true}
 	tag, code := apply(e, w, d, c, o)
@@ -512,9 +513,9 @@ func cmdFix(e *Env) int {
 		return code
 	}
 	if tag == "" {
-		tag = " (끝맺은 문서가 아니라 이력 없이 고침)"
+		tag = T(" (not a finished document, so fixed without history)")
 	}
-	fmt.Fprintf(e.Out, "%s: 고침%s\n", wiki.Ref(d, r.Key), tag)
+	fmt.Fprintf(e.Out, T("%s: fixed%s\n"), wiki.Ref(d, r.Key), tag)
 	return e.reindex(r.Root)
 }
 
@@ -522,13 +523,13 @@ func cmdFix(e *Env) int {
 
 func cmdHistory(e *Env) int {
 	fs := newFlags(e, "history")
-	full := fs.Bool("full", false, "이력 파일 전체")
-	record := fs.String("record", "", "llmw 밖에서 바꾼 내용을 이유와 함께 기록")
-	approved := fs.String("approved", "", "사람의 허락 원문")
-	by := fs.String("by", "AI", "바꾼 주체")
+	full := fs.Bool("full", false, "the whole history file")
+	record := fs.String("record", "", "record a change made outside llmw, with its reason")
+	approved := fs.String("approved", "", "the user's approval, word for word")
+	by := fs.String("by", "AI", "who made the change")
 	args, err := parse(fs, e.Args)
 	if err != nil || len(args) != 1 {
-		fmt.Fprintln(e.Err, "사용법: llmw "+lookup("history").usage)
+		fmt.Fprintln(e.Err, T("usage: llmw ")+T(lookup("history").usage))
 		return ExitUsage
 	}
 	r, w, d, code := e.docArg(args[0])
@@ -537,7 +538,7 @@ func cmdHistory(e *Env) int {
 	}
 	if *record != "" {
 		if !wiki.Finished[d.Status] {
-			return e.fail(fmt.Errorf("%s은(는) 끝맺은 문서가 아니라 이력을 남기지 않는다", d.ID))
+			return e.fail(fmt.Errorf(T("%s is not a finished document, so it keeps no history"), d.ID))
 		}
 		c := change{kind: wiki.KindEdit}
 		if *approved == "" {
@@ -547,7 +548,7 @@ func cmdHistory(e *Env) int {
 		if code != ExitOK {
 			return code
 		}
-		fmt.Fprintf(e.Out, "%s: 기록%s\n", wiki.Ref(d, r.Key), tag)
+		fmt.Fprintf(e.Out, T("%s: recorded%s\n"), wiki.Ref(d, r.Key), tag)
 		return ExitOK
 	}
 	h, err := w.LoadHistory(d)
@@ -555,7 +556,7 @@ func cmdHistory(e *Env) int {
 		return e.fail(err)
 	}
 	if len(h.Entries) == 0 {
-		fmt.Fprintf(e.Out, "%s: 이력 없음\n", wiki.Ref(d, r.Key))
+		fmt.Fprintf(e.Out, T("%s: no history\n"), wiki.Ref(d, r.Key))
 		return ExitOK
 	}
 	if *full {
@@ -575,12 +576,12 @@ func cmdHistory(e *Env) int {
 			line += " (" + describe(en.Fields) + ")"
 		}
 		if en.Approved != "" {
-			line += " 허락: " + strconv.Quote(en.Approved)
+			line += T(" approved: ") + strconv.Quote(en.Approved)
 		}
 		fmt.Fprintln(e.Out, line)
 	}
 	rel, _ := filepath.Rel(w.Root, h.Path)
-	fmt.Fprintf(e.Out, "(diff: %s 또는 --full)\n", filepath.ToSlash(rel))
+	fmt.Fprintf(e.Out, T("(diff: %s or --full)\n"), filepath.ToSlash(rel))
 	return ExitOK
 }
 
@@ -589,7 +590,7 @@ func cmdRevert(e *Env) int {
 	o := addChangeFlags(fs)
 	args, err := parse(fs, e.Args)
 	if err != nil || len(args) != 2 {
-		fmt.Fprintln(e.Err, "사용법: llmw "+lookup("revert").usage)
+		fmt.Fprintln(e.Err, T("usage: llmw ")+T(lookup("revert").usage))
 		return ExitUsage
 	}
 	n, err := strconv.Atoi(args[1])
@@ -606,10 +607,10 @@ func cmdRevert(e *Env) int {
 	}
 	en := h.Get(n)
 	if en == nil {
-		return e.fail(fmt.Errorf("%s 이력 %d번 없음", d.ID, n))
+		return e.fail(fmt.Errorf(T("%s has no history entry %d"), d.ID, n))
 	}
 	if !en.HasText && len(en.Fields) == 0 {
-		return e.fail(fmt.Errorf("%s 이력 %d번은 내용이 기록되지 않아 되돌릴 수 없음 (git으로 되돌릴 것)", d.ID, n))
+		return e.fail(fmt.Errorf(T("%s history entry %d has no recorded text and cannot be undone (undo it with git)"), d.ID, n))
 	}
 	c := change{kind: wiki.KindRevert, target: n, typoLike: en.Kind == wiki.KindTypo}
 	if en.HasText {
@@ -623,19 +624,19 @@ func cmdRevert(e *Env) int {
 		c.fields = append(c.fields, fieldChange(text, f.Key, f.Old))
 	}
 	if *o.approved == "" && wiki.Finished[d.Status] && en.Kind != wiki.KindTypo {
-		return needApproval(e, d, "되돌림")
+		return needApproval(e, d, T("revert"))
 	}
 	tag, code := apply(e, w, d, c, o)
 	if code != ExitOK {
 		return code
 	}
-	fmt.Fprintf(e.Out, "%s: 이력 %d 되돌림%s\n", wiki.Ref(d, r.Key), n, tag)
+	fmt.Fprintf(e.Out, T("%s: history %d reverted%s\n"), wiki.Ref(d, r.Key), n, tag)
 	return e.reindex(r.Root)
 }
 
 func cmdAck(e *Env) int {
 	if len(e.Args) != 2 {
-		fmt.Fprintln(e.Err, "사용법: llmw "+lookup("ack").usage)
+		fmt.Fprintln(e.Err, T("usage: llmw ")+T(lookup("ack").usage))
 		return ExitUsage
 	}
 	r, w, d, code := e.docArg(e.Args[0])
@@ -654,12 +655,12 @@ func cmdAck(e *Env) int {
 		}
 	}
 	if done == 0 {
-		return e.fail(fmt.Errorf("%s: 확인 대기 항목 %s 없음", d.ID, e.Args[1]))
+		return e.fail(fmt.Errorf(T("%s: no pending entry %s"), d.ID, e.Args[1]))
 	}
 	if err := h.Save(); err != nil {
 		return e.fail(err)
 	}
-	fmt.Fprintf(e.Out, "%s: 확인 %d개\n", wiki.Ref(d, r.Key), done)
+	fmt.Fprintf(e.Out, T("%s: %d acknowledged\n"), wiki.Ref(d, r.Key), done)
 	return ExitOK
 }
 
@@ -667,7 +668,7 @@ func cmdAck(e *Env) int {
 
 func cmdProject(e *Env) int {
 	if len(e.Args) == 0 {
-		fmt.Fprintln(e.Err, "사용법: llmw "+lookup("project").usage)
+		fmt.Fprintln(e.Err, T("usage: llmw ")+T(lookup("project").usage))
 		return ExitUsage
 	}
 	g := e.Global
@@ -682,26 +683,26 @@ func cmdProject(e *Env) int {
 	case "list":
 		lines := w.ProjectLines()
 		if len(lines) == 0 {
-			lines = []string{"(프로젝트 없음)"}
+			lines = []string{T("(no projects)")}
 		}
 		fmt.Fprintln(e.Out, strings.Join(lines, "\n"))
 		return ExitOK
 	case "add":
 	default:
-		fmt.Fprintln(e.Err, "사용법: llmw "+lookup("project").usage)
+		fmt.Fprintln(e.Err, T("usage: llmw ")+T(lookup("project").usage))
 		return ExitUsage
 	}
 	if len(e.Args) != 3 {
-		fmt.Fprintln(e.Err, "사용법: llmw project add <키> \"이름\"")
+		fmt.Fprintln(e.Err, T("usage: llmw project add <key> \"name\""))
 		return ExitUsage
 	}
 	key, title := e.Args[1], e.Args[2]
 	if !wiki.ValidName(key) || key == wiki.Common {
-		return e.fail(fmt.Errorf("키 형식 오류: %q (영문 소문자·숫자·하이픈, 'common' 불가)", key))
+		return e.fail(fmt.Errorf(T("bad key %q (lowercase letters, digits and hyphens; not 'common')"), key))
 	}
 	target := filepath.Join(r.Root, "projects", key)
 	if _, err := os.Stat(target); err == nil {
-		return e.fail(fmt.Errorf("이미 있음: projects/%s", key))
+		return e.fail(fmt.Errorf(T("already exists: projects/%s"), key))
 	}
 	for _, f := range wiki.Folders {
 		if err := os.MkdirAll(filepath.Join(target, f), 0o755); err != nil {
@@ -719,6 +720,6 @@ func cmdProject(e *Env) int {
 	if err := os.WriteFile(filepath.Join(target, "PROJECT.md"), []byte(text), 0o644); err != nil {
 		return e.fail(err)
 	}
-	fmt.Fprintf(e.Out, "+ projects/%s/ → PROJECT.md의 summary와 TL;DR을 채울 것\n", key)
+	fmt.Fprintf(e.Out, T("+ projects/%s/ → fill in the summary and TL;DR in PROJECT.md\n"), key)
 	return e.reindex(r.Root)
 }

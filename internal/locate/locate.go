@@ -3,7 +3,6 @@ package locate
 
 import (
 	"bufio"
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -46,7 +45,11 @@ type Result struct {
 	Link     *Link
 }
 
-var ErrNotFound = errors.New("위키를 찾지 못함")
+var ErrNotFound error = notFound{}
+
+type notFound struct{}
+
+func (notFound) Error() string { return T("wiki not found") }
 
 func (o *Options) fill() error {
 	if o.Getenv == nil {
@@ -187,11 +190,11 @@ func Find(o Options) (*Result, error) {
 	case o.Wiki != "":
 		r.Root, r.RootFrom = o.Wiki, "--wiki"
 	case o.Getenv(EnvRoot) != "":
-		r.Root, r.RootFrom = o.Getenv(EnvRoot), "환경 변수 "+EnvRoot
+		r.Root, r.RootFrom = o.Getenv(EnvRoot), T("environment variable ")+EnvRoot
 	}
 	if r.Root == "" {
 		if d := upward(cwd, MarkerDir, true); d != "" {
-			r.Root, r.RootFrom = d, "현재 폴더 위의 "+MarkerDir+"/"
+			r.Root, r.RootFrom = d, T("above the current folder: ")+MarkerDir+"/"
 		}
 	}
 	if r.Root == "" && r.Link != nil && r.Link.Path != "" {
@@ -199,7 +202,7 @@ func Find(o Options) (*Result, error) {
 		if !filepath.IsAbs(p) {
 			p = filepath.Join(filepath.Dir(r.Link.File), p)
 		}
-		r.Root, r.RootFrom = p, r.Link.File+"의 path"
+		r.Root, r.RootFrom = p, r.Link.File+T(" path")
 	}
 	if r.Root == "" {
 		if p := configWiki(&o); p != "" {
@@ -219,7 +222,7 @@ func Find(o Options) (*Result, error) {
 		for _, d := range dirs {
 			c := filepath.Join(d, "llm-wiki")
 			if IsWiki(c) && remoteMatches(c, remote) {
-				r.Root, r.RootFrom = c, "클론 찾기 ("+d+")"
+				r.Root, r.RootFrom = c, T("clone search (")+d+")"
 				break
 			}
 		}
@@ -233,7 +236,7 @@ func Find(o Options) (*Result, error) {
 	}
 	r.Root = root
 	if !isDir(root) {
-		return nil, fmt.Errorf("위키 폴더가 없음: %s (%s)", root, r.RootFrom)
+		return nil, fmt.Errorf(T("wiki folder does not exist: %s (%s)"), root, r.RootFrom)
 	}
 
 	switch {
@@ -242,11 +245,11 @@ func Find(o Options) (*Result, error) {
 	case r.Link != nil && r.Link.Key != "":
 		r.Key, r.KeyFrom = r.Link.Key, r.Link.File
 	default:
-		r.Key, r.KeyFrom = Common, "기본값"
+		r.Key, r.KeyFrom = Common, T("default")
 		if rel, err := filepath.Rel(filepath.Join(root, "projects"), cwd); err == nil && !strings.HasPrefix(rel, "..") && rel != "." {
 			first := strings.Split(filepath.ToSlash(rel), "/")[0]
 			if !strings.HasPrefix(first, "_") && !strings.HasPrefix(first, ".") {
-				r.Key, r.KeyFrom = first, "위키 안 현재 폴더"
+				r.Key, r.KeyFrom = first, T("current folder inside the wiki")
 			}
 		}
 	}

@@ -117,12 +117,12 @@ func isRelation(key string) bool {
 
 func cmdRenumber(e *Env) int {
 	fs := newFlags(e, "renumber")
-	pathOpt := fs.String("path", "", "번호를 바꿀 파일 (위키 루트 기준). 없으면 나중에 생긴 파일")
-	refsOpt := fs.String("refs", "", "옛 ID를 새 ID 뜻으로 쓰던 문서들 (쉼표)")
-	dry := fs.Bool("dry-run", false, "바꾸지 않고 보여주기")
+	pathOpt := fs.String("path", "", "file to renumber (relative to the wiki root). Default: the newer file")
+	refsOpt := fs.String("refs", "", "documents that used the old ID to mean the new one (comma-separated)")
+	dry := fs.Bool("dry-run", false, "show without changing")
 	args, err := parse(fs, e.Args)
 	if err != nil || len(args) != 1 {
-		fmt.Fprintln(e.Err, "사용법: llmw "+lookup("renumber").usage)
+		fmt.Fprintln(e.Err, T("usage: llmw ")+T(lookup("renumber").usage))
 		return ExitUsage
 	}
 	r, w, err := e.open()
@@ -135,11 +135,11 @@ func cmdRenumber(e *Env) int {
 		scopeKey, old = s, id
 	}
 	if w.Scope(scopeKey) == nil {
-		return e.fail(fmt.Errorf("범위 '%s' 없음", scopeKey))
+		return e.fail(fmt.Errorf(T("no scope '%s'"), scopeKey))
 	}
 	k, ok := kindByPrefix(old)
 	if !ok {
-		return e.fail(fmt.Errorf("%s: 번호로 매기는 문서(ADR, Q, LOG)만 renumber할 수 있음", old))
+		return e.fail(fmt.Errorf(T("%s: only numbered documents (ADR, Q, LOG) can be renumbered"), old))
 	}
 	scopeDir := wiki.ScopeDir(r.Root, scopeKey)
 	files, err := sameIDFiles(r.Root, scopeDir, k.Folder, old)
@@ -156,10 +156,10 @@ func cmdRenumber(e *Env) int {
 			}
 		}
 		if target == "" {
-			return e.fail(fmt.Errorf("%s: id가 %s인 파일이 아님 (후보: %s)", *pathOpt, old, strings.Join(files, ", ")))
+			return e.fail(fmt.Errorf(T("%s: not a file with id %s (candidates: %s)"), *pathOpt, old, strings.Join(files, ", ")))
 		}
 	case len(files) < 2:
-		return e.fail(fmt.Errorf("%s: 번호 충돌 없음 (같은 id 파일 %d개). 그래도 바꾸려면 --path", old, len(files)))
+		return e.fail(fmt.Errorf(T("%s: no number clash (%d file(s) with this id). Use --path to renumber anyway"), old, len(files)))
 	default:
 		best := dupFile{}
 		for _, f := range files {
@@ -206,7 +206,7 @@ func cmdRenumber(e *Env) int {
 	for _, id := range splitList(*refsOpt) {
 		d := w.Resolve(id, r.Key)
 		if d == nil {
-			return e.fail(fmt.Errorf("--refs %s 을(를) 찾지 못함", id))
+			return e.fail(fmt.Errorf(T("--refs %s not found"), id))
 		}
 		text, err := w.ReadDoc(d)
 		if err != nil {
@@ -214,7 +214,7 @@ func cmdRenumber(e *Env) int {
 		}
 		nt := rewriteRefs(text, d.Scope, scopeKey, old, newID)
 		if nt == text {
-			fmt.Fprintf(e.Out, "  %s: %s 참조 없음\n", wiki.Ref(d, r.Key), old)
+			fmt.Fprintf(e.Out, T("  %s: no reference to %s\n"), wiki.Ref(d, r.Key), old)
 			continue
 		}
 		if wiki.Finished[d.Status] {
@@ -225,7 +225,7 @@ func cmdRenumber(e *Env) int {
 	}
 	if *dry {
 		for _, rd := range refDocs {
-			fmt.Fprintf(e.Out, "  참조 고침: %s\n", wiki.Ref(rd.d, r.Key))
+			fmt.Fprintf(e.Out, T("  fixed references: %s\n"), wiki.Ref(rd.d, r.Key))
 		}
 		return ExitOK
 	}
@@ -259,7 +259,7 @@ func cmdRenumber(e *Env) int {
 	newAbs := filepath.Join(r.Root, filepath.FromSlash(newRel))
 	if newAbs != abs {
 		if _, err := os.Stat(newAbs); err == nil {
-			return e.fail(fmt.Errorf("%s 이미 있음", newRel))
+			return e.fail(fmt.Errorf(T("%s already exists"), newRel))
 		}
 	}
 	if err := os.WriteFile(abs, []byte(text), 0o644); err != nil {
@@ -277,16 +277,16 @@ func cmdRenumber(e *Env) int {
 		if err := hist.Append(ent); err != nil {
 			return e.fail(err)
 		}
-		fmt.Fprintf(e.Out, "  끝맺은 문서라 이력 %d(표기)에 남김 · 사람에게 알릴 것\n", ent.N)
+		fmt.Fprintf(e.Out, T("  finished document, so recorded as history %d (wording) · tell the user\n"), ent.N)
 	}
 	for _, rd := range refDocs {
 		if err := w.WriteDoc(rd.d, rd.text); err != nil {
 			return e.fail(err)
 		}
-		fmt.Fprintf(e.Out, "  참조 고침: %s\n", wiki.Ref(rd.d, r.Key))
+		fmt.Fprintf(e.Out, T("  fixed references: %s\n"), wiki.Ref(rd.d, r.Key))
 	}
 	for _, id := range blocked {
-		fmt.Fprintf(e.Out, "  %s는 끝맺은 문서: llmw fix %s \"[[%s]]\" \"[[%s]]\" --note \"번호 충돌 해결\"\n", id, id, old, newID)
+		fmt.Fprintf(e.Out, T("  %s is a finished document: llmw fix %s \"[[%s]]\" \"[[%s]]\" --note \"resolve number clash\"\n"), id, id, old, newID)
 	}
 	if *refsOpt == "" {
 		// 어느 쪽을 뜻했는지 llmw가 알 수 없으므로 후보만 보여준다
@@ -298,7 +298,7 @@ func cmdRenumber(e *Env) int {
 					refs = append(refs, wiki.Ref(b, r.Key))
 				}
 				if len(refs) > 0 {
-					fmt.Fprintf(e.Out, "  %s를 가리키는 문서: %s\n  이 중 %s를 뜻한 문서가 있으면 그 문서의 참조를 고칠 것\n",
+					fmt.Fprintf(e.Out, T("  documents that point to %s: %s\n  if any of them meant %s, fix the reference in that document\n"),
 						old, strings.Join(refs, ", "), newID)
 				}
 			}

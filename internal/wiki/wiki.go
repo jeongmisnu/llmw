@@ -86,12 +86,12 @@ func Load(root string) (*Wiki, error) {
 		dir := filepath.Join(root, "projects", name)
 		text, err := readText(filepath.Join(dir, "PROJECT.md"))
 		if err != nil {
-			w.warn("projects/%s: PROJECT.md 없음 (건너뜀)", name)
+			w.warn(T("projects/%s: no PROJECT.md (skipped)"), name)
 			continue
 		}
 		meta, _ := ParseFrontMatter(text)
 		if Placeholders[meta.Get("summary")] {
-			w.warn("projects/%s/PROJECT.md: summary가 템플릿 그대로", name)
+			w.warn(T("projects/%s/PROJECT.md: summary is still the template"), name)
 		}
 		w.addScope(&Scope{Key: name, Dir: dir, Meta: meta})
 	}
@@ -170,15 +170,15 @@ func (w *Wiki) loadDocs(s *Scope) error {
 				}
 			}
 			if len(missing) > 0 {
-				w.warn("%s: 필수 필드 없음 [%s]", rel, strings.Join(missing, ", "))
+				w.warn(T("%s: missing required fields [%s]"), rel, strings.Join(missing, ", "))
 				continue
 			}
 			id := meta.Get("id")
 			if Placeholders[meta.Get("summary")] {
-				w.warn("%s: summary가 템플릿 그대로 (한 줄 요약을 채울 것)", rel)
+				w.warn(T("%s: summary is still the template (write a one-line summary)"), rel)
 			}
 			if prev, ok := s.byID[id]; ok {
-				w.warn("%s: 중복 ID %s (%s)", rel, id, prev.Path)
+				w.warn(T("%s: duplicate ID %s (%s)"), rel, id, prev.Path)
 				continue
 			}
 			links := map[string]bool{}
@@ -211,7 +211,7 @@ func (w *Wiki) linkAll() {
 					r := ref{hit.Scope, hit.ID}
 					w.backlinks[r] = append(w.backlinks[r], ref{s.Key, d.ID})
 				} else {
-					w.warn("%s: 없는 ID를 가리킴 → %s", d.Path, target)
+					w.warn(T("%s: points to a missing ID → %s"), d.Path, target)
 				}
 			}
 		}

@@ -20,9 +20,9 @@ var stubs = map[string]bool{}
 func stub(name, usage, summary string, v1 bool) {
 	stubs[name] = true
 	register(command{name: name, usage: usage, summary: summary, v1: v1, run: func(e *Env) int {
-		fmt.Fprintf(e.Err, "llmw %s: 아직 구현 전.", name)
+		fmt.Fprintf(e.Err, T("llmw %s: not implemented yet."), name)
 		if legacy[name] {
-			fmt.Fprintf(e.Err, " 지금은 `./wiki %s`를 쓴다.", name)
+			fmt.Fprintf(e.Err, T(" Use `./wiki %s` for now."), name)
 		}
 		fmt.Fprintln(e.Err)
 		return ExitNotImplemented
@@ -34,16 +34,16 @@ var legacy = map[string]bool{"new": true, "set": true, "supersede": true, "answe
 	"ls": true, "find": true, "show": true, "path": true, "index": true, "check": true, "project": true}
 
 func init() {
-	register(command{name: "where", usage: "where", summary: "찾은 위키 루트, 키, 근거", v1: true, run: cmdWhere})
-	register(command{name: "index", usage: "index", summary: "모든 INDEX.md 다시 만들기", v1: true, run: cmdIndex})
-	register(command{name: "check", usage: "check [--strict]", summary: "링크·ID·필수 필드·작성 규칙 검사 (파일 안 바꿈)", v1: true, run: cmdCheck})
-	register(command{name: "ls", usage: "ls [--all]", summary: "현재 범위의 INDEX 보기", v1: true, run: cmdLs})
-	register(command{name: "find", usage: "find <검색어>", summary: "모든 범위의 ID·제목·요약 검색", v1: true, run: cmdFind})
-	register(command{name: "show", usage: "show <ID> [--full]", summary: "머리말 + 첫 섹션", v1: true, run: cmdShow})
-	register(command{name: "path", usage: "path <ID>", summary: "문서 파일 경로", v1: true, run: cmdPath})
+	register(command{name: "where", usage: "where", summary: "the wiki root and key found, and why", v1: true, run: cmdWhere})
+	register(command{name: "index", usage: "index", summary: "rebuild every INDEX.md", v1: true, run: cmdIndex})
+	register(command{name: "check", usage: "check [--strict]", summary: "check links, IDs, required fields and writing rules (changes no files)", v1: true, run: cmdCheck})
+	register(command{name: "ls", usage: "ls [--all]", summary: "show the INDEX of the current scope", v1: true, run: cmdLs})
+	register(command{name: "find", usage: "find <query>", summary: "search IDs, titles and summaries in every scope", v1: true, run: cmdFind})
+	register(command{name: "show", usage: "show <ID> [--full]", summary: "front matter + first section", v1: true, run: cmdShow})
+	register(command{name: "path", usage: "path <ID>", summary: "document file path", v1: true, run: cmdPath})
 
-	register(command{name: "log", usage: "log [<ID>] [-n 30] [--all] [--sessions]", summary: "결정 이력 (날짜순). ID를 주면 계보·이력·관련 세션", v1: true, run: cmdLog})
-	register(command{name: "renumber", usage: "renumber <ID> [--path 파일] [--refs ID,ID] [--dry-run]", summary: "번호 충돌 해결 (나중에 생긴 쪽에 다음 번호)", v1: true, run: cmdRenumber})
+	register(command{name: "log", usage: "log [<ID>] [-n 30] [--all] [--sessions]", summary: "decision history (by date). With an ID: lineage, history, related sessions", v1: true, run: cmdLog})
+	register(command{name: "renumber", usage: "renumber <ID> [--path file] [--refs ID,ID] [--dry-run]", summary: "resolve a number clash (the newer document gets the next number)", v1: true, run: cmdRenumber})
 }
 
 func cmdWhere(e *Env) int {
@@ -51,13 +51,14 @@ func cmdWhere(e *Env) int {
 	if err != nil {
 		return e.fail(err)
 	}
-	fmt.Fprintf(e.Out, "위키: %s (%s)\n", r.Root, r.RootFrom)
-	fmt.Fprintf(e.Out, "범위: %s (%s)\n", r.Key, r.KeyFrom)
+	fmt.Fprintf(e.Out, T("wiki: %s (%s)\n"), r.Root, r.RootFrom)
+	fmt.Fprintf(e.Out, T("scope: %s (%s)\n"), r.Key, r.KeyFrom)
 	if r.Link != nil {
-		fmt.Fprintf(e.Out, "연결 파일: %s\n", r.Link.File)
+		fmt.Fprintf(e.Out, T("link file: %s\n"), r.Link.File)
 	}
+	fmt.Fprintf(e.Out, T("language: %s (%s)\n"), langSource.Lang, langSource.From)
 	if !locate.KeyExists(r.Root, r.Key) {
-		fmt.Fprintf(e.Out, "경고: projects/%s/PROJECT.md 없음\n", r.Key)
+		fmt.Fprintf(e.Out, T("warning: no projects/%s/PROJECT.md\n"), r.Key)
 		return ExitFail
 	}
 	return ExitOK
@@ -65,9 +66,9 @@ func cmdWhere(e *Env) int {
 
 func report(e *Env, w *wiki.Wiki, verb string, extra ...string) int {
 	warns := append(append(append([]string{}, w.Warnings...), w.HistoryWarnings()...), extra...)
-	fmt.Fprintf(e.Out, "%s: 프로젝트 %d개, 문서 %d개, 경고 %d개\n", verb, len(w.Scopes)-1, w.DocCount(), len(warns))
+	fmt.Fprintf(e.Out, T("%s: %d project(s), %d document(s), %d warning(s)\n"), verb, len(w.Scopes)-1, w.DocCount(), len(warns))
 	for _, warn := range warns {
-		fmt.Fprintf(e.Out, "  경고: %s\n", warn)
+		fmt.Fprintf(e.Out, T("  warning: %s\n"), warn)
 	}
 	if len(warns) > 0 {
 		return ExitFail
@@ -83,12 +84,12 @@ func cmdIndex(e *Env) int {
 	if err := w.WriteIndexes(); err != nil {
 		return e.fail(err)
 	}
-	return report(e, w, "INDEX 갱신")
+	return report(e, w, T("INDEX updated"))
 }
 
 func cmdCheck(e *Env) int {
 	fs := newFlags(e, "check")
-	strict := fs.Bool("strict", false, "끝맺은 문서도 작성 규칙 검사")
+	strict := fs.Bool("strict", false, "check writing rules in finished documents too")
 	if _, err := parse(fs, e.Args); err != nil {
 		return ExitUsage
 	}
@@ -96,12 +97,12 @@ func cmdCheck(e *Env) int {
 	if err != nil {
 		return e.fail(err)
 	}
-	return report(e, w, "검사", w.RuleWarnings(*strict)...)
+	return report(e, w, T("check"), w.RuleWarnings(*strict)...)
 }
 
 func cmdLs(e *Env) int {
 	fs := newFlags(e, "ls")
-	all := fs.Bool("all", false, "모든 범위")
+	all := fs.Bool("all", false, "every scope")
 	if _, err := parse(fs, e.Args); err != nil {
 		return ExitUsage
 	}
@@ -122,7 +123,7 @@ func cmdLs(e *Env) int {
 
 func cmdFind(e *Env) int {
 	if len(e.Args) != 1 {
-		fmt.Fprintln(e.Err, "사용법: llmw find <검색어>")
+		fmt.Fprintln(e.Err, T("usage: llmw find <query>"))
 		return ExitUsage
 	}
 	_, w, err := e.open()
@@ -140,14 +141,14 @@ func cmdFind(e *Env) int {
 		}
 	}
 	if hits == 0 {
-		fmt.Fprintln(e.Out, "머리말에는 없음. 본문까지 찾으려면: grep -rn '<검색어>' --include='*.md' .")
+		fmt.Fprintln(e.Out, T("not in any front matter. To search bodies too: grep -rn '<query>' --include='*.md' ."))
 	}
 	return ExitOK
 }
 
 func (e *Env) doc(name string) (*wiki.Wiki, *wiki.Doc, int) {
 	if len(e.Args) != 1 {
-		fmt.Fprintf(e.Err, "사용법: llmw %s <ID>\n", name)
+		fmt.Fprintf(e.Err, T("usage: llmw %s <ID>\n"), name)
 		return nil, nil, ExitUsage
 	}
 	r, w, err := e.open()
@@ -156,7 +157,7 @@ func (e *Env) doc(name string) (*wiki.Wiki, *wiki.Doc, int) {
 	}
 	d := w.Resolve(e.Args[0], r.Key)
 	if d == nil {
-		return nil, nil, e.fail(fmt.Errorf("%s 을(를) 찾지 못함 (범위: %s)", e.Args[0], r.Key))
+		return nil, nil, e.fail(fmt.Errorf(T("%s not found (scope: %s)"), e.Args[0], r.Key))
 	}
 	return w, d, ExitOK
 }
@@ -174,7 +175,7 @@ var sectionRE = regexp.MustCompile(`(?m)^## `)
 
 func cmdShow(e *Env) int {
 	fs := newFlags(e, "show")
-	full := fs.Bool("full", false, "전체 보기")
+	full := fs.Bool("full", false, "show everything")
 	args, err := parse(fs, e.Args)
 	if err != nil {
 		return ExitUsage
@@ -229,7 +230,7 @@ func cmdShow(e *Env) int {
 		}
 	}
 	if len(rest) > 0 {
-		fmt.Fprintf(e.Out, "\n(생략된 섹션: %s — --full로 전체)\n", strings.Join(rest, ", "))
+		fmt.Fprintf(e.Out, T("\n(sections left out: %s — --full shows all)\n"), strings.Join(rest, ", "))
 	}
 	return ExitOK
 }

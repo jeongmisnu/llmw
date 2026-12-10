@@ -16,9 +16,9 @@ import (
 )
 
 func init() {
-	register(command{name: "context", usage: fmt.Sprintf("context [--budget N(기본 %d)] [--full] [--json] [--hook | --hook-json]", ContextBudget),
-		summary: "세션 시작 맥락 (확정 결정·버린 대안·열린 질문)", v1: true, run: cmdContext})
-	register(command{name: "status", usage: "status [--fetch]", summary: "초안·열린 질문·경고·확인 대기·미커밋·미푸시", v1: true, run: cmdStatus})
+	register(command{name: "context", usage: "context [--budget N] [--full] [--json] [--hook | --hook-json]",
+		summary: "session start context (confirmed decisions, rejected alternatives, open questions)", v1: true, run: cmdContext})
+	register(command{name: "status", usage: "status [--fetch]", summary: "drafts, open questions, warnings, pending acks, uncommitted and unpushed changes", v1: true, run: cmdStatus})
 }
 
 // Principles는 context 둘째 부분: 목적과 원칙 3줄 (ADR-0005, ADR-0006).
@@ -313,7 +313,7 @@ func cmdContext(e *Env) int {
 		}
 		return e.fail(err)
 	}
-	if *hook && r.Link == nil && r.RootFrom != "현재 폴더 위의 "+locate.MarkerDir+"/" && e.Global.Wiki == "" {
+	if *hook && r.Link == nil && r.RootFrom != T("above the current folder: ")+locate.MarkerDir+"/" && e.Global.Wiki == "" {
 		return empty() // 연결 안 된 저장소에서는 아무것도 넣지 않는다
 	}
 	c := buildContext(r, w)
@@ -389,24 +389,24 @@ func cmdStatus(e *Env) int {
 		}
 		lines = append(lines, fmt.Sprintf("%s %d: %s", label, len(ds), strings.Join(ids, ", ")))
 	}
-	add("진행 중", g.InProgress)
-	add("열린 질문", g.OpenQuestions)
+	add(T("in progress"), g.InProgress)
+	add(T("open questions"), g.OpenQuestions)
 	warns := append(append([]string{}, w.Warnings...), w.HistoryWarnings()...)
 	if len(warns) > 0 {
-		lines = append(lines, fmt.Sprintf("경고 %d:", len(warns)))
+		lines = append(lines, fmt.Sprintf(T("%d warning(s):"), len(warns)))
 		for _, x := range warns {
 			lines = append(lines, "  "+x)
 		}
 	}
 	if rules := w.RuleWarnings(false); len(rules) > 0 {
-		lines = append(lines, fmt.Sprintf("작성 규칙 경고 %d — llmw check", len(rules)))
+		lines = append(lines, fmt.Sprintf(T("%d writing rule warning(s) — llmw check"), len(rules)))
 	}
 	if acks := w.PendingAcks(s); len(acks) > 0 {
 		var parts []string
 		for _, id := range wiki.SortedKeys(acks) {
 			parts = append(parts, fmt.Sprintf("%s(%d)", id, acks[id]))
 		}
-		lines = append(lines, "표기 수정 확인 대기: "+strings.Join(parts, ", ")+" — 사람에게 알리고 llmw ack <ID> all")
+		lines = append(lines, T("wording fixes waiting for the user: ")+strings.Join(parts, ", ")+T(" — tell the user, then llmw ack <ID> all"))
 	}
 	if *fetch {
 		_, _ = gitOut(r.Root, "fetch", "--quiet")
@@ -414,18 +414,18 @@ func cmdStatus(e *Env) int {
 	if porcelain, err := gitOut(r.Root, "status", "--porcelain"); err == nil {
 		if porcelain != "" {
 			n := len(strings.Split(porcelain, "\n"))
-			lines = append(lines, fmt.Sprintf("미커밋 파일 %d — llmw sync", n))
+			lines = append(lines, fmt.Sprintf(T("%d uncommitted file(s) — llmw sync"), n))
 		}
 		if ahead, err := gitOut(r.Root, "rev-list", "--count", "@{u}..HEAD"); err == nil && ahead != "0" {
-			lines = append(lines, "미푸시 커밋 "+ahead+" — llmw sync")
+			lines = append(lines, T("unpushed commits: ")+ahead+" — llmw sync")
 		}
 		if behind, err := gitOut(r.Root, "rev-list", "--count", "HEAD..@{u}"); err == nil && behind != "0" {
-			lines = append(lines, "원격에 새 커밋 "+behind+" — llmw sync")
+			lines = append(lines, T("new commits on the remote: ")+behind+" — llmw sync")
 		}
 	}
-	fmt.Fprintf(e.Out, "범위 %s\n", r.Key)
+	fmt.Fprintf(e.Out, T("scope %s\n"), r.Key)
 	if len(lines) == 0 {
-		fmt.Fprintln(e.Out, "손볼 것 없음")
+		fmt.Fprintln(e.Out, T("nothing to do"))
 		return ExitOK
 	}
 	fmt.Fprintln(e.Out, strings.Join(lines, "\n"))

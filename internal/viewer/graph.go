@@ -2,6 +2,7 @@ package viewer
 
 import (
 	"fmt"
+	"html"
 	"html/template"
 	"math"
 	"sort"
@@ -256,7 +257,7 @@ func (g *graph) svg(w, h float64, here string, small bool) template.HTML {
 	if small {
 		cls += " small"
 	}
-	fmt.Fprintf(&b, `<svg class="%s" viewBox="0 0 %.0f %.0f" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="문서 연결 그래프">`, cls, w, h)
+	fmt.Fprintf(&b, `<svg class="%s" viewBox="0 0 %.0f %.0f" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="%s">`, cls, w, h, html.EscapeString(T("document link graph")))
 	b.WriteString(`<defs><marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>`)
 	b.WriteString(`<g class="viewport">`)
 	b.WriteString(`<g class="edges">`)
