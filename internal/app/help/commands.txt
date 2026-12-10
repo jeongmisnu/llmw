@@ -1,0 +1,443 @@
+== init
+llmw init — 코드 저장소를 위키 프로젝트와 연결
+
+사용법:
+  llmw init                  코드 저장소 안에서 실행. 프로젝트 키와 쓰는 AI를 묻습니다
+  llmw init --wiki [경로]     새 위키 만들기 (경로가 없으면 현재 폴더)
+  llmw init --hooks          위키 저장소 자체에 세션 시작 훅 넣기
+
+연결하면 코드 저장소에 다음을 만듭니다.
+  - .llmw-link: 이 저장소가 쓰는 프로젝트 키 (커밋합니다)
+  - AGENTS.md 안의 llmw 블록, 필요하면 CLAUDE.md·GEMINI.md의 @AGENTS.md 한 줄
+  - 고른 AI의 세션 시작 훅 (Claude Code, Codex, Gemini CLI)
+파일의 기존 내용은 건드리지 않습니다. llmw unlink로 되돌릴 수 있습니다.
+연결할 프로젝트가 아직 없으면 llmw project add로 먼저 만듭니다.
+
+Codex는 훅을 처음 한 번 Codex 안에서 /hooks로 신뢰해야 동작합니다.
+
+예:
+  llmw init --wiki ~/my-wiki
+  cd ~/my-wiki && git init && git add -A && git commit -m "new wiki"
+  llmw project add myapp "My App"
+  cd ~/code/myapp && llmw init
+
+== link
+llmw link — 묻지 않고 코드 저장소를 연결 (init과 같은 일)
+
+사용법:
+  llmw link <키> --agents claude,gpt,gemini [--path <위키 경로>]
+
+옵션:
+  --agents <목록>   쓰는 AI를 쉼표로: claude, gpt(Codex), gemini
+  --path <경로>     .llmw-link에 위키 경로도 적기. 여러 컴퓨터에서 경로가 같을 때만 씁니다
+
+스크립트나 AI가 쓰기 좋은 init입니다. 만드는 파일은 llmw help init을 보세요.
+
+예:
+  llmw link myapp --agents claude
+  llmw link myapp --agents claude,gemini --path ~/my-wiki
+
+== unlink
+llmw unlink — link 되돌리기
+
+사용법:
+  llmw unlink
+
+코드 저장소에서 .llmw-link, AGENTS.md의 llmw 블록, llmw가 넣은 포인터와 훅을 지웁니다.
+llmw가 넣지 않은 내용은 남겨 둡니다. 위키의 문서는 지우지 않습니다.
+
+== where
+llmw where — llmw가 쓰는 위키와 프로젝트 확인
+
+사용법:
+  llmw where
+
+찾은 위키 폴더, 프로젝트 범위, 그렇게 정한 근거를 보여줍니다.
+위키는 다음 순서로 찾고 처음 찾은 것을 씁니다.
+  1. --wiki <경로> 또는 환경 변수 LLMW_ROOT
+  2. 현재 폴더나 상위 폴더의 .llmw/ (위키 루트)
+  3. 상위 폴더의 .llmw-link (연결된 코드 저장소)
+  4. ~/.config/llmw/config의 기본 경로
+  5. 연결된 저장소 옆이나 홈 폴더의 llm-wiki 클론 (클라우드 세션용)
+프로젝트가 위키에 없으면 경고하고 종료 코드 1로 끝납니다.
+
+예:
+  llmw where
+  llmw where -p myapp
+
+== project
+llmw project — 프로젝트 추가와 목록
+
+사용법:
+  llmw project list
+  llmw project add <키> "이름"
+
+키는 영문 소문자, 숫자, 하이픈으로 씁니다. common은 공용 범위라 쓸 수 없습니다.
+add는 projects/<키>/에 폴더와 PROJECT.md를 만듭니다. 만든 뒤 PROJECT.md의
+summary와 TL;DR을 채웁니다.
+
+예:
+  llmw project add myapp "My App"
+  llmw project list
+
+== serve
+llmw serve — 브라우저로 위키 보기 (읽기 전용)
+
+사용법:
+  llmw serve [--addr 127.0.0.1:8070] [--open]
+
+옵션:
+  --addr <주소>   들을 주소 (기본 127.0.0.1:8070, 이 컴퓨터에서만)
+  --open          브라우저를 엽니다
+
+볼 수 있는 것: 프로젝트·상태별 문서 목록, 문서 본문과 연결된 문서, 연결 그래프(/graph),
+여러 낱말 검색. 고치는 기능은 없습니다. 쓰기는 AI가 llmw로 해야 머리말, INDEX,
+수정 이력이 어긋나지 않습니다.
+인증이 없으므로 127.0.0.1 밖으로 열지 마세요. 종료는 Ctrl+C.
+
+예:
+  llmw serve --open
+  llmw serve --wiki ~/my-wiki --addr 127.0.0.1:9000
+
+== status
+llmw status — 손볼 것 보기
+
+사용법:
+  llmw status [--fetch]
+
+옵션:
+  --fetch   git fetch를 먼저 해서 원격과 비교합니다
+
+초안, 열린 질문, 경고, 사용자 확인을 기다리는 표기 수정, 커밋·푸시하지 않은 변경을
+한 번에 보여줍니다. 오랜만에 위키를 볼 때 먼저 실행하기 좋습니다.
+
+예:
+  llmw status
+  llmw status -p myapp --fetch
+
+== find
+llmw find — ID·제목·요약 검색
+
+사용법:
+  llmw find <검색어>
+
+모든 범위(공용과 모든 프로젝트)에서 ID, 제목, 한 줄 요약을 찾습니다.
+본문은 찾지 않습니다. 본문까지 찾으려면 llmw serve의 검색을 쓰거나
+grep -rn '<검색어>' --include='*.md' . 를 씁니다.
+
+예:
+  llmw find 로그인
+  llmw find ADR-0003
+
+== show
+llmw show — 문서 머리말과 첫 섹션 보기
+
+사용법:
+  llmw show <ID> [--full]
+
+옵션:
+  --full   문서 전체를 봅니다
+
+ID는 같은 범위면 ADR-0003, 다른 프로젝트면 myapp:ADR-0003, 공용이면 common:ADR-0003.
+
+예:
+  llmw show ADR-0001
+  llmw show myapp:Q-0001 --full
+
+== ls
+llmw ls — 문서 목록 (INDEX) 보기
+
+사용법:
+  llmw ls [--all]
+
+옵션:
+  --all   공용과 모든 프로젝트를 봅니다
+
+현재 범위의 INDEX를 보여줍니다. 범위는 -p <키>로 고릅니다.
+
+예:
+  llmw ls -p myapp
+  llmw ls --all
+
+== log
+llmw log — 결정 이력 보기
+
+사용법:
+  llmw log [<ID>] [-n 30] [--all] [--sessions]
+
+옵션:
+  -n <수>       보여줄 줄 수 (기본 30, 0이면 전부)
+  --all         모든 범위
+  --sessions    세션 기록(LOG)도 넣기
+
+ID 없이 실행하면 결정을 날짜순으로 보여줍니다.
+ID를 주면 그 문서가 무엇을 대체했고 무엇에 대체됐는지(계보), 수정 이력, 관련 세션을 보여줍니다.
+
+예:
+  llmw log
+  llmw log ADR-0004
+
+== path
+llmw path — 문서 파일 경로 보기
+
+사용법:
+  llmw path <ID>
+
+위키 폴더 기준 경로를 출력합니다. 편집기로 열어 읽을 때 씁니다.
+문서를 손으로 고치지는 마세요. 고칠 것은 AI에게 말하면 llmw로 고칩니다.
+
+예:
+  llmw path ADR-0001
+
+== context
+llmw context — AI가 세션을 시작할 때 받는 요약
+
+사용법:
+  llmw context [--budget N] [--full] [--json] [--hook | --hook-json]
+
+옵션:
+  --budget <N>   토큰 예산 (기본 1500). 넘으면 공용 문서부터 줄입니다
+  --full         예산을 무시하고 다 보여줍니다
+  --json         JSON으로 출력
+  --hook         세션 시작 훅용. 실패해도 빈 출력, 종료 코드 0
+  --hook-json    --hook과 같되 Gemini CLI용 JSON
+
+확정된 결정, 버린 대안과 이유, 열린 질문, 다음 할 일을 짧게 모읍니다.
+보통 훅이 자동으로 실행하므로 직접 부를 일은 적습니다. AI가 무엇을 알고
+시작하는지 보고 싶을 때 실행해 보세요.
+
+예:
+  llmw context -p myapp
+  llmw context --full
+
+== guide
+llmw guide — AI용 짧은 사용법
+
+사용법:
+  llmw guide [adr|q|spec|plan|log|rules]
+
+AI가 처음 한 번 읽는 명령·규칙 요약입니다. 적은 토큰으로 읽도록 압축했습니다.
+종류(adr, q, spec, plan, log)를 주면 그 문서의 섹션 틀을, rules를 주면 작성 규칙을 보여줍니다.
+사용자용 설명은 llmw help입니다.
+
+예:
+  llmw guide
+  llmw guide adr
+
+== new
+llmw new — 문서 만들기
+
+사용법:
+  llmw new adr|q|log "제목" [옵션]
+  llmw new spec|plan <이름> "제목" [옵션]
+
+종류:
+  adr    결정 (ADR-0001처럼 번호 자동)
+  q      열린 질문 (Q-0001)
+  log    세션 기록 (LOG-YYYYMMDD-NN)
+  spec   현재 설계 (SPEC-<이름>)
+  plan   작업 계획 (PLAN-<이름>)
+
+옵션:
+  --summary <한 줄>   INDEX에 보일 한 줄 요약
+  --body <글>         본문. - 이면 표준 입력에서 읽습니다
+  --meta <키=값>      머리말 필드 (여러 번 가능). 예: related=ADR-0001,ADR-0002
+  --slug <영문>       파일 이름 꼬리
+
+-p <키>로 고른 범위에 만듭니다. 종류별 섹션 틀은 llmw guide <종류>로 봅니다.
+
+예:
+  llmw new adr "CLI는 Go로 만든다" --summary "단일 바이너리로 배포" --body - <<'EOF'
+  ## 결정
+  ...
+  EOF
+  llmw new q "로그인은 어디서 하나"
+  llmw new spec auth "인증 설계" --meta related=ADR-0002
+
+== set
+llmw set — 상태와 머리말 바꾸기
+
+사용법:
+  llmw set <ID> [상태] [키=값]... [키+=값,값]... [옵션]
+
+옵션:
+  --approved "<허락한 말>"   끝맺은 문서의 상태·내용을 바꿀 때 사용자의 말 원문
+  --note <이유>               바꾼 이유 한 줄 (이력에 남음)
+  --by <누가>                 바꾼 주체 (기본 AI. 사용자가 직접 바꿨으면 --by 사람)
+
+상태: draft, proposed, confirmed, deprecated, superseded, open, answered, done.
+키+=값은 목록 필드(decided_by, related, affects, supersedes, blocks)에 더합니다.
+id는 바꿀 수 없습니다.
+
+confirmed, done, answered, superseded 상태의 문서(끝맺은 문서)를 바꾸려면
+--approved가 필요합니다. 없으면 거부하고 종료 코드 4로 끝납니다.
+
+예:
+  llmw set ADR-0003 confirmed
+  llmw set SPEC-auth summary="토큰 기반 인증" related+=ADR-0004
+  llmw set ADR-0002 deprecated --approved "ADR-0002는 이제 안 써" --note "방향 바뀜"
+
+== supersede
+llmw supersede — 옛 결정을 새 결정으로 대체
+
+사용법:
+  llmw supersede <옛 ADR> <새 ADR> --approved "<허락한 말>"
+
+옛 결정은 superseded가 되고 superseded_by에 새 결정이, 새 결정의 supersedes에
+옛 결정이 들어갑니다. 옛 결정이 끝맺은 문서이면 사용자의 허락 원문이 필요합니다.
+새 결정이 아직 confirmed가 아니면 알려 줍니다.
+
+옵션: --approved, --note, --by (llmw help set 참고)
+
+예:
+  llmw supersede ADR-0003 ADR-0010 --approved "ADR-0010으로 바꾸자"
+
+== answer
+llmw answer — 질문에 답한 결정 연결
+
+사용법:
+  llmw answer <Q-ID> <ADR-ID>
+
+질문을 answered로 바꾸고, 질문의 answered_by에 답이 된 결정을 적습니다.
+
+옵션: --approved, --note, --by (llmw help set 참고)
+
+예:
+  llmw answer Q-0001 ADR-0005
+
+== fix
+llmw fix — 본문 일부 바꾸기
+
+사용법:
+  llmw fix <ID> "옛 글" "새 글" --note <이유> [--approved "<허락한 말>"]
+
+옵션:
+  --note <이유>               바꾼 이유 (꼭 필요)
+  --approved "<허락한 말>"    뜻이 바뀌는 변경일 때 사용자의 말 원문
+  --by <누가>                 바꾼 주체 (기본 AI)
+
+옛 글은 문서 안에 정확히 한 번 있어야 합니다.
+끝맺은 문서에서:
+  - --approved 없이 고치면 표기 수정(오탈자, 깨진 링크, 서식)으로 기록하고,
+    사용자가 llmw ack로 확인할 때까지 확인 대기로 남습니다
+  - --approved와 함께 고치면 내용 변경으로 기록합니다
+초안 문서는 이력 없이 고칩니다.
+
+예:
+  llmw fix ADR-0003 "PostgreSQl" "PostgreSQL" --note 오탈자
+
+== history
+llmw history — 끝맺은 문서의 수정 이력
+
+사용법:
+  llmw history <ID> [--full]
+  llmw history <ID> --record <이유> [--approved "<허락한 말>"]
+
+옵션:
+  --full              이력 파일 전체 (바뀐 내용 포함)
+  --record <이유>     llmw 밖에서 손으로 고친 것을 이유와 함께 기록
+  --approved "<말>"   --record가 내용 변경일 때 사용자의 말 원문
+  --by <누가>         바꾼 주체 (기본 AI)
+
+이력은 history/<ID>.md에 쌓입니다. 줄마다 번호, 날짜, 종류, 주체, 확인 상태, 이유가 나옵니다.
+손으로 고친 끝맺은 문서는 llmw check가 잡아내고 llmw sync가 멈춥니다.
+--record로 기록하면 풀립니다.
+
+예:
+  llmw history ADR-0001
+  llmw history ADR-0001 --record "편집기에서 표 서식 정리"
+
+== ack
+llmw ack — 표기 수정을 사용자가 확인함
+
+사용법:
+  llmw ack <ID> <번호|all>
+
+AI가 끝맺은 문서의 표기를 고치면 확인 대기로 남습니다 (llmw status에 보임).
+llmw history <ID>로 내용을 보고 괜찮으면 ack로 확인합니다.
+마음에 들지 않으면 llmw revert로 되돌립니다.
+
+예:
+  llmw ack ADR-0003 all
+  llmw ack ADR-0003 2
+
+== revert
+llmw revert — 수정 이력 항목 되돌리기
+
+사용법:
+  llmw revert <ID> <번호> [--approved "<허락한 말>"]
+
+번호는 llmw history <ID>에 나오는 번호입니다. 되돌린 것도 이력에 남습니다.
+끝맺은 문서의 내용 변경을 되돌리려면 사용자의 말 원문이 필요합니다.
+표기 수정은 허락 없이 되돌릴 수 있습니다.
+
+옵션: --approved, --note, --by (llmw help set 참고)
+
+예:
+  llmw revert ADR-0003 2
+
+== check
+llmw check — 위키 검사 (파일은 안 바꿈)
+
+사용법:
+  llmw check [--strict]
+
+옵션:
+  --strict   끝맺은 문서도 작성 규칙을 검사합니다
+
+깨진 [[ID]] 링크, 중복 ID, 빠진 필수 필드, 이력 없이 바뀐 끝맺은 문서,
+작성 규칙 위반("최근" 같은 상대 날짜 등)을 경고합니다. 경고가 있으면 종료 코드 1.
+작성 규칙은 llmw guide rules에 있습니다.
+
+예:
+  llmw check
+  llmw check --strict
+
+== index
+llmw index — INDEX.md 다시 만들기
+
+사용법:
+  llmw index
+
+공용과 모든 프로젝트의 INDEX.md를 문서 머리말에서 다시 만듭니다.
+쓰기 명령과 llmw sync가 알아서 하므로 직접 부를 일은 적습니다.
+
+== sync
+llmw sync — 위키를 검사하고 git에 올리기
+
+사용법:
+  llmw sync [-m <메시지>] [--branch] [--continue] [--no-push]
+
+옵션:
+  -m <메시지>    커밋 메시지 (없으면 바뀐 문서로 자동 작성)
+  --branch       main 대신 llmw/<날짜> 브랜치로 push
+  --continue     pull 충돌을 고친 뒤 이어서 진행
+  --no-push      커밋까지만
+
+순서: check → index → commit → pull --rebase → push.
+깨진 링크, 빠진 필드, 이력 없는 변경 같은 오류가 있으면 멈춥니다.
+작성 규칙 경고는 알려 주기만 하고 계속합니다.
+위키의 .md 파일만 커밋합니다. main push가 거부되면 llmw/<날짜> 브랜치로 보냅니다.
+
+예:
+  llmw sync
+  llmw sync -m "로그인 결정 정리"
+  llmw sync --continue
+
+== renumber
+llmw renumber — 중복 번호 해결
+
+사용법:
+  llmw renumber <ID> [--path <파일>] [--refs ID,ID] [--dry-run]
+
+옵션:
+  --path <파일>   번호를 바꿀 파일 (위키 폴더 기준). 없으면 git에 나중에 들어온 쪽
+  --refs <목록>   옛 ID를 새 번호의 뜻으로 쓰던 문서들. 그 안의 참조도 바꿉니다
+  --dry-run       바꾸지 않고 무엇이 바뀔지 보여줍니다
+
+두 브랜치가 같은 번호(예: ADR-0011)를 따로 만든 뒤 합쳐지면 같은 ID가 둘이 됩니다.
+나중에 생긴 쪽에 다음 번호를 주고 파일 이름과 id를 바꿉니다.
+
+예:
+  llmw renumber ADR-0011 --dry-run
+  llmw renumber ADR-0011 --refs PLAN-login

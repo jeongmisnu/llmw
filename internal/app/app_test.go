@@ -2,7 +2,9 @@ package app
 
 import (
 	"bytes"
+	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -64,5 +66,61 @@ func TestReadCommandsOnFixture(t *testing.T) {
 	}
 	if code, _, errw := run("--wiki", fx, "-p", "zz", "ls"); code != ExitFail || !strings.Contains(errw, "'zz' 없음") {
 		t.Fatalf("없는 키: %d %q", code, errw)
+	}
+}
+
+// 사용자용 도움말: 모든 명령이 개요와 명령별 설명을 갖고, 사용법의 옵션을 빠뜨리지 않는다.
+func TestHelpCoversCommands(t *testing.T) {
+	optRE := regexp.MustCompile(`--[a-z][a-z-]*`)
+	for _, c := range commands {
+		if !regexp.MustCompile(`(?m)^  ` + c.name + ` `).MatchString(helpOverview) {
+			t.Errorf("개요에 없음: %s", c.name)
+		}
+		h, ok := helpCommands[c.name]
+		if !ok {
+			t.Errorf("명령 도움말 없음: %s", c.name)
+			continue
+		}
+		if !strings.HasPrefix(h, "llmw "+c.name+" — ") {
+			t.Errorf("%s 도움말 첫 줄: %q", c.name, strings.SplitN(h, "\n", 2)[0])
+		}
+		for _, o := range optRE.FindAllString(c.usage, -1) {
+			if !strings.Contains(h, o) {
+				t.Errorf("%s 도움말에 옵션 %s 없음", c.name, o)
+			}
+		}
+	}
+	for name := range helpCommands {
+		if lookup(name) == nil {
+			t.Errorf("없는 명령의 도움말: %s", name)
+		}
+	}
+}
+
+func TestHelpDispatch(t *testing.T) {
+	if code, out, _ := run("help"); code != ExitOK || !strings.Contains(out, "llmw help <명령>") {
+		t.Fatalf("help: %d %q", code, out)
+	}
+	if code, out, _ := run("help", "sync"); code != ExitOK || !strings.HasPrefix(out, "llmw sync — ") {
+		t.Fatalf("help sync: %d %q", code, out)
+	}
+	if code, _, _ := run("help", "nope"); code != ExitUsage {
+		t.Fatalf("help nope: %d", code)
+	}
+	// --help는 명령을 실행하지 않는다 (index가 파일을 쓰지 않음)
+	dir := t.TempDir()
+	cases := map[string][]string{
+		"index": {"--wiki", dir, "index", "--help"},
+		"new":   {"--wiki", dir, "new", "adr", "x", "-h"},
+		"fix":   {"fix", "-h"},
+	}
+	for name, args := range cases {
+		code, out, errw := run(args...)
+		if code != ExitOK || !strings.HasPrefix(out, "llmw "+name+" — ") || errw != "" {
+			t.Fatalf("%v: %d %q %q", args, code, out, errw)
+		}
+	}
+	if entries, _ := os.ReadDir(dir); len(entries) != 0 {
+		t.Fatalf("--help가 파일을 만듦: %v", entries)
 	}
 }

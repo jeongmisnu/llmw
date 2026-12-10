@@ -6,7 +6,6 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"sort"
 	"strings"
 
 	"github.com/jeongmisnu/llmw/internal/locate"
@@ -68,11 +67,14 @@ func Run(args []string, out, errw io.Writer) int {
 		return ExitUsage
 	}
 	if len(rest) == 0 || rest[0] == "-h" || rest[0] == "--help" || rest[0] == "help" {
-		if len(rest) > 1 {
-			if c := lookup(rest[1]); c != nil {
-				fmt.Fprintf(out, "사용법: llmw %s\n  %s\n", c.usage, c.summary)
-				return ExitOK
+		if len(rest) > 1 && rest[1] != "help" {
+			c := lookup(rest[1])
+			if c == nil {
+				fmt.Fprintf(errw, "오류: 모르는 명령 %q. `llmw help`로 목록 보기\n", rest[1])
+				return ExitUsage
 			}
+			printCommandHelp(out, c)
+			return ExitOK
 		}
 		printHelp(out)
 		if len(rest) == 0 {
@@ -88,6 +90,10 @@ func Run(args []string, out, errw io.Writer) int {
 	if c == nil {
 		fmt.Fprintf(errw, "오류: 모르는 명령 %q. `llmw help`로 목록 보기\n", rest[0])
 		return ExitUsage
+	}
+	if wantsHelp(rest[1:]) {
+		printCommandHelp(out, c)
+		return ExitOK
 	}
 	return c.run(&Env{Args: rest[1:], Out: out, Err: errw, Global: g})
 }
@@ -127,22 +133,6 @@ func splitGlobal(args []string) (Global, []string, error) {
 		*dst = val
 	}
 	return g, rest, nil
-}
-
-func printHelp(w io.Writer) {
-	fmt.Fprintf(w, "llmw %s — LLM 전용 위키 관리\n\n", Version)
-	fmt.Fprintln(w, "사용법: llmw [--wiki <경로>] [-p <키>] <명령> [인자]")
-	fmt.Fprintln(w, "\n명령 (* = 다음 버전):")
-	sorted := append([]command(nil), commands...)
-	sort.SliceStable(sorted, func(i, j int) bool { return sorted[i].name < sorted[j].name })
-	for _, c := range sorted {
-		mark := " "
-		if c.run == nil || isStub(c.name) {
-			mark = "*"
-		}
-		fmt.Fprintf(w, " %s %-10s %s\n", mark, c.name, c.summary)
-	}
-	fmt.Fprintln(w, "\n`llmw help <명령>`으로 사용법 보기.")
 }
 
 // newFlags는 명령별 FlagSet. 오류는 Env.Err로 보낸다.
