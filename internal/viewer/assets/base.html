@@ -8,18 +8,25 @@
 </head>
 <body>
 <aside class="side">
-  <a class="brand" href="/">{{t "LLM wiki"}}</a>
-  <div class="ro">{{t "read-only"}}</div>
+  <div class="topbar">
+    <a class="brand" href="/">{{t "LLM wiki"}}</a>
+    <span class="ro" title="{{t "only AI changes the wiki, through llmw"}}">{{t "read-only"}}</span>
+    <label class="menu-btn" for="menu" aria-label="{{t "menu"}}">{{t "menu"}}</label>
+  </div>
   <form class="search" action="/search" method="get" role="search">
-    <input type="search" name="q" value="{{.Query}}" placeholder="{{t "search IDs, titles, bodies"}}" aria-label="{{t "search"}}">
+    <input type="search" name="q" value="{{.Query}}" placeholder="{{t "search IDs, titles, bodies"}}" aria-label="{{t "search"}}" id="q">
+    <kbd class="key-hint" title="{{t "press / to search"}}">/</kbd>
   </form>
-  <div class="tools"><a href="/graph">{{t "link graph"}}</a> · <a href="/search">{{t "keyword search"}}</a></div>
+  <input type="checkbox" id="menu" class="menu-toggle">
+  <div class="menu">
+  <div class="tools"><a href="/graph">{{t "link graph"}}</a><a href="/search">{{t "keyword search"}}</a></div>
   <nav>
-    {{range .Nav}}<a class="scope{{if .Current}} on{{end}}" href="{{if eq .Key "common"}}/{{else}}/s/{{.Key}}{{end}}">
+    {{range .Nav}}<a class="scope{{if .Current}} on{{end}}" href="{{if eq .Key "common"}}/{{else}}/s/{{.Key}}{{end}}" title="{{.Key}} · {{.Title}}">
       <span class="key">{{.Key}}</span><span class="name">{{.Title}}</span>
-      <span class="count">{{.Docs}}{{if .Open}} · {{printf (t "%d question(s)") .Open}}{{end}}</span>
+      <span class="count">{{.Docs}}{{if .Open}} <span class="q">{{printf (t "%d question(s)") .Open}}</span>{{end}}</span>
     </a>{{end}}
   </nav>
+  </div>
   <footer>
     <div class="path" title="{{t "wiki root"}}">{{.Root}}</div>
     <div>llmw {{.Version}} · {{t "reload for the latest"}}</div>
@@ -31,6 +38,7 @@
 {{define "bottom"}}
 {{if .Warnings}}<details class="warnings"><summary>{{printf (t "%d check warning(s)") (len .Warnings)}}</summary><ul>{{range .Warnings}}<li>{{.}}</li>{{end}}</ul></details>{{end}}
 </main>
+<script src="/static/app.js" defer></script>
 <script src="/static/graph.js" defer></script>
 </body>
 </html>
@@ -40,6 +48,7 @@
 
 {{define "rows"}}<ul class="docs">
 {{range .}}<li>
+  {{if .Date}}<span class="date">{{.Date}}</span>{{end}}
   <a class="doc" href="{{.Href}}"><span class="id">{{.Ref}}</span> <span class="title">{{.Title}}</span></a>
   {{template "status" .Status}}
   <div class="summary">{{.Summary}}</div>

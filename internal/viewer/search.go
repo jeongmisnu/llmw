@@ -54,7 +54,8 @@ func terms(q string) []string {
 
 func search(wk *wiki.Wiki, o SearchOptions) []searchHit {
 	ts := terms(o.Query)
-	if len(ts) == 0 {
+	browse := len(ts) == 0 // 검색어 없이 필터만: 맞는 문서를 모두 보여준다
+	if browse && o.Scope == "" && o.Kind == "" && o.Status == "" {
 		return nil
 	}
 	var hits []searchHit
@@ -64,6 +65,12 @@ func search(wk *wiki.Wiki, o SearchOptions) []searchHit {
 		}
 		for _, d := range sc.Docs {
 			if (o.Kind != "" && d.Folder != o.Kind) || (o.Status != "" && d.Status != o.Status) {
+				continue
+			}
+			if browse {
+				r := rowOf(d, wiki.Common)
+				hits = append(hits, searchHit{docRow: r, TitleHL: template.HTML(template.HTMLEscapeString(d.Title)),
+					SumHL: template.HTML(template.HTMLEscapeString(d.Summary))})
 				continue
 			}
 			body, _ := wk.Body(d)

@@ -48,6 +48,12 @@ func TestServer(t *testing.T) {
 		{"/graph?focus=pf:NOPE", 404, ""},
 		{"/search?q=pf+결정&scope=pf", 200, "<mark>"},
 		{"/d/pf/ADR-0001", 200, `class="graph small"`},
+		{"/", 200, `id="attention"`},
+		{"/", 200, "qq:Q-0001"},
+		{"/search?status=superseded", 200, "ADR-0002"},
+		{"/search?kind=questions&scope=qq", 200, "qq:Q-0001"},
+		{"/static/app.js", 200, "keydown"},
+		{"/d/common/ADR-0002", 200, "<th>대체한 결정</th>"},
 	}
 	for _, c := range cases {
 		code, body := get(t, h, "GET", c.url)
