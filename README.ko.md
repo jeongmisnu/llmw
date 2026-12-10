@@ -89,6 +89,7 @@ git clone https://github.com/jeongmisnu/llmw
 cd llmw
 go run ./cmd/llmw help     # 설치 없이 실행
 ./build.sh                 # vet, 테스트 후 Linux·macOS 바이너리를 dist/에 만듦
+./vendor.sh ~/my-wiki      # 빌드 후 바이너리와 실행 스크립트를 ~/my-wiki/cli/bin에 복사
 ```
 
 테스트: `go test ./...`
@@ -265,7 +266,7 @@ llmw serve --open          # http://127.0.0.1:8070/
 | Codex (GPT) | `AGENTS.md`를 바로 읽음 | `.codex/hooks.json` | **처음 한 번 Codex에서 `/hooks`로 신뢰해야** 동작 |
 | Gemini CLI | `GEMINI.md` → `@AGENTS.md` | `.gemini/settings.json` | `llmw context --hook-json` 사용 |
 
-훅은 `PATH`의 `llmw`, 그다음 위키 클론 안의 `cli/bin/llmw`를 찾습니다 (클라우드 세션에 편합니다: `./build.sh`로 만든 바이너리와 작은 실행 스크립트를 위키의 그 자리에 커밋). 둘 다 없거나 무엇이든 실패하면 조용히 끝나서 세션을 막지 않습니다.
+훅은 `PATH`의 `llmw`, 그다음 위키 클론 안의 `cli/bin/llmw`를 찾습니다 (클라우드 세션에 편합니다: llmw 소스에서 `./vendor.sh <위키-폴더>`를 돌리면 바이너리와 실행 스크립트가 위키의 `cli/bin/`에 들어가니 커밋하세요. 갱신할 때도 다시 돌리면 됩니다). 둘 다 없거나 무엇이든 실패하면 조용히 끝나서 세션을 막지 않습니다.
 
 ---
 

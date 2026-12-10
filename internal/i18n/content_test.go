@@ -54,7 +54,7 @@ func TestTemplatesMatchWikiTexts(t *testing.T) {
 				t.Errorf("content/%s/%s does not contain %q", lang, k.file, k.text)
 			}
 		}
-		if g := c("# Glossary\n\n| Term | Meaning | Words not to use |\n| --- | --- | --- |\n"); !strings.Contains(g, c("not to use")) {
+		if g := c("# Glossary\n\nUse one name per concept: the one written here. Put synonyms in \"Words not to use\".\n\n| Term | Meaning | Words not to use |\n| --- | --- | --- |\n"); !strings.Contains(g, c("not to use")) {
 			t.Errorf("%s: the glossary header must contain %q", lang, c("not to use"))
 		}
 	}
