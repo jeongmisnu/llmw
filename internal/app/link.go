@@ -523,7 +523,7 @@ func initWiki(e *Env, dir string) int {
 		"AGENTS.md":   agentsText,
 		"CLAUDE.md":   importLine + "\n",
 		"GEMINI.md":   importLine + "\n",
-		"glossary.md": C("# Glossary\n\n| Term | Meaning | Words not to use |\n| --- | --- | --- |\n"),
+		"glossary.md": C("# Glossary\n\nUse one name per concept: the one written here. Put synonyms in \"Words not to use\".\n\n| Term | Meaning | Words not to use |\n| --- | --- | --- |\n"),
 	}
 	for _, kind := range wiki.Kinds {
 		t, _ := wiki.Template("", kind.Name)

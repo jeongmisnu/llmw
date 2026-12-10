@@ -139,8 +139,8 @@ msgstr "# llmw 위키 루트 표시. 이 폴더가 있는 곳이 위키 루트�
 msgid "# lang: the language of the wiki's documents, templates and AI guide.\n"
 msgstr "# lang: 위키 문서·템플릿·AI 가이드의 언어.\n"
 
-msgid "# Glossary\n\n| Term | Meaning | Words not to use |\n| --- | --- | --- |\n"
-msgstr "# 용어\n\n| 이름 | 뜻 | 쓰지 않는 말 |\n| --- | --- | --- |\n"
+msgid "# Glossary\n\nUse one name per concept: the one written here. Put synonyms in \"Words not to use\".\n\n| Term | Meaning | Words not to use |\n| --- | --- | --- |\n"
+msgstr "# 용어\n\n같은 개념은 여기 적힌 이름 하나로만 쓴다. 동의어는 \"쓰지 않는 말\" 칸에 적는다.\n\n| 이름 | 뜻 | 쓰지 않는 말 |\n| --- | --- | --- |\n"
 
 msgid "# llmw link. Commit this file.\n"
 msgstr "# llmw 연결. 커밋한다.\n"

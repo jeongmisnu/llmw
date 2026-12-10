@@ -92,6 +92,7 @@ git clone https://github.com/jeongmisnu/llmw
 cd llmw
 go run ./cmd/llmw help     # run without installing
 ./build.sh                 # vet, test, and build Linux/macOS binaries into dist/
+./vendor.sh ~/my-wiki      # build, then copy the binaries and a launcher into ~/my-wiki/cli/bin
 ```
 
 Tests: `go test ./...`
@@ -268,7 +269,7 @@ So that you never have to say "read the wiki first", `llmw init` installs a sess
 | Codex (GPT) | reads `AGENTS.md` directly | `.codex/hooks.json` | **Trust it once in Codex with `/hooks`**, otherwise it does not run |
 | Gemini CLI | `GEMINI.md` → `@AGENTS.md` | `.gemini/settings.json` | Uses `llmw context --hook-json` |
 
-The hook looks for `llmw` on `PATH`, then `cli/bin/llmw` inside a wiki clone (handy for cloud sessions: commit binaries from `./build.sh` there, with a small launcher script). If neither exists or anything fails, it exits quietly and never blocks the session.
+The hook looks for `llmw` on `PATH`, then `cli/bin/llmw` inside a wiki clone (handy for cloud sessions: run `./vendor.sh <wiki-folder>` from the llmw source to build the binaries and a launcher into the wiki's `cli/bin/`, then commit them; run it again to update). If neither exists or anything fails, it exits quietly and never blocks the session.
 
 ---
 
