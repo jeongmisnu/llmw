@@ -1,0 +1,73 @@
+name: Bug report
+description: Something in llmw does not work as expected.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. You can write in English or Korean (한국어로 써도 됩니다).
+
+        **Please do not paste the contents of your wiki documents or your own plans.** llmw keeps plans on your computer, and an issue is public. If you need a document to show the problem, make a small made-up one, or use one from `example/`.
+  - type: input
+    id: version
+    attributes:
+      label: llmw version
+      description: Output of `llmw --version`.
+      placeholder: llmw v0.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - macOS
+        - Linux
+        - Windows
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: ai-tool
+    attributes:
+      label: AI tool
+      description: Which AI tool were you using with llmw, if any?
+      multiple: true
+      options:
+        - Claude Code
+        - Codex (GPT)
+        - Gemini CLI
+        - None (llmw on its own)
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The commands you ran, in order.
+      placeholder: |
+        1. llmw init ...
+        2. llmw ...
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead
+      description: Error messages and command output help a lot. Remove document contents and anything private first.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: Optional. Workarounds you found, or since when it happens.
