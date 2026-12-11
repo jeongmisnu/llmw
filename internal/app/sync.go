@@ -15,7 +15,7 @@ import (
 
 func init() {
 	register(command{name: "sync", usage: "sync [-m message] [--branch] [--continue] [--no-push]",
-		summary: "check → index → commit → pull --rebase → push", v1: true, run: cmdSync})
+		summary: "save the wiki: check → index → commit → pull --rebase → push in the wiki's own git repo (never the code repo)", v1: true, run: cmdSync})
 }
 
 // blockingWarnings are phrases from wiki warnings (translated like the warnings themselves).

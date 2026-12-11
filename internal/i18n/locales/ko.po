@@ -945,8 +945,8 @@ msgstr "unlink"
 msgid "serve [--addr 127.0.0.1:8070] [--open]"
 msgstr "serve [--addr 127.0.0.1:8070] [--open]"
 
-msgid "check → index → commit → pull --rebase → push"
-msgstr "check → index → commit → pull --rebase → push"
+msgid "save the wiki: check → index → commit → pull --rebase → push in the wiki's own git repo (never the code repo)"
+msgstr "위키 저장: 위키 자체 git 저장소에서 check → index → commit → pull --rebase → push (코드 저장소는 건드리지 않음)"
 
 msgid "answer <Q-ID> <ADR-ID>"
 msgstr "answer <Q-ID> <ADR-ID>"

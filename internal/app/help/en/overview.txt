@@ -40,7 +40,7 @@ Change history of finished documents
 Checking and publishing
   check       broken links, duplicate IDs, missing fields, writing rules (changes no files)
   index       rebuild INDEX.md
-  sync        check → index → commit → pull → push
+  sync        save the wiki repo: check → index → commit → pull → push (not the code repo)
   renumber    resolve duplicate numbers after a merge
 
 For AI

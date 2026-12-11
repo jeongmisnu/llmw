@@ -39,7 +39,7 @@ AI 코딩 도구에게 기획과 결정의 기억을 주는 위키 도구
 검사와 반영
   check       깨진 링크, 중복 ID, 빠진 필드, 작성 규칙 검사 (파일은 안 바꿈)
   index       INDEX.md 다시 만들기
-  sync        check → index → commit → pull → push
+  sync        위키 저장소 저장: check → index → commit → pull → push (코드 저장소는 안 건드림)
   renumber    합친 뒤 생긴 중복 번호 해결
 
 AI용
