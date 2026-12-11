@@ -27,7 +27,7 @@ func TestSectionProblems(t *testing.T) {
 }
 
 func TestPlainTextSkipsQuotesAndCode(t *testing.T) {
-	body := "2026-12-08 민뚜: \"최근에 정한 것\"\n`가능하면` [[ADR-0001]]\n```\n어제\n```\n오늘 정함"
+	body := "2026-12-08 지우: \"최근에 정한 것\"\n`가능하면` [[ADR-0001]]\n```\n어제\n```\n오늘 정함"
 	f := findWords(plainText(body), CList(relativeTimeWords))
 	if _, ok := f["최근"]; ok {
 		t.Fatal("인용 안의 말을 셈")

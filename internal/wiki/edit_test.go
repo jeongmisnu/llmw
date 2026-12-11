@@ -62,7 +62,7 @@ func TestNextIDAndHelpers(t *testing.T) {
 func TestHistoryRoundTrip(t *testing.T) {
 	h := &History{ID: "ADR-0001", Path: filepath.Join(t.TempDir(), "history", "ADR-0001.md")}
 	in := []*Entry{
-		{Date: "2026-12-09", Kind: KindFinish, Actor: "AI", State: StateNone, Approved: `민뚜: "좋아"`,
+		{Date: "2026-12-09", Kind: KindFinish, Actor: "AI", State: StateNone, Approved: `지우: "좋아"`,
 			Fields: []FieldChange{{Key: "status", Old: "proposed", New: "confirmed", HadOld: true}}, Hash: "aaa"},
 		{Date: "2026-12-09", Kind: KindTypo, Actor: "AI", State: StatePending, Note: "오탈자",
 			Old: "여러\n줄", New: "여러 줄", HasText: true, Hash: "bbb"},
@@ -79,7 +79,7 @@ func TestHistoryRoundTrip(t *testing.T) {
 	if err != nil || len(out) != 3 {
 		t.Fatal(err, len(out))
 	}
-	if out[0].Approved != `민뚜: "좋아"` || out[0].Fields[0] != in[0].Fields[0] {
+	if out[0].Approved != `지우: "좋아"` || out[0].Fields[0] != in[0].Fields[0] {
 		t.Fatalf("%+v", out[0])
 	}
 	if out[1].Old != "여러\n줄" || out[1].New != "여러 줄" || out[1].Note != "오탈자" || out[1].N != 2 {
