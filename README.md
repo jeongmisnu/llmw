@@ -70,7 +70,7 @@ Rough numbers from the author's own projects: session start context went from ab
 ```
 
 1. You discuss and decide. The AI records decisions (ADR), questions (Q), specs, plans and session logs with `llmw`.
-2. `llmw sync` checks links and IDs, rebuilds the indexes, commits, and pushes.
+2. `llmw sync` checks links and IDs, rebuilds the indexes, then commits and pushes **the wiki repository**. Your code repository is never committed or pushed by `llmw`; `llmw init` only writes link files there (`.llmw-link`, a block in `AGENTS.md`, AI tool entry files and session hooks), which you commit yourself if you want.
 3. The next session, in any linked code repository, starts with `llmw context`, so the AI already knows what was decided and what not to redo.
 4. You browse everything in a read-only web viewer.
 
@@ -130,7 +130,7 @@ llmw new adr "Use Go for the CLI" --summary "one line" --body - <<'EOF'
 ...
 EOF
 llmw set ADR-0011 confirmed           # only after you have decided
-llmw sync                             # check → index → commit → pull → push
+llmw sync                             # save the wiki repo: check → index → commit → pull → push
 ```
 
 **See an example.** [`example/`](example/) is a small wiki made with these commands: one project, one confirmed decision, one open question.
@@ -226,7 +226,7 @@ my-wiki/
 | --- | --- |
 | `llmw check [--strict]` | Broken links, duplicate IDs, missing fields, writing-rule warnings (changes nothing) |
 | `llmw index` | Rebuild every `INDEX.md` |
-| `llmw sync [-m msg] [--branch]` | check → index → commit → `pull --rebase` → push. Stops on errors. In cloud sessions where pushing to `main` is blocked, it pushes an `llmw/<date>` branch |
+| `llmw sync [-m msg] [--branch]` | Save the wiki: check → index → commit → `pull --rebase` → push, all in the wiki's own git repository (never the code repository). Stops on errors. In cloud sessions where pushing to `main` is blocked, it pushes an `llmw/<date>` branch |
 
 **Connect**
 

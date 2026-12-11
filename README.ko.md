@@ -67,7 +67,7 @@ AI는 약 1,500토큰 요약으로 시작: 확정 결정, 버린 대안, 열린 
 ```
 
 1. 사용자가 논의하고 정합니다. AI는 결정(ADR), 질문(Q), 설계(SPEC), 계획(PLAN), 세션 기록(LOG)을 `llmw`로 남깁니다.
-2. `llmw sync`가 링크와 ID를 검사하고, INDEX를 다시 만들고, 커밋하고 푸시합니다.
+2. `llmw sync`가 링크와 ID를 검사하고, INDEX를 다시 만든 뒤 **위키 저장소**를 커밋하고 푸시합니다. 코드 저장소는 `llmw`가 커밋하거나 푸시하지 않습니다. `llmw init`은 그 저장소에 연결 파일(`.llmw-link`, `AGENTS.md`의 블록, AI 도구 진입 파일과 세션 훅 설정)만 쓰고, 커밋은 원할 때 직접 합니다.
 3. 다음 세션은 연결된 어느 코드 저장소에서든 `llmw context`로 시작하므로, AI는 이미 무엇이 정해졌고 무엇을 다시 하면 안 되는지 압니다.
 4. 사용자는 읽기 전용 웹 뷰어로 전체를 둘러봅니다.
 
@@ -127,7 +127,7 @@ llmw new adr "CLI는 Go로 만든다" --summary "한 줄" --body - <<'EOF'
 ...
 EOF
 llmw set ADR-0011 confirmed           # 사용자가 정한 뒤에만
-llmw sync                             # check → index → commit → pull → push
+llmw sync                             # 위키 저장소 저장: check → index → commit → pull → push
 ```
 
 **예시 보기.** [`example-ko/`](example-ko/)는 위 명령으로 만든 작은 한국어 위키입니다 (영어판은 [`example/`](example/)). 프로젝트 하나, 확정 결정 하나, 열린 질문 하나가 들어 있습니다.
@@ -223,7 +223,7 @@ my-wiki/
 | --- | --- |
 | `llmw check [--strict]` | 깨진 링크, 중복 ID, 필수 필드 누락, 작성 규칙 경고 (파일은 안 바꿈) |
 | `llmw index` | 모든 `INDEX.md` 다시 만들기 |
-| `llmw sync [-m 메시지] [--branch]` | check → index → commit → `pull --rebase` → push. 오류가 있으면 멈춤. 클라우드에서 `main` 푸시가 막히면 `llmw/<날짜>` 브랜치로 보냄 |
+| `llmw sync [-m 메시지] [--branch]` | 위키 저장: 위키 자체 git 저장소에서 check → index → commit → `pull --rebase` → push (코드 저장소는 건드리지 않음). 오류가 있으면 멈춤. 클라우드에서 `main` 푸시가 막히면 `llmw/<날짜>` 브랜치로 보냄 |
 
 **연결**
 

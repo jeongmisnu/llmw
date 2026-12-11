@@ -19,7 +19,7 @@ EOF
 - `llmw set <ID> confirmed` only when the user decided. `llmw set <ID> summary="..." decided_by+=ADR-0010` front matter key=value, += appends to a list
 - `llmw supersede <old ADR> <new ADR> --approved "user's words"` · `llmw answer <Q> <ADR>`
 - `llmw fix <ID> "old text" "new text" --note reason` replace part of a body (old text must occur exactly once)
-- `llmw sync` check→INDEX→commit→pull→push. Stops on errors (broken links, required fields, unrecorded changes). Writing rule warnings (`llmw check`) do not stop it, but fix them
+- `llmw sync` saves the wiki: check→INDEX→commit→pull→push in the wiki's own git repository (the `llm-wiki` clone). It never commits to or pushes the code repository you work in; commit that with git as usual. Stops on errors (broken links, required fields, unrecorded changes). Writing rule warnings (`llmw check`) do not stop it, but fix them
 - Two documents with the same number after a merge (duplicate ID): `llmw renumber <ID> [--refs documents that meant the new number]`
 
 ## Finished documents (confirmed·done·answered·superseded)
