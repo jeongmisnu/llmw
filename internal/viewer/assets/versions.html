@@ -1,0 +1,70 @@
+{{define "diff"}}{{if .Lines}}<table class="diff">
+{{range .Lines}}{{if eq .Kind "hunk"}}<tr class="hunk"><td colspan="3">{{printf (t "from line %d") .Line}}</td></tr>{{else}}<tr class="{{.Kind}}"><td class="ln">{{if .Line}}{{.Line}}{{end}}</td><td class="mk">{{.Mark}}</td><td class="tx">{{.Text}}</td></tr>{{end}}
+{{end}}</table>{{if .Hidden}}<p class="none">{{printf (t "%d more changed line(s) not shown") .Hidden}}</p>{{end}}{{else}}<p class="none">{{t "no change in the text"}}</p>{{end}}{{end}}
+
+{{define "filehead"}}<span class="op op-{{.Op}}">{{.OpLabel}}</span> {{if .Doc}}<a href="{{.Doc.Href}}"><span class="id">{{.Doc.Ref}}</span> {{.Doc.Title}}</a> {{template "status" .Doc.Status}} <code class="fpath">{{.Path}}</code>{{else}}<code>{{.Path}}</code>{{end}} <span class="counts"><span class="add">+{{.Added}}</span> <span class="del">−{{.Removed}}</span></span>{{end}}
+
+{{define "saves"}}{{template "top" .}}{{with .Body}}
+<h1>{{t "save records"}} <small>{{printf (t "%d save(s)") .Total}}</small></h1>
+<p class="lead">{{t "Each save is a snapshot of the wiki that AI made with llmw save. This page only shows them."}}</p>
+{{if .Unsaved}}<p class="notice"><a href="/saves/now">{{printf (t "%d file(s) changed since the last save") .Unsaved}}</a></p>{{end}}
+<form class="filters" action="/saves" method="get">
+  <label>{{t "scope"}} <select name="scope">{{range .Scopes}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}</select></label>
+  <button type="submit">{{t "show"}}</button>
+</form>
+{{if .Rows}}<table class="list saves">
+<thead><tr><th>{{t "save"}}</th><th>{{t "date"}}</th><th>{{t "by"}}</th><th>{{t "message"}}</th><th>{{t "files"}}</th></tr></thead>
+<tbody>{{range .Rows}}<tr>
+  <td class="num"><a href="{{.Href}}">{{.N}}</a></td>
+  <td class="date">{{.Date}}</td>
+  <td>{{.By}}</td>
+  <td><a href="{{.Href}}">{{.Msg}}</a>{{if .Source}} <span class="where">{{.Source}}</span>{{end}}</td>
+  <td class="counts">{{if .Added}}<span class="add" title="{{t "added"}}">+{{.Added}}</span> {{end}}{{if .Changed}}<span title="{{t "changed"}}">~{{.Changed}}</span> {{end}}{{if .Gone}}<span class="del" title="{{t "deleted"}}">−{{.Gone}}</span>{{end}}</td>
+</tr>{{end}}</tbody></table>
+{{if or .PrevHref .NextHref}}<p class="pager">{{if .PrevHref}}<a href="{{.PrevHref}}">{{t "newer"}}</a>{{end}} <span>{{.Page}} / {{.Pages}}</span> {{if .NextHref}}<a href="{{.NextHref}}">{{t "older"}}</a>{{end}}</p>{{end}}
+{{else}}<p class="none">{{t "No saves yet. AI saves the wiki with llmw save."}}</p>{{end}}
+{{end}}{{template "bottom" .}}{{end}}
+
+{{define "save"}}{{template "top" .}}{{with .Body}}
+<div class="crumb"><a href="/saves">{{t "save records"}}</a></div>
+{{if .Now}}<h1>{{t "unsaved changes"}}</h1>
+<p class="notice">{{t "Not saved yet. AI saves the wiki with llmw save."}}</p>
+{{else}}<h1>{{printf (t "save %d") .Save.N}} <small>{{.Save.Date}} · {{.Save.By}}</small></h1>
+<p class="lead">{{.Save.Msg}}{{if .Save.Source}} <span class="where">{{.Save.Source}}</span>{{end}}</p>{{end}}
+<p class="pager">{{if .PrevHref}}<a href="{{.PrevHref}}">{{t "previous save"}}</a>{{end}} {{if .NextHref}}<a href="{{.NextHref}}">{{t "next save"}}</a>{{end}}</p>
+{{if .Files}}<ul class="files">{{range .Files}}<li><a href="#{{.Anchor}}">{{template "filehead" .}}</a></li>{{end}}</ul>
+{{range .Files}}<details class="file" id="{{.Anchor}}"{{if not .Generated}} open{{end}}>
+<summary>{{template "filehead" .}}{{if .Generated}} <span class="where">{{t "made by llmw, folded"}}</span>{{end}}</summary>
+{{template "diff" .}}
+</details>{{end}}
+{{else}}<p class="none">{{t "no changes"}}</p>{{end}}
+{{end}}{{template "bottom" .}}{{end}}
+
+{{define "versions"}}{{template "top" .}}{{with .Body}}
+<div class="crumb"><a href="/">{{t "common"}}</a>{{if ne .Scope.Key "common"}} / <a href="/s/{{.Scope.Key}}">{{.Scope.Key}}</a>{{end}} / <a href="{{.Doc.Href}}">{{.Doc.ID}}</a></div>
+<h1><span class="id">{{.Doc.ID}}</span> {{.Doc.Title}} <small>{{t "versions"}}</small></h1>
+<p class="meta-line">{{t "file:"}} <code>{{.Path}}</code> · {{t "Versions follow this file path; a renamed file starts a new list."}}</p>
+{{if .At}}
+<div class="banner">{{printf (t "This is %s (%s), not the current text.") .At.Label .At.Date}} <a href="{{.Doc.Href}}">{{t "current text"}}</a></div>
+<div class="md">{{.AtHTML}}</div>
+{{else if .Rows}}
+{{if gt (len .Rows) 1}}<form class="filters" method="get">
+  <label>{{t "from"}} <select name="from">{{range .From}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}</select></label>
+  <label>{{t "to"}} <select name="to">{{range .To}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}</select></label>
+  <button type="submit">{{t "compare"}}</button>
+</form>
+{{with .Diff}}<div class="file"><p class="counts"><span class="add">+{{.Added}}</span> <span class="del">−{{.Removed}}</span></p>{{template "diff" .}}</div>{{end}}{{end}}
+{{end}}
+<h2>{{t "all versions"}}</h2>
+{{if .Rows}}<table class="list versions">
+<thead><tr><th>{{t "version"}}</th><th>{{t "date"}}</th><th>{{t "message"}}</th><th>{{t "lines"}}</th><th>{{t "to restore, give AI"}}</th></tr></thead>
+<tbody>{{range .Rows}}<tr>
+  <td>{{if .SaveHref}}<a href="{{.SaveHref}}">{{.Label}}</a>{{else}}<a href="/saves/now">{{.Label}}</a>{{end}}{{if .AtHref}} · <a href="{{.AtHref}}">{{t "view"}}</a>{{end}}</td>
+  <td class="date">{{.Date}}</td>
+  <td>{{.Msg}}{{if .By}} <span class="where">{{.By}}</span>{{end}}</td>
+  <td class="counts"><span class="add">+{{.Added}}</span> <span class="del">−{{.Removed}}</span></td>
+  <td>{{if .Restore}}<code class="cmd">{{.Restore}}</code>{{end}}</td>
+</tr>{{end}}</tbody></table>
+{{if .Finished}}<p class="none">{{t "This is a finished document: restoring changes its content, so AI needs your approval in your own words."}}</p>{{end}}
+{{else}}<p class="none">{{t "This document is not in any save yet."}}</p>{{end}}
+{{end}}{{template "bottom" .}}{{end}}

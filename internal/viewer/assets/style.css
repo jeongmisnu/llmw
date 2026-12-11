@@ -195,12 +195,52 @@ table.meta th { width: 1%; white-space: nowrap; font-family: inherit; }
 .docside .via { font-family: inherit; }
 svg.graph.small .node text { font-size: 12px; }
 
+/* 저장 기록·버전·설정 */
+.side .settings-link { display: inline-block; margin-top: 6px; font-size: 12px; }
+.notice { background: var(--info-bg); color: var(--fg); padding: 8px 12px; border-radius: 6px; margin: 10px 0; font-size: 14px; }
+table.list { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0 16px; }
+table.list th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12px; padding: 4px 10px 4px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.list td { padding: 7px 10px 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.list .num, table.list .date, table.list .counts { white-space: nowrap; font-variant-numeric: tabular-nums; }
+table.list .date { color: var(--muted); font-size: 13px; }
+table.list tr.pending td { background: var(--warn-bg); }
+table.list q { color: var(--fg); }
+.counts { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.counts .add, .diff .add .mk { color: var(--ok); }
+.counts .del, .diff .del .mk { color: var(--bad); }
+code.cmd { background: var(--code); padding: 1px 6px; border-radius: 4px; font-size: 12px; white-space: nowrap; user-select: all; }
+.pager { display: flex; gap: 14px; font-size: 14px; color: var(--muted); }
+.op { display: inline-block; font-size: 11px; font-weight: 600; padding: 0 6px; border-radius: 4px; background: var(--off-bg); color: var(--off); }
+.op-A { background: var(--ok-bg); color: var(--ok); } .op-D { background: #f6e1e1; color: var(--bad); }
+.fpath { color: var(--muted); font-size: 12px; }
+ul.files { list-style: none; padding: 0; margin: 8px 0 20px; font-size: 14px; }
+ul.files li { padding: 3px 0; }
+ul.files a:hover { text-decoration: none; }
+details.file, div.file { border: 1px solid var(--line); border-radius: 8px; margin: 12px 0; overflow: hidden; }
+details.file > summary { cursor: pointer; padding: 8px 12px; background: var(--panel); font-size: 14px; }
+div.file > .counts { margin: 0; padding: 6px 12px; background: var(--panel); }
+table.diff { width: 100%; border-collapse: collapse; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12.5px; line-height: 1.5; }
+table.diff td { padding: 0 8px; vertical-align: top; }
+table.diff .ln { width: 1%; text-align: right; color: var(--muted); user-select: none; white-space: nowrap; }
+table.diff .mk { width: 1%; user-select: none; }
+table.diff .tx { white-space: pre-wrap; overflow-wrap: anywhere; }
+table.diff tr.add { background: var(--ok-bg); }
+table.diff tr.del { background: #f6e1e1; }
+table.diff tr.hunk td { color: var(--muted); background: var(--panel); padding: 2px 8px; font-size: 11.5px; }
+ol.steps { padding-left: 22px; font-size: 14px; } ol.steps li { margin: 4px 0; }
+@media (prefers-color-scheme: dark) {
+  table.diff tr.del, .op-D { background: #3a2222; }
+}
+
 @media (max-width: 900px) {
   .side { padding: 12px 16px; border-right: 0; border-bottom: 1px solid var(--line); }
   .topbar { margin-bottom: 8px; }
   .menu-btn { display: inline-block; }
   .menu { display: none; }
   .menu-toggle:checked + .menu { display: block; }
+  .menu-toggle:checked ~ footer { display: block; }
+  code.cmd { white-space: normal; }
+  table.list { font-size: 13px; }
   .side footer, .key-hint { display: none; }
   .attention .cols { grid-template-columns: 1fr; gap: 0; }
   h1 { font-size: 22px; }

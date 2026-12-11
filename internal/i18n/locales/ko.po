@@ -1078,3 +1078,202 @@ msgstr "저장 %d · %s · %s · %s (파일 %d개)%s\n"
 
 msgid "… %d more omitted (-n 0 shows all)\n"
 msgstr "… %d개 더 있음 (-n 0이면 모두)\n"
+
+# web viewer: save records, versions, settings
+msgid "%d file(s) changed since the last save"
+msgstr "마지막 저장 뒤 바뀐 파일 %d개"
+
+msgid "%d more changed line(s) not shown"
+msgstr "바뀐 줄 %d개는 더 보이지 않는다"
+
+msgid "%d save(s)"
+msgstr "저장 %d개"
+
+msgid "%d version(s)"
+msgstr "버전 %d개"
+
+msgid "A newer llmw is out: %d commit(s) ahead, latest %s (%s, %s)."
+msgstr "새 llmw가 있다: 커밋 %d개 앞섬, 최신 %s (%s, %s)."
+
+msgid "Build the new llmw from its source:"
+msgstr "llmw 소스에서 새로 빌드한다:"
+
+msgid "Changes to this finished document, newest first."
+msgstr "끝맺은 문서의 수정 이력, 최신순."
+
+msgid "Copy the built files into the wiki:"
+msgstr "빌드한 파일을 위키에 넣는다:"
+
+msgid "Could not check for a new version: %s"
+msgstr "새 버전을 확인하지 못했다: %s"
+
+msgid "Each save is a snapshot of the wiki that AI made with llmw save. This page only shows them."
+msgstr "저장 하나는 AI가 llmw save로 남긴 위키의 한 시점이다. 이 화면은 보기만 한다."
+
+msgid "No saves yet. AI saves the wiki with llmw save."
+msgstr "아직 저장 기록이 없다. AI가 llmw save로 저장한다."
+
+msgid "Not saved yet. AI saves the wiki with llmw save."
+msgstr "아직 저장 전이다. AI가 llmw save로 저장한다."
+
+msgid "Reads the latest commit of the public llmw repository from GitHub. Nothing from the wiki is sent."
+msgstr "공개 llmw 저장소의 최신 커밋을 GitHub에서 읽는다. 위키 내용은 보내지 않는다."
+
+msgid "The latest llmw is %s (%s, %s). This build's version cannot be compared with it."
+msgstr "최신 llmw는 %s (%s, %s)이다. 이 빌드의 버전은 그것과 견줄 수 없다."
+
+msgid "This document is not in any save yet."
+msgstr "이 문서는 아직 저장된 적이 없다."
+
+msgid "This is %s (%s), not the current text."
+msgstr "%s (%s) 시점의 내용이다. 지금 내용이 아니다."
+
+msgid "This is a finished document: restoring changes its content, so AI needs your approval in your own words."
+msgstr "끝맺은 문서다. 되돌리면 내용이 바뀌므로 AI에게 허락을 직접 말로 줘야 한다."
+
+msgid "This is the latest llmw."
+msgstr "최신 llmw다."
+
+msgid "This page only shows settings. To change them, ask AI to run the commands below."
+msgstr "이 화면은 보기만 한다. 바꾸려면 아래 명령을 AI에게 맡긴다."
+
+msgid "Update the text llmw wrote into AGENTS.md:"
+msgstr "llmw가 AGENTS.md에 쓴 안내를 새 판으로 바꾼다:"
+
+msgid "Versions follow this file path; a renamed file starts a new list."
+msgstr "버전은 이 파일 경로를 따른다. 이름이 바뀐 파일은 새로 시작한다."
+
+msgid "added"
+msgstr "추가"
+
+msgid "all versions"
+msgstr "모든 버전"
+
+msgid "approval"
+msgstr "허락"
+
+msgid "by"
+msgstr "누가"
+
+msgid "cannot read the save records: "
+msgstr "저장 기록을 읽을 수 없다: "
+
+msgid "changed"
+msgstr "수정"
+
+msgid "check for a new version"
+msgstr "새 버전 확인"
+
+msgid "compare"
+msgstr "비교"
+
+msgid "current text"
+msgstr "지금 내용"
+
+msgid "deleted"
+msgstr "삭제"
+
+msgid "files"
+msgstr "파일"
+
+msgid "folder"
+msgstr "폴더"
+
+msgid "from"
+msgstr "이전"
+
+msgid "from line %d"
+msgstr "%d번째 줄부터"
+
+msgid "history file"
+msgstr "이력 파일 원문"
+
+msgid "language"
+msgstr "언어"
+
+msgid "last: save %d, %s"
+msgstr "마지막: 저장 %d, %s"
+
+msgid "lines"
+msgstr "줄"
+
+msgid "made by llmw, folded"
+msgstr "llmw가 만든 파일, 접어 둠"
+
+msgid "message"
+msgstr "메시지"
+
+msgid "newer"
+msgstr "더 새로운 저장"
+
+msgid "next save"
+msgstr "다음 저장"
+
+msgid "no change in the text"
+msgstr "글 내용은 같다"
+
+msgid "not saved"
+msgstr "저장 안 됨"
+
+msgid "not seen yet"
+msgstr "확인 전"
+
+msgid "now (not saved)"
+msgstr "지금 (저장 전)"
+
+msgid "older"
+msgstr "더 오래된 저장"
+
+msgid "previous save"
+msgstr "이전 저장"
+
+msgid "program"
+msgstr "실행 파일"
+
+msgid "reason and change"
+msgstr "이유와 변경"
+
+msgid "save"
+msgstr "저장"
+
+msgid "save "
+msgstr "저장 "
+
+msgid "save %d"
+msgstr "저장 %d"
+
+msgid "save records"
+msgstr "저장 기록"
+
+msgid "saves"
+msgstr "저장"
+
+msgid "settings"
+msgstr "설정"
+
+msgid "to"
+msgstr "이후"
+
+msgid "to restore, give AI"
+msgstr "되돌리려면 AI에게"
+
+msgid "to undo, give AI"
+msgstr "되돌리려면 AI에게"
+
+msgid "to update, give AI"
+msgstr "업데이트하려면 AI에게"
+
+msgid "unsaved changes"
+msgstr "저장 안 된 변경"
+
+msgid "version"
+msgstr "버전"
+
+msgid "versions"
+msgstr "버전"
+
+msgid "view"
+msgstr "보기"
+
+msgid "wiki"
+msgstr "위키"

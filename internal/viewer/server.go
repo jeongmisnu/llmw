@@ -49,6 +49,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /search", s.search)
 	mux.HandleFunc("GET /graph", s.graphPage)
 	mux.HandleFunc("GET /raw/{path...}", s.raw)
+	mux.HandleFunc("GET /saves", s.saves)
+	mux.HandleFunc("GET /saves/{n}", s.save)
+	mux.HandleFunc("GET /d/{key}/{id}/versions", s.versions)
+	mux.HandleFunc("GET /settings", s.settings)
 	return readOnly(mux)
 }
 
@@ -220,6 +224,8 @@ type docView struct {
 	Incoming  []linkRow // 이 문서를 가리키는 문서
 	Banner    template.HTML
 	History   string
+	Changes   []historyRow // 끝맺은 문서의 수정 이력, 최신순
+	Versions  int          // 이 문서가 바뀐 저장 수
 	Graph     template.HTML
 	GraphHref string
 }
@@ -461,7 +467,9 @@ func (s *Server) doc(w http.ResponseWriter, r *http.Request) {
 	if _, err := os.Stat(hist); err == nil {
 		rel, _ := filepath.Rel(wk.Root, hist)
 		v.History = "/raw/" + filepath.ToSlash(rel)
+		v.Changes = historyRows(wk, d)
 	}
+	v.Versions = savedCount(s.Root, d.Path)
 	p := s.base(wk, d.ID+" "+d.Title, key)
 	p.Body = v
 	s.render(w, "doc", p)

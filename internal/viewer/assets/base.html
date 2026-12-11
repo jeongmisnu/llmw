@@ -19,7 +19,7 @@
   </form>
   <input type="checkbox" id="menu" class="menu-toggle">
   <div class="menu">
-  <div class="tools"><a href="/graph">{{t "link graph"}}</a><a href="/search">{{t "keyword search"}}</a></div>
+  <div class="tools"><a href="/graph">{{t "link graph"}}</a><a href="/search">{{t "keyword search"}}</a><a href="/saves">{{t "save records"}}</a></div>
   <nav>
     {{range .Nav}}<a class="scope{{if .Current}} on{{end}}" href="{{if eq .Key "common"}}/{{else}}/s/{{.Key}}{{end}}" title="{{.Key}} · {{.Title}}">
       <span class="key">{{.Key}}</span><span class="name">{{.Title}}</span>
@@ -30,6 +30,7 @@
   <footer>
     <div class="path" title="{{t "wiki root"}}">{{.Root}}</div>
     <div>llmw {{.Version}} · {{t "reload for the latest"}}</div>
+    <a class="settings-link" href="/settings">{{t "settings"}}</a>
   </footer>
 </aside>
 <main>

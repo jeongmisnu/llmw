@@ -1,0 +1,145 @@
+package viewer
+
+// 설정 화면 (위키 SPEC-viewer-history 화면 6). 보기만 한다: llmw 버전과 위키 저장 상태를 보이고,
+// 사용자가 "새 버전 확인"을 누를 때만 공개 저장소의 최신 커밋을 GitHub에서 읽는다.
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"os"
+	"strings"
+	"time"
+
+	"github.com/jeongmisnu/llmw/internal/i18n"
+	"github.com/jeongmisnu/llmw/internal/store"
+)
+
+// UpdateAPI는 새 버전을 확인하는 GitHub API 주소 (테스트에서 바꾼다). 위키 내용·경로는 보내지 않는다.
+var UpdateAPI = "https://api.github.com/repos/jeongmisnu/llmw"
+
+type updateCheck struct {
+	Checked, Latest, Unknown bool
+	Behind                   int
+	Head, HeadDate, HeadMsg  string
+	Error                    string
+}
+
+type settingsView struct {
+	Version, Exe, Lang, Root string
+	Saves, Unsaved           int
+	LastSave                 *saveRow
+	Update                   updateCheck
+	Source                   string
+}
+
+// buildCommit은 버전 문자열에서 커밋 부분 (예: "c7455db-dirty" → "c7455db"). 커밋이 아니면 "".
+func buildCommit(v string) string {
+	v = strings.TrimSuffix(v, "-dirty")
+	if i := strings.LastIndex(v, "-g"); i >= 0 { // git describe: v1.2-3-gabc1234
+		v = v[i+2:]
+	}
+	if len(v) < 7 {
+		return ""
+	}
+	for _, c := range v {
+		if !strings.ContainsRune("0123456789abcdef", c) {
+			return ""
+		}
+	}
+	return v
+}
+
+func getJSON(ctx context.Context, u string, out any) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Accept", "application/vnd.github+json")
+	req.Header.Set("User-Agent", "llmw")
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return fmt.Errorf("HTTP %d", res.StatusCode)
+	}
+	return json.NewDecoder(res.Body).Decode(out)
+}
+
+// checkUpdate는 공개 저장소 main의 최신 커밋과 지금 버전을 견준다.
+func checkUpdate(ctx context.Context, version string) updateCheck {
+	u := updateCheck{Checked: true}
+	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
+	defer cancel()
+	var head struct {
+		SHA    string `json:"sha"`
+		Commit struct {
+			Message string `json:"message"`
+			Author  struct {
+				Date string `json:"date"`
+			} `json:"author"`
+		} `json:"commit"`
+	}
+	if err := getJSON(ctx, UpdateAPI+"/commits/main", &head); err != nil {
+		u.Error = err.Error()
+		return u
+	}
+	u.Head = head.SHA
+	if len(u.Head) > 7 {
+		u.Head = u.Head[:7]
+	}
+	u.HeadMsg, _, _ = strings.Cut(head.Commit.Message, "\n")
+	if len(head.Commit.Author.Date) >= 10 {
+		u.HeadDate = head.Commit.Author.Date[:10]
+	}
+	mine := buildCommit(version)
+	if mine == "" {
+		u.Unknown = true
+		return u
+	}
+	if strings.HasPrefix(head.SHA, mine) {
+		u.Latest = true
+		return u
+	}
+	var cmp struct {
+		Status  string `json:"status"`
+		AheadBy int    `json:"ahead_by"`
+	}
+	if err := getJSON(ctx, UpdateAPI+"/compare/"+mine+"...main", &cmp); err != nil {
+		u.Unknown = true // 공개 저장소에 없는 커밋 (직접 고친 빌드 등)
+		return u
+	}
+	u.Behind = cmp.AheadBy
+	u.Latest = cmp.AheadBy == 0
+	return u
+}
+
+func (s *Server) settings(w http.ResponseWriter, r *http.Request) {
+	wk := s.load(w)
+	if wk == nil {
+		return
+	}
+	v := settingsView{Version: s.Version, Lang: i18n.Lang(), Root: s.Root, Source: "https://github.com/jeongmisnu/llmw"}
+	if exe, err := os.Executable(); err == nil {
+		v.Exe = exe
+	}
+	if st, err := store.Open(s.Root); err == nil {
+		v.Saves = len(st.Saves)
+		if last := st.Last(); last != nil {
+			row := saveRowOf(last)
+			v.LastSave = &row
+		}
+		if ch, err := st.Changes(); err == nil {
+			v.Unsaved = len(ch)
+		}
+	}
+	if r.URL.Query().Get("check") == "1" {
+		v.Update = checkUpdate(r.Context(), s.Version)
+	}
+	p := s.base(wk, T("settings"), "")
+	p.Body = v
+	s.render(w, "settings", p)
+}

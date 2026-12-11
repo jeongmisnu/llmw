@@ -1,0 +1,31 @@
+{{define "settings"}}{{template "top" .}}{{with .Body}}
+<h1>{{t "settings"}}</h1>
+<p class="lead">{{t "This page only shows settings. To change them, ask AI to run the commands below."}}</p>
+<h2>llmw</h2>
+<table class="meta">
+<tr><th>{{t "version"}}</th><td><code>{{.Version}}</code></td></tr>
+<tr><th>{{t "program"}}</th><td><code>{{.Exe}}</code></td></tr>
+<tr><th>{{t "language"}}</th><td><code>{{.Lang}}</code></td></tr>
+<tr><th>{{t "source"}}</th><td><a href="{{.Source}}">{{.Source}}</a></td></tr>
+</table>
+{{with .Update}}{{if .Checked}}<div class="notice">
+{{if .Error}}{{printf (t "Could not check for a new version: %s") .Error}}
+{{else if .Latest}}{{t "This is the latest llmw."}}
+{{else if .Unknown}}{{printf (t "The latest llmw is %s (%s, %s). This build's version cannot be compared with it.") .Head .HeadDate .HeadMsg}}
+{{else}}{{printf (t "A newer llmw is out: %d commit(s) ahead, latest %s (%s, %s).") .Behind .Head .HeadDate .HeadMsg}}{{end}}
+</div>{{end}}{{end}}
+<form class="filters" action="/settings" method="get"><input type="hidden" name="check" value="1"><button type="submit">{{t "check for a new version"}}</button>
+<span class="where">{{t "Reads the latest commit of the public llmw repository from GitHub. Nothing from the wiki is sent."}}</span></form>
+<h3>{{t "to update, give AI"}}</h3>
+<ol class="steps">
+<li>{{t "Build the new llmw from its source:"}} <code class="cmd">./build.sh</code></li>
+<li>{{t "Copy the built files into the wiki:"}} <code class="cmd">cp dist/llmw-* {{.Root}}/cli/bin/</code></li>
+<li>{{t "Update the text llmw wrote into AGENTS.md:"}} <code class="cmd">llmw upgrade</code></li>
+</ol>
+<h2>{{t "wiki"}}</h2>
+<table class="meta">
+<tr><th>{{t "folder"}}</th><td><code>{{.Root}}</code></td></tr>
+<tr><th>{{t "saves"}}</th><td><a href="/saves">{{printf (t "%d save(s)") .Saves}}</a>{{with .LastSave}} · {{printf (t "last: save %d, %s") .N .Date}}{{end}}</td></tr>
+<tr><th>{{t "not saved"}}</th><td>{{if .Unsaved}}<a href="/saves/now">{{printf (t "%d file(s) changed since the last save") .Unsaved}}</a>{{else}}{{t "none"}}{{end}}</td></tr>
+</table>
+{{end}}{{template "bottom" .}}{{end}}

@@ -1,0 +1,194 @@
+package viewer
+
+import (
+	"context"
+	"io/fs"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/jeongmisnu/llmw/internal/store"
+	"github.com/jeongmisnu/llmw/internal/wiki"
+)
+
+// copyFixture는 테스트 위키를 임시 폴더로 복사한다 (저장 기록을 쓰므로 원본을 건드리지 않게).
+func copyFixture(t *testing.T) string {
+	t.Helper()
+	src, _ := filepath.Abs("../wiki/testdata/fixture")
+	dst := t.TempDir()
+	err := filepath.WalkDir(src, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, _ := filepath.Rel(src, p)
+		if d.IsDir() {
+			return os.MkdirAll(filepath.Join(dst, rel), 0o755)
+		}
+		b, err := os.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		return os.WriteFile(filepath.Join(dst, rel), b, 0o644)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return dst
+}
+
+func commit(t *testing.T, root, msg string) {
+	t.Helper()
+	st, err := store.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ch, err := st.Changes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.Commit(ch, store.Save{Date: "2026-12-12 10:00", By: "AI", Message: msg}, nil); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func edit(t *testing.T, root, rel, old, new string) {
+	t.Helper()
+	p := filepath.Join(root, rel)
+	b, err := os.ReadFile(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), old) {
+		t.Fatalf("%s: %q 없음", rel, old)
+	}
+	if err := os.WriteFile(p, []byte(strings.Replace(string(b), old, new, 1)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestVersions(t *testing.T) {
+	root := copyFixture(t)
+	s, err := New(root, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := s.Handler()
+
+	// 저장 전: 빈 목록
+	if code, body := get(t, h, "GET", "/saves"); code != 200 || !strings.Contains(body, "아직 저장 기록이 없다") {
+		t.Errorf("/saves (빈 기록): %d", code)
+	}
+	commit(t, root, "처음 저장")
+	edit(t, root, "decisions/ADR-0003.md", "summary: 새 결정", "summary: 고친 결정")
+	commit(t, root, "ADR-0003 요약 고침")
+	edit(t, root, "decisions/ADR-0003.md", "없는 링크", "아직 저장 안 한 줄")
+
+	// 끝맺은 문서의 수정 이력
+	wk, err := wiki.Load(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := wk.Resolve("ADR-0003", wiki.Common)
+	hist, _ := wk.LoadHistory(d)
+	if err := hist.Append(&wiki.Entry{Date: "2026-12-12", Kind: wiki.KindTypo, Actor: "AI", State: wiki.StatePending, Note: "요약 오타"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := hist.Append(&wiki.Entry{Date: "2026-12-12", Kind: wiki.KindEdit, Actor: "AI", State: wiki.StateNone, Note: "결정 보강", Approved: "그렇게 바꿔"}); err != nil {
+		t.Fatal(err)
+	}
+
+	cases := []struct {
+		url  string
+		code int
+		want []string
+	}{
+		{"/saves", 200, []string{"처음 저장", "ADR-0003 요약 고침", `href="/saves/2"`, `href="/saves/now"`}},
+		{"/saves?scope=myapp", 200, []string{"처음 저장"}},
+		{"/saves?scope=nope", 404, nil},
+		{"/saves/2", 200, []string{"저장 2", `<td class="mk">-</td><td class="tx">summary: 새 결정</td>`, `<td class="mk">+</td><td class="tx">summary: 고친 결정</td>`, `href="/saves/1"`, `href="/d/common/ADR-0003"`}},
+		{"/saves/1", 200, []string{"추가", `href="/saves/2"`}},
+		{"/saves/now", 200, []string{"아직 저장 전이다", "아직 저장 안 한 줄"}},
+		{"/saves/99", 404, nil},
+		{"/saves/abc", 404, nil},
+		{"/d/common/ADR-0003", 200, []string{`href="/d/common/ADR-0003/versions"`, "버전 2개", "수정 이력", "요약 오타", "확인 전", "<q>그렇게 바꿔</q>", "llmw revert ADR-0003 2"}},
+		{"/d/common/ADR-0003/versions", 200, []string{"지금 (저장 전)", "llmw restore ADR-0003 --save 1", "아직 저장 안 한 줄", "끝맺은 문서다"}},
+		{"/d/common/ADR-0003/versions?from=1&to=2", 200, []string{"summary: 고친 결정"}},
+		{"/d/common/ADR-0003/versions?at=1", 200, []string{"지금 내용이 아니다", "없는 링크"}},
+		{"/d/common/ADR-0003/versions?at=99", 404, nil},
+		{"/d/common/ADR-0003/versions?from=x", 404, nil},
+		{"/d/myapp/ADR-0001/versions", 200, []string{"llmw restore myapp:ADR-0001 --save 1"}},
+		{"/d/common/NOPE/versions", 404, nil},
+		{"/settings", 200, []string{"설정", "test", "저장 2개", "마지막 저장 뒤 바뀐 파일"}},
+	}
+	for _, c := range cases {
+		code, body := get(t, h, "GET", c.url)
+		if code != c.code {
+			t.Errorf("%s: %d (기대 %d)", c.url, code, c.code)
+			continue
+		}
+		for _, w := range c.want {
+			if !strings.Contains(body, w) {
+				t.Errorf("%s: %q 없음", c.url, w)
+			}
+		}
+	}
+	for _, m := range []string{"POST", "PUT", "DELETE"} {
+		for _, u := range []string{"/saves", "/saves/1", "/d/common/ADR-0003/versions", "/settings"} {
+			if code, _ := get(t, h, m, u); code != http.StatusMethodNotAllowed {
+				t.Errorf("%s %s: %d, 405여야 함", m, u, code)
+			}
+		}
+	}
+	// 화면을 보는 것만으로 저장 기록이 늘지 않는다.
+	st, _ := store.Open(root)
+	if len(st.Saves) != 2 {
+		t.Errorf("저장 수 %d, 2여야 함", len(st.Saves))
+	}
+}
+
+func TestCheckUpdate(t *testing.T) {
+	gh := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/commits/main":
+			w.Write([]byte(`{"sha":"abcdef1234567890","commit":{"message":"Add things\n\nbody","author":{"date":"2026-12-12T01:02:03Z"}}}`))
+		case "/compare/1234567...main":
+			w.Write([]byte(`{"status":"ahead","ahead_by":3}`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer gh.Close()
+	old := UpdateAPI
+	UpdateAPI = gh.URL
+	defer func() { UpdateAPI = old }()
+
+	if u := checkUpdate(context.Background(), "abcdef1"); !u.Latest {
+		t.Errorf("같은 커밋: %+v", u)
+	}
+	if u := checkUpdate(context.Background(), "1234567-dirty"); u.Latest || u.Behind != 3 || u.Head != "abcdef1" || u.HeadMsg != "Add things" || u.HeadDate != "2026-12-12" {
+		t.Errorf("뒤처진 커밋: %+v", u)
+	}
+	if u := checkUpdate(context.Background(), "fedcba9"); !u.Unknown {
+		t.Errorf("모르는 커밋: %+v", u)
+	}
+	if u := checkUpdate(context.Background(), "0.0.1-dev"); !u.Unknown {
+		t.Errorf("개발 빌드: %+v", u)
+	}
+
+	root, _ := filepath.Abs("../wiki/testdata/fixture")
+	s, _ := New(root, "1234567")
+	if code, body := get(t, s.Handler(), "GET", "/settings?check=1"); code != 200 || !strings.Contains(body, "커밋 3개 앞섬") {
+		t.Errorf("/settings?check=1: %d", code)
+	}
+}
+
+func TestBuildCommit(t *testing.T) {
+	for in, want := range map[string]string{"c7455db": "c7455db", "c7455db-dirty": "c7455db", "v1.2-3-gabc1234": "abc1234", "0.0.1-dev": "", "test": ""} {
+		if got := buildCommit(in); got != want {
+			t.Errorf("%q → %q, 기대 %q", in, got, want)
+		}
+	}
+}
