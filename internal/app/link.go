@@ -259,9 +259,16 @@ func doLink(e *Env, key string, agents []string, path string) int {
 		link += "path: " + path + "\n"
 	}
 	link += "agents: " + wiki.FormatList(agents) + "\n"
-	steps := []struct{ p, text string }{
-		{filepath.Join(repo, locate.LinkFile), link},
-		{filepath.Join(repo, "AGENTS.md"), upsertBlock(readOrEmpty(filepath.Join(repo, "AGENTS.md")), AgentsBlock(key))},
+	steps := []struct{ p, text string }{{filepath.Join(repo, locate.LinkFile), link}}
+	oldKey := ""
+	if l, err := locate.ReadLink(filepath.Join(repo, locate.LinkFile)); err == nil {
+		oldKey = l.Key
+	}
+	// 손댄 블록은 덮어쓰지 않는다 (SPEC-agents-upgrade). 나머지 연결은 그대로 한다.
+	if text, err := linkBlock(readOrEmpty(filepath.Join(repo, "AGENTS.md")), key, oldKey); err != nil {
+		fmt.Fprintln(e.Out, "  "+err.Error())
+	} else {
+		steps = append(steps, struct{ p, text string }{filepath.Join(repo, "AGENTS.md"), text})
 	}
 	for _, a := range agents {
 		if f := Agents[a]; f != "" {

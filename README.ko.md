@@ -100,6 +100,17 @@ go run ./cmd/llmw help     # 설치 없이 실행
 
 테스트: `go test ./...`
 
+### llmw 업데이트
+
+새 `llmw`를 설치하면 `llmw guide`, `llmw context`, 도움말, 검사 규칙은 바로 새 내용이 됩니다. `init`과 `link`가 파일에 써 넣은 글은 저절로 바뀌지 않습니다: 연결된 저장소마다 `AGENTS.md`의 `llmw` 블록, 그리고 위키의 `AGENTS.md`입니다. 이렇게 새로 씁니다.
+
+```sh
+cd ~/code/myapp && llmw upgrade --dry-run   # 무엇이 바뀔지 보기
+llmw upgrade
+```
+
+`llmw`는 이제까지 써 넣은 그 글의 모든 판을 갖고 있어, 지금 글이 그 판 중 하나와 글자까지 같을 때만 바꿉니다. 사용자나 다른 AI가 손댔거나 `<!-- llmw -->` 표시의 짝이 맞지 않으면 파일을 그대로 두고 알립니다. `llmw upgrade --show`로 새 글을 보고 손으로 합치면 됩니다. 블록 밖의 글은 건드리지 않고, `llmw link`도 같은 규칙을 따릅니다. 글이 옛 판이면 `llmw context`가 한 줄로 알려 줍니다. 연결된 저장소마다 한 번씩 실행합니다.
+
 ---
 
 ## 빠른 시작
@@ -241,6 +252,7 @@ my-wiki/
 | `llmw init` | 코드 저장소를 묻기 방식으로 연결. `init --wiki [경로]`는 새 위키, `init --hooks`는 위키 저장소 자체의 훅 |
 | `llmw link <키> --agents claude,gpt,gemini` | 묻지 않는 `init` |
 | `llmw unlink` | `link` 되돌리기 |
+| `llmw upgrade [--dry-run] [--show]` | llmw 업데이트 뒤 `AGENTS.md`의 `llmw` 안내를 새로 쓰기. 누가 손댔으면 그대로 두고 알림 ([llmw 업데이트](#llmw-업데이트)) |
 | `llmw serve [--open]` | 읽기 전용 웹 뷰어 (아래) |
 
 알아 둘 종료 코드: `4`는 끝맺은 문서가 사용자의 허락 없이 바뀌려 해서 거부했다는 뜻입니다.

@@ -219,3 +219,6 @@ msgstr "%s: 이 문서는 스킬 %s 사용. 다루기 전에 불러온다 (이�
 
 msgid "# llmw context · wiki %s · scope %s · save %s"
 msgstr "# llmw context · 위키 %s · 범위 %s · 저장 %s"
+
+msgid "- The llmw text in AGENTS.md is an old version: `llmw upgrade` updates it (tell the user)"
+msgstr "- AGENTS.md의 llmw 안내가 옛 판이다: `llmw upgrade`로 새로 쓸 수 있다 (사용자에게 알린다)"

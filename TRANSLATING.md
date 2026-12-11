@@ -61,12 +61,17 @@ internal/i18n/
     agents-block.md    block llmw link writes into a code repository's AGENTS.md ({{key}} = project key)
   content/ko/          Korean wiki pack: the same files, plus
     wiki.po            short wiki texts (English msgid → Korean)
+  past/<lang>/         every version llmw ever wrote of AGENTS.md and agents-block.md, oldest first
+    AGENTS/<n>.md      (llmw upgrade replaces only text that is exactly one of them)
+    agents-block/<n>.md
 internal/app/help/
   en/overview.txt      llmw help
   en/commands.txt      llmw help <command>, one section per command
   ko/overview.txt
   ko/commands.txt
 ```
+
+When you change `content/<lang>/AGENTS.md` or `agents-block.md`, or add a language, copy the new text to `past/<lang>/AGENTS/` or `past/<lang>/agents-block/` under the next number. That lets `llmw upgrade` recognize the text users already have; a test tells you if you forget. Never delete old versions.
 
 ### Message files (`locales/<lang>.po`)
 
