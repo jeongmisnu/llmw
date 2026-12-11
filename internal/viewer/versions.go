@@ -32,23 +32,23 @@ type fileDiff struct {
 	Op, OpLabel, Path, Anchor string
 	Doc                       *docRow
 	Lines                     []diffLine
-	Added, Removed, Hidden    int // Hidden: 너무 길어 보이지 않은 줄 수
+	Added, Removed, Hidden    int  // Hidden: 너무 길어 보이지 않은 줄 수
 	Generated                 bool // INDEX.md: 접어 둔다
 }
 
 type saveRow struct {
-	N                     int
-	Href, Date, By, Msg   string
-	Source                string
-	Added, Changed, Gone  int
+	N                    int
+	Href, Date, By, Msg  string
+	Source               string
+	Added, Changed, Gone int
 }
 
 type savesView struct {
-	Rows            []saveRow
-	Total, Unsaved  int
-	Scope           string
-	Scopes          []option
-	Page, Pages     int
+	Rows               []saveRow
+	Total, Unsaved     int
+	Scope              string
+	Scopes             []option
+	Page, Pages        int
 	PrevHref, NextHref string
 }
 
@@ -60,12 +60,12 @@ type saveView struct {
 }
 
 type versionRow struct {
-	N                     int // 0 = 지금(저장 전)
-	Label, Date, By, Msg  string
-	SaveHref, AtHref      string
-	Op                    string
-	Added, Removed        int
-	Restore               string // AI에게 건넬 되돌리기 명령
+	N                    int // 0 = 지금(저장 전)
+	Label, Date, By, Msg string
+	SaveHref, AtHref     string
+	Op                   string
+	Added, Removed       int
+	Restore              string // AI에게 건넬 되돌리기 명령
 }
 
 type versionsView struct {
@@ -495,10 +495,10 @@ func (s *Server) versions(w http.ResponseWriter, r *http.Request) {
 // ---- 수정 이력 (끝맺은 문서, ADR-0006) ----
 
 type historyRow struct {
-	N                              int
-	Date, Kind, Actor, Note        string
-	Fields, Approved, Revert       string
-	Pending                        bool
+	N                        int
+	Date, Kind, Actor, Note  string
+	Fields, Approved, Revert string
+	Pending                  bool
 }
 
 func historyRows(wk *wiki.Wiki, d *wiki.Doc) []historyRow {

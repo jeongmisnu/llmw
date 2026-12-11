@@ -18,6 +18,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: stable
-      - run: test -z "$(gofmt -l .)" || { gofmt -l .; gofmt -d .; exit 1; }
       - run: go vet ./...
       - run: go test ./...
+      - if: always()
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; gofmt -d .; exit 1; }
