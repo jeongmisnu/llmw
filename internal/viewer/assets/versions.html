@@ -18,7 +18,7 @@
   <td class="num"><a href="{{.Href}}">{{.N}}</a></td>
   <td class="date">{{.Date}}</td>
   <td>{{.By}}</td>
-  <td><a href="{{.Href}}">{{.Msg}}</a>{{if .Source}} <span class="where">{{.Source}}</span>{{end}}</td>
+  <td><a class="msg" href="{{.Href}}" title="{{.Msg}}">{{.Msg}}</a>{{if .Source}} <span class="where">{{.Source}}</span>{{end}}</td>
   <td class="counts">{{if .Added}}<span class="add" title="{{t "added"}}">+{{.Added}}</span> {{end}}{{if .Changed}}<span title="{{t "changed"}}">~{{.Changed}}</span> {{end}}{{if .Gone}}<span class="del" title="{{t "deleted"}}">−{{.Gone}}</span>{{end}}</td>
 </tr>{{end}}</tbody></table>
 {{if or .PrevHref .NextHref}}<p class="pager">{{if .PrevHref}}<a href="{{.PrevHref}}">{{t "newer"}}</a>{{end}} <span>{{.Page}} / {{.Pages}}</span> {{if .NextHref}}<a href="{{.NextHref}}">{{t "older"}}</a>{{end}}</p>{{end}}

@@ -1230,9 +1230,6 @@ msgstr "이전 저장"
 msgid "program"
 msgstr "실행 파일"
 
-msgid "reason and change"
-msgstr "이유와 변경"
-
 msgid "save"
 msgstr "저장"
 

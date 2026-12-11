@@ -203,7 +203,14 @@ table.list th { text-align: left; font-weight: 500; color: var(--muted); font-si
 table.list td { padding: 7px 10px 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 table.list .num, table.list .date, table.list .counts { white-space: nowrap; font-variant-numeric: tabular-nums; }
 table.list .date { color: var(--muted); font-size: 13px; }
-table.list tr.pending td { background: var(--warn-bg); }
+ul.hist { list-style: none; padding: 0; margin: 8px 0; font-size: 14px; }
+ul.hist li { padding: 8px 10px; border-bottom: 1px solid var(--line); }
+ul.hist li.pending { background: var(--warn-bg); border-radius: 6px; }
+ul.hist .hl { color: var(--muted); font-size: 13px; }
+ul.hist .hl b { color: var(--fg); }
+ul.hist .appr { margin-top: 2px; }
+ul.hist code.cmd { white-space: normal; }
+table.saves .msg { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 table.list q { color: var(--fg); }
 .counts { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--muted); }
 .counts .add, .diff .add .mk { color: var(--ok); }
