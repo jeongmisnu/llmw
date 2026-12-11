@@ -1,0 +1,23 @@
+# Temporary: run the tests for this branch (no Go on the author's machine). Removed before merge.
+name: tmp-viewer-test
+on:
+  pull_request:
+  push:
+    branches: [viewer-versions]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - run: test -z "$(gofmt -l .)" || { gofmt -l .; gofmt -d .; exit 1; }
+      - run: go vet ./...
+      - run: go test ./...
