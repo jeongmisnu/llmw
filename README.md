@@ -10,7 +10,7 @@ A small CLI that gives AI coding tools a memory of your plans and decisions.
 > **Changed in this version:** earlier versions ran `git pull` and `git push` in `llmw sync`, so a wiki with a remote was uploaded to it. That is gone: `llmw sync` has been removed and `llmw save` never leaves your computer. If you used an earlier version, check whether your wiki has a remote (`git -C <wiki> remote -v`), remove it or the remote copy if you did not want it there, and run `llmw import-git` once to keep your history.
 
 > **Early release.** This is the tool as its author uses it every day, opened early to hear what other users think. Expect rough edges.
-> **Language:** help, messages, errors and the web viewer come in **English** (default) and **Korean**. Pick one with `--lang ko`, `LLMW_LANG=ko`, or a `lang: ko` line in `~/.config/llmw/config`; otherwise `llmw` follows your system locale (`LANG=ko_KR.UTF-8` → Korean). See `llmw help lang`.
+> **Language:** help, messages, errors and the web viewer come in **English** (default) and **Korean**. Pick one with `--lang ko`, `LLMW_LANG=ko`, or a `lang: ko` line in `~/.config/llmw/config`; otherwise `llmw` follows your system locale (`LANG=ko_KR.UTF-8` → Korean; on Windows, the Windows display language). See `llmw help lang`.
 > Each wiki also has its own language (`lang:` in `.llmw/config`) for what llmw writes into it and what the AI reads: templates, `INDEX.md`, change history, `llmw guide` and `llmw context`. `llmw init --wiki` uses your output language. Example wikis: [`example/`](example/) in English, [`example-ko/`](example-ko/) in Korean. Want another language? See [TRANSLATING.md](TRANSLATING.md).
 
 ---
@@ -97,11 +97,28 @@ Or build from source:
 git clone https://github.com/jeongmisnu/llmw
 cd llmw
 go run ./cmd/llmw help     # run without installing
-./build.sh                 # vet, test, and build Linux/macOS binaries into dist/
-./vendor.sh ~/my-wiki      # build, then copy the binaries and a launcher into ~/my-wiki/cli/bin
+./build.sh                 # vet, test, and build Linux, macOS and Windows binaries into dist/
+./vendor.sh ~/my-wiki      # build, then copy the binaries and launchers into ~/my-wiki/cli/bin
 ```
 
 Tests: `go test ./...`
+
+### Windows
+
+`llmw` runs on Windows 10 and 11 (x64; an ARM64 build is included too) in PowerShell, Command Prompt and Git Bash.
+
+1. Install Go from [go.dev/dl](https://go.dev/dl/), then in PowerShell:
+
+   ```powershell
+   go install github.com/jeongmisnu/llmw/cmd/llmw@latest
+   llmw --version
+   ```
+
+   `go install` puts `llmw.exe` in `%USERPROFILE%\go\bin`, which the Go installer adds to `PATH`. If `llmw` is not found, open a new terminal.
+2. Paths work either way: `llmw init --wiki C:\Users\me\my-wiki` or `llmw init --wiki ~/my-wiki` (`~` is your user folder, `C:\Users\<you>`). The settings file is `%USERPROFILE%\.config\llmw\config`.
+3. To build from source, run `./build.sh` and `./vendor.sh` in Git Bash (comes with [Git for Windows](https://gitforwindows.org/)). `vendor.sh` adds `cli\bin\llmw.cmd`, so `cli\bin\llmw` works from PowerShell and Command Prompt too.
+
+Session start hooks work on Windows as well (see [Session start hooks](#session-start-hooks)).
 
 ---
 
@@ -279,7 +296,17 @@ So that you never have to say "read the wiki first", `llmw init` installs a sess
 | Codex (GPT) | reads `AGENTS.md` directly | `.codex/hooks.json` | **Trust it once in Codex with `/hooks`**, otherwise it does not run |
 | Gemini CLI | `GEMINI.md` → `@AGENTS.md` | `.gemini/settings.json` | Uses `llmw context --hook-json` |
 
-The hook looks for `llmw` on `PATH`, then `cli/bin/llmw` inside the wiki folder (handy for cloud sessions that work on the connected wiki folder: run `./vendor.sh <wiki-folder>` from the llmw source to build the binaries and a launcher into the wiki's `cli/bin/`; run it again to update). If neither exists or anything fails, it exits quietly and never blocks the session.
+The hook looks for `llmw` on `PATH`, then `cli/bin/llmw` inside the wiki folder (handy for cloud sessions that work on the connected wiki folder: run `./vendor.sh <wiki-folder>` from the llmw source to build the binaries and launchers into the wiki's `cli/bin/`; run it again to update). If neither exists or anything fails, it exits quietly and never blocks the session.
+
+The hook files are committed, so one repository can be shared by users on macOS, Linux and Windows. Each AI runs hooks in a different shell on Windows, and the hooks are written for all of them:
+
+| AI | Shell on Windows | What llmw writes |
+| --- | --- | --- |
+| Claude Code | Git Bash, or PowerShell when Git Bash is not installed | one command that both sh and PowerShell can run |
+| Gemini CLI | PowerShell | the same command as Claude Code |
+| Codex | Command Prompt (`cmd.exe`) | a separate `commandWindows` command |
+
+On Windows, the simplest setup is to have `llmw` on `PATH` (`go install` does this). Repositories linked with an older llmw get the Windows-ready hooks when you run `llmw link` (or `llmw init`) again.
 
 ---
 
@@ -366,7 +393,7 @@ Documents are meant to read the same to any AI. `llmw guide rules` has the full 
 
 ## Contributing
 
-Issues and pull requests are welcome, especially reports of how it went with your own AI tool and wiki. Please run `go vet ./... && go test ./...` before sending a change. Translations are welcome too: [TRANSLATING.md](TRANSLATING.md) explains how to fix one or add a language. `llmw` uses only the Go standard library; please keep it that way.
+Issues and pull requests are welcome, especially reports of how it went with your own AI tool and wiki. Please use the [bug report or feature request form](https://github.com/jeongmisnu/llmw/issues/new/choose), and open an issue before a large change so we can agree on it first. Do not paste your wiki documents or plans into an issue: issues are public. Please run `go vet ./... && go test ./...` before sending a change. Translations are welcome too: [TRANSLATING.md](TRANSLATING.md) explains how to fix one or add a language. `llmw` uses only the Go standard library; please keep it that way.
 
 ## License
 

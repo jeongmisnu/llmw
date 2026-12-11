@@ -1,4 +1,4 @@
-// Package viewer는 사람이 위키를 브라우저로 읽는 읽기 전용 웹 뷰어다 (ADR-0009).
+// Package viewer는 사용자가 위키를 브라우저로 읽는 읽기 전용 웹 뷰어다 (ADR-0009).
 // GET·HEAD만 받고, 위키 파일을 바꾸는 코드는 없다. 요청마다 위키를 다시 읽어 최신 내용을 보여준다.
 package viewer
 
@@ -197,7 +197,7 @@ type scopeView struct {
 	CodePath                    string
 	Groups                      []group
 	Projects                    []projectCard // common일 때만
-	Attention                   []group       // common일 때만: 모든 범위의 열린 질문과 초안·제안 (사람이 판단할 것)
+	Attention                   []group       // common일 때만: 모든 범위의 열린 질문과 초안·제안 (사용자가 판단할 것)
 	Recent                      []docRow      // 최근 바뀐 문서
 	Stats                       []stat
 }

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -88,15 +89,19 @@ func hookRun(t *testing.T, w, input string) string {
 
 func TestSkillHook(t *testing.T) {
 	w, _ := skillWiki(t)
-	t.Setenv("TMPDIR", t.TempDir())
-	doc := filepath.Join(w, "projects", "aa", "decisions", "ADR-0001-ui.md")
+	tmp := t.TempDir()
+	t.Setenv("TMPDIR", tmp)
+	t.Setenv("TMP", tmp) // Windows
+	t.Setenv("TEMP", tmp)
+	docb, _ := json.Marshal(filepath.Join(w, "projects", "aa", "decisions", "ADR-0001-ui.md")) // Windows 경로의 \도 JSON 글자로
+	doc := string(docb)
 	want := `{"hookSpecificOutput":{"additionalContext":"ADR-0001: 이 문서는 스킬 frontend-design 사용`
-	if out := hookRun(t, w, `{"hook_event_name":"PreToolUse","session_id":"s1","tool_name":"Read","tool_input":{"file_path":"`+doc+`"}}`); !strings.HasPrefix(out, want) ||
+	if out := hookRun(t, w, `{"hook_event_name":"PreToolUse","session_id":"s1","tool_name":"Read","tool_input":{"file_path":`+doc+`}}`); !strings.HasPrefix(out, want) ||
 		!strings.Contains(out, `"hookEventName":"PreToolUse"`) {
 		t.Fatalf("Read: %q", out)
 	}
 	// 같은 세션에서 같은 문서는 다시 알리지 않는다
-	if out := hookRun(t, w, `{"hook_event_name":"PreToolUse","session_id":"s1","tool_name":"Read","tool_input":{"file_path":"`+doc+`"}}`); out != "" {
+	if out := hookRun(t, w, `{"hook_event_name":"PreToolUse","session_id":"s1","tool_name":"Read","tool_input":{"file_path":`+doc+`}}`); out != "" {
 		t.Fatalf("again: %q", out)
 	}
 	// llmw 명령의 ID (Codex·Claude Bash)
@@ -111,7 +116,7 @@ func TestSkillHook(t *testing.T) {
 	if out := hookRun(t, w, `{"hook_event_name":"AfterTool","session_id":"s4","tool_name":"read_file","tool_input":{"absolute_path":"/tmp/x.go"}}`); out != "{}\n" {
 		t.Fatalf("gemini empty: %q", out)
 	}
-	if out := hookRun(t, w, `{"hook_event_name":"AfterTool","session_id":"s4","tool_name":"read_file","tool_input":{"absolute_path":"`+doc+`"}}`); !strings.Contains(out, `"hookEventName":"AfterTool"`) {
+	if out := hookRun(t, w, `{"hook_event_name":"AfterTool","session_id":"s4","tool_name":"read_file","tool_input":{"absolute_path":`+doc+`}}`); !strings.Contains(out, `"hookEventName":"AfterTool"`) {
 		t.Fatalf("gemini: %q", out)
 	}
 	// 깨진 입력도 조용히
