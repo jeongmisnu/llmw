@@ -44,7 +44,7 @@ llmw unlink — link 되돌리기
   llmw unlink
 
 코드 저장소에서 .llmw-link, AGENTS.md의 llmw 블록, llmw가 넣은 포인터와 훅을 지웁니다.
-llmw가 넣지 않은 내용은 남겨 둡니다. 위키의 문서는 에코지 않습니다.
+llmw가 넣지 않은 내용은 남겨 둡니다. 위키의 문서는 지우지 않습니다.
 
 == where
 llmw where — llmw가 쓰는 위키·프로젝트·언어 확인
@@ -536,7 +536,7 @@ llmw import-git — git으로 관리하던 위키 이력을 llmw 저장 기록�
 llmw save가 생기기 전에 git으로 관리하던 위키용입니다. 지금 브랜치의 커밋 이력을 한 번 읽어
 커밋마다 날짜·작성자·메시지를 담은 llmw 저장으로 남깁니다. git은 읽기만 하고 원격은 건드리지
 않습니다. 첫 llmw save 전에 실행하세요. 그 뒤로 llmw는 git을 쓰지 않습니다.
-.git 폴더나 원격 사본을 에코는 일은 사용자가 정합니다.
+.git 폴더나 원격 사본을 지우는 일은 사용자가 정합니다.
 
 예:
   llmw import-git
