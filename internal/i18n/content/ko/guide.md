@@ -15,6 +15,7 @@ llmw new adr "결정 한 문장" --summary "한 줄" --body - <<'EOF'
 ...
 EOF
 ```
+- AI 메모리 대신 빠른 기록: `llmw note "제목" "본문"` → 초안 ADR (`--q`·`--log`)
 - 종류: `adr` `q` `log` (번호 자동), `spec|plan <이름> "제목"`. 섹션 목록: `llmw guide <종류>`
 - `llmw set <ID> confirmed` 사용자가 정했을 때만. `llmw set <ID> summary="..." decided_by+=ADR-0010` 머리말 키=값, 목록에 더하기
 - `llmw supersede <옛ADR> <새ADR> --approved "사용자 말"` · `llmw answer <Q> <ADR>`
