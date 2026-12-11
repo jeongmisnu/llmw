@@ -23,7 +23,7 @@ type Options struct {
 	Cwd     string
 	Getenv  func(string) string
 	Home    string
-	// CloudDirs는 5단계에서 클론을 찾을 폴더. nil이면 홈 → /home/user → /home/claude.
+	// CloudDirs는 5단계에서 llm-wiki 폴더를 찾을 곳. nil이면 홈 → 홈/mnt(연결된 사용자 기기 폴더) → /home/user → /home/claude.
 	CloudDirs []string
 }
 
@@ -31,7 +31,7 @@ type Options struct {
 type Link struct {
 	File   string
 	Key    string
-	Remote string
+	Remote string // 옛 연결 파일에만 있다. 쓰지 않는다
 	Path   string
 	Agents []string
 }
@@ -66,7 +66,7 @@ func (o *Options) fill() error {
 		o.Home, _ = os.UserHomeDir()
 	}
 	if o.CloudDirs == nil {
-		o.CloudDirs = []string{o.Home, "/home/user", "/home/claude"}
+		o.CloudDirs = []string{o.Home, filepath.Join(o.Home, "mnt"), "/home/user", "/home/claude"}
 	}
 	return nil
 }
@@ -163,15 +163,6 @@ func expandHome(p, home string) string {
 	return p
 }
 
-// remoteMatches는 클론의 .git/config에 remote 문자열이 들어 있는지 본다. remote가 비면 참.
-func remoteMatches(dir, remote string) bool {
-	if remote == "" {
-		return true
-	}
-	b, err := os.ReadFile(filepath.Join(dir, ".git", "config"))
-	return err == nil && strings.Contains(string(b), strings.TrimSuffix(remote, ".git"))
-}
-
 // Find는 위키 루트와 키를 찾는다.
 func Find(o Options) (*Result, error) {
 	if err := o.fill(); err != nil {
@@ -215,14 +206,10 @@ func Find(o Options) (*Result, error) {
 			dirs = append(dirs, filepath.Dir(filepath.Dir(r.Link.File)))
 		}
 		dirs = append(dirs, o.CloudDirs...)
-		remote := ""
-		if r.Link != nil {
-			remote = r.Link.Remote
-		}
 		for _, d := range dirs {
 			c := filepath.Join(d, "llm-wiki")
-			if IsWiki(c) && remoteMatches(c, remote) {
-				r.Root, r.RootFrom = c, T("clone search (")+d+")"
+			if IsWiki(c) {
+				r.Root, r.RootFrom = c, T("folder search (")+d+")"
 				break
 			}
 		}

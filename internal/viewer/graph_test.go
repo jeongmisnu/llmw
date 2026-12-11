@@ -35,12 +35,12 @@ func TestBuildGraph(t *testing.T) {
 	if !strings.Contains(keys(buildGraph(wk, GraphOptions{Logs: true, Hidden: true})), "common:ADR-0002") {
 		t.Error("hidden 포함 안 됨")
 	}
-	pf := buildGraph(wk, GraphOptions{Scope: "pf"})
-	if k := keys(pf); !strings.Contains(k, "pf:ADR-0001") || !strings.Contains(k, "common:ADR-0003") || strings.Contains(k, "qq:") {
+	myapp := buildGraph(wk, GraphOptions{Scope: "myapp"})
+	if k := keys(myapp); !strings.Contains(k, "myapp:ADR-0001") || !strings.Contains(k, "common:ADR-0003") || strings.Contains(k, "qq:") {
 		t.Errorf("범위 그래프: %s", k)
 	}
-	focus := buildGraph(wk, GraphOptions{Focus: "pf:ADR-0001", Depth: 1, Hidden: true})
-	if len(focus.nodes) < 2 || !focus.nodes[focus.index["pf:ADR-0001"]].focus {
+	focus := buildGraph(wk, GraphOptions{Focus: "myapp:ADR-0001", Depth: 1, Hidden: true})
+	if len(focus.nodes) < 2 || !focus.nodes[focus.index["myapp:ADR-0001"]].focus {
 		t.Errorf("중심 그래프: %s", keys(focus))
 	}
 	for _, e := range all.edges {
@@ -62,14 +62,14 @@ func TestSearch(t *testing.T) {
 		t.Errorf("terms: %q", got)
 	}
 	wk := fixture(t)
-	hits := search(wk, SearchOptions{Query: "pf 결정"})
-	if len(hits) == 0 || hits[0].Ref != "pf:ADR-0001" {
+	hits := search(wk, SearchOptions{Query: "myapp 결정"})
+	if len(hits) == 0 || hits[0].Ref != "myapp:ADR-0001" {
 		t.Fatalf("AND 검색: %+v", hits)
 	}
-	if hits := search(wk, SearchOptions{Query: "pf 없는낱말"}); len(hits) != 0 {
+	if hits := search(wk, SearchOptions{Query: "myapp 없는낱말"}); len(hits) != 0 {
 		t.Errorf("모든 낱말이 있어야 함: %+v", hits)
 	}
-	if hits := search(wk, SearchOptions{Query: "ADR", Scope: "pf"}); len(hits) == 0 || strings.Contains(hits[0].Ref, "common:") {
+	if hits := search(wk, SearchOptions{Query: "ADR", Scope: "myapp"}); len(hits) == 0 || strings.Contains(hits[0].Ref, "common:") {
 		t.Errorf("범위 필터: %+v", hits)
 	}
 	if hits := search(wk, SearchOptions{Query: "ADR", Status: "superseded"}); len(hits) != 1 {

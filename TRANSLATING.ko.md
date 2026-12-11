@@ -85,7 +85,7 @@ msgstr "%s: 이력 없음\n"
   동사의 순서도 영어와 같아야 합니다. 필요하면 문장을 동사 순서에 맞춰 다시 짭니다.
 - 앞뒤 공백과 `\n`을 그대로 둡니다. 메시지를 이어 붙이는 곳이 많습니다.
 - 명령 이름, 옵션, 파일 이름, ID, 백틱 안의 글은 바꾸지 않습니다
-  (`llmw sync`, `--approved`, `PROJECT.md`, `ADR-0001`).
+  (`llmw save`, `--approved`, `PROJECT.md`, `ADR-0001`).
 - `msgstr ""`(빈 값)은 "아직 번역 안 함"입니다. llmw는 영어를 보여줍니다.
 - 번역할 말이 없는 사용법 줄(`check [--strict]`)은 그대로 옮겨 적습니다.
 
@@ -170,7 +170,7 @@ go vet ./... && go test ./...
 출력을 보려면 작업 중인 언어로 llmw를 실행합니다.
 
 ```sh
-go run ./cmd/llmw --lang ko help sync
+go run ./cmd/llmw --lang ko help save
 go run ./cmd/llmw --lang ko --wiki example-ko status
 go run ./cmd/llmw --lang ko --wiki example-ko serve --open
 ```

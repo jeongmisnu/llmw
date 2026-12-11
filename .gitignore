@@ -1,3 +1,7 @@
 dist/
 ._*
 .DS_Store
+
+# llmw save records (never commit them to this public repository)
+.llmw/saves/
+.llmw/objects/

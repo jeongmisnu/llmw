@@ -25,7 +25,7 @@ func TestEnglishOutput(t *testing.T) {
 			t.Errorf("help %s has Korean: %q", c.name, out)
 		}
 	}
-	if _, _, errOut := run("--lang", "en", "sycn"); !strings.Contains(errOut, "unknown command") || !strings.Contains(errOut, "llmw sync") {
+	if _, _, errOut := run("--lang", "en", "sabe"); !strings.Contains(errOut, "unknown command") || !strings.Contains(errOut, "llmw save") {
 		t.Errorf("unknown en: %q", errOut)
 	}
 	if _, _, errOut := run("--lang=ko", "sycn"); !strings.Contains(errOut, "모르는 명령") {
@@ -39,7 +39,7 @@ func TestEnglishOutput(t *testing.T) {
 	}
 }
 
-// sync를 멈추는 경고는 어느 언어에서도 같은 것으로 알아본다.
+// save를 멈추는 경고는 어느 언어에서도 같은 것으로 알아본다.
 func TestBlockingInEveryLanguage(t *testing.T) {
 	defer i18n.Set("ko")
 	for _, lang := range i18n.Languages() {

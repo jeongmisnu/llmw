@@ -160,8 +160,8 @@ msgstr "(diff: %s 또는 --full)\n"
 msgid "%s has no history entry %d"
 msgstr "%s 이력 %d번 없음"
 
-msgid "%s history entry %d has no recorded text and cannot be undone (undo it with git)"
-msgstr "%s 이력 %d번은 내용이 기록되지 않아 되돌릴 수 없음 (git으로 되돌릴 것)"
+msgid "%s history entry %d has no recorded text and cannot be undone (use llmw restore with a save number)"
+msgstr "%s 이력 %d번은 내용이 기록되지 않아 되돌릴 수 없음 (저장 번호로 llmw restore)"
 
 msgid "%s: history %d reverted%s\n"
 msgstr "%s: 이력 %d 되돌림%s\n"
@@ -265,8 +265,8 @@ msgstr "머리말 + 첫 섹션"
 msgid "document file path"
 msgstr "문서 파일 경로"
 
-msgid "decision history (by date). With an ID: lineage, history, related sessions"
-msgstr "결정 이력 (날짜순). ID를 주면 계보·이력·관련 세션"
+msgid "decision history (by date). With an ID: lineage, history, related sessions. --saves: save history"
+msgstr "결정 이력 (날짜순). ID를 주면 계보·이력·관련 세션. --saves: 저장 기록"
 
 msgid "renumber <ID> [--path file] [--refs ID,ID] [--dry-run]"
 msgstr "renumber <ID> [--path 파일] [--refs ID,ID] [--dry-run]"
@@ -313,9 +313,6 @@ msgstr "%s 을(를) 찾지 못함 (범위: %s)"
 msgid "\n(sections left out: %s — --full shows all)\n"
 msgstr "\n(생략된 섹션: %s — --full로 전체)\n"
 
-msgid "sync [-m message] [--branch] [--continue] [--no-push]"
-msgstr "sync [-m 메시지] [--branch] [--continue] [--no-push]"
-
 msgid "new "
 msgstr "새 "
 
@@ -325,50 +322,8 @@ msgstr "수정 "
 msgid "other files %d"
 msgstr "기타 파일 %d"
 
-msgid "the wiki is not a git repository: %s"
-msgstr "위키가 git 저장소가 아님: %s"
-
-msgid "rebase --continue failed:\n%s"
-msgstr "rebase --continue 실패:\n%s"
-
-msgid "stopped: %d error(s) (fix them, then sync again)\n"
-msgstr "멈춤: 오류 %d개 (고친 뒤 다시 sync)\n"
-
 msgid "%d warning(s) (continuing) — llmw check\n"
 msgstr "경고 %d개 (계속함) — llmw check\n"
-
-msgid "git add failed: %s"
-msgstr "git add 실패: %s"
-
-msgid "commit failed: %s"
-msgstr "commit 실패: %s"
-
-msgid "commit: nothing changed"
-msgstr "commit: 바뀐 것 없음"
-
-msgid "pull: no upstream branch, skipped"
-msgstr "pull: 추적 브랜치 없음, 건너뜀"
-
-msgid "pull --rebase conflict. Fix the files, `git add` them, then `llmw sync --continue`\n%s\n"
-msgstr "pull --rebase 충돌. 파일을 고치고 `git add` 후 `llmw sync --continue`\n%s\n"
-
-msgid "resolved %d INDEX conflict(s) by rebuilding\n"
-msgstr "INDEX 충돌 %d개 다시 만들어 해결\n"
-
-msgid "push: nothing to send"
-msgstr "push: 보낼 것 없음"
-
-msgid "push: done"
-msgstr "push: 완료"
-
-msgid "push rejected (%s) → pushing a branch\n"
-msgstr "push 거부 (%s) → 브랜치로\n"
-
-msgid "push failed: %s"
-msgstr "push 실패: %s"
-
-msgid "push: branch %s (open a PR to merge into main)\n"
-msgstr "push: %s 브랜치 (main에 합치려면 PR)\n"
 
 msgid "environment variable "
 msgstr "환경 변수 "
@@ -378,9 +333,6 @@ msgstr "현재 폴더 위의 "
 
 msgid " path"
 msgstr "의 path"
-
-msgid "clone search ("
-msgstr "클론 찾기 ("
 
 msgid "wiki folder does not exist: %s (%s)"
 msgstr "위키 폴더가 없음: %s (%s)"
@@ -421,8 +373,8 @@ msgstr " [확인 대기]"
 msgid "cannot read the history file: "
 msgstr "이력 파일을 읽지 못함: "
 
-msgid "usage: llmw log [<ID>] [-n 30] [--all] [--sessions]"
-msgstr "사용법: llmw log [<ID>] [-n 30] [--all] [--sessions]"
+msgid "usage: llmw log [<ID>] [-n 30] [--all] [--sessions] [--saves]"
+msgstr "사용법: llmw log [<ID>] [-n 30] [--all] [--sessions] [--saves]"
 
 msgid "recorded [%s] %s"
 msgstr "기록 [%s] %s"
@@ -529,9 +481,6 @@ msgstr "%w. --wiki <경로>, LLMW_ROOT, 또는 `llmw link`로 연결"
 msgid "session start context (confirmed decisions, rejected alternatives, open questions)"
 msgstr "세션 시작 맥락 (확정 결정·버린 대안·열린 질문)"
 
-msgid "drafts, open questions, warnings, pending acks, uncommitted and unpushed changes"
-msgstr "초안·열린 질문·경고·확인 대기·미커밋·미푸시"
-
 msgid "context [--budget N] [--full] [--json] [--hook | --hook-json]"
 msgstr "context [--budget N] [--full] [--json] [--hook | --hook-json]"
 
@@ -552,15 +501,6 @@ msgstr "표기 수정 확인 대기: "
 
 msgid " — tell the user, then llmw ack <ID> all"
 msgstr " — 사용자에게 알리고 llmw ack <ID> all"
-
-msgid "%d uncommitted file(s) — llmw sync"
-msgstr "미커밋 파일 %d — llmw sync"
-
-msgid "unpushed commits: "
-msgstr "미푸시 커밋 "
-
-msgid "new commits on the remote: "
-msgstr "원격에 새 커밋 "
 
 msgid "scope %s\n"
 msgstr "범위 %s\n"
@@ -637,7 +577,7 @@ msgstr "머리말이 없음"
 msgid "writing rule"
 msgstr "작성 규칙"
 
-# Phrases that stop `llmw sync`. Each must appear inside the matching full warning above.
+# Phrases that stop `llmw save`. Each must appear inside the matching full warning above.
 msgid "points to a missing ID"
 msgstr "없는 ID를 가리킴"
 
@@ -930,11 +870,8 @@ msgstr "show <ID> [--full]"
 msgid "path <ID>"
 msgstr "path <ID>"
 
-msgid "log [<ID>] [-n 30] [--all] [--sessions]"
-msgstr "log [<ID>] [-n 30] [--all] [--sessions]"
-
-msgid "status [--fetch]"
-msgstr "status [--fetch]"
+msgid "log [<ID>] [-n 30] [--all] [--sessions] [--saves]"
+msgstr "log [<ID>] [-n 30] [--all] [--sessions] [--saves]"
 
 msgid "guide [adr|q|spec|plan|log|rules]"
 msgstr "guide [adr|q|spec|plan|log|rules]"
@@ -944,9 +881,6 @@ msgstr "unlink"
 
 msgid "serve [--addr 127.0.0.1:8070] [--open]"
 msgstr "serve [--addr 127.0.0.1:8070] [--open]"
-
-msgid "save the wiki: check → index → commit → pull --rebase → push in the wiki's own git repo (never the code repo)"
-msgstr "위키 저장: 위키 자체 git 저장소에서 check → index → commit → pull --rebase → push (코드 저장소는 건드리지 않음)"
 
 msgid "answer <Q-ID> <ADR-ID>"
 msgstr "answer <Q-ID> <ADR-ID>"
@@ -1051,3 +985,96 @@ msgstr "갱신"
 
 msgid "waiting for your answer"
 msgstr "답을 기다림"
+
+msgid "%d unsaved file(s) — llmw save"
+msgstr "저장 안 된 파일 %d — llmw save"
+
+msgid "drafts, open questions, warnings, pending acks, unsaved changes"
+msgstr "초안·열린 질문·경고·확인 대기·저장 안 된 변경"
+
+msgid "%d file(s) changed since the last git commit — llmw save\n"
+msgstr "마지막 git 커밋 뒤 바뀐 파일 %d — llmw save\n"
+
+msgid "git is not installed, so there is no git history to import. Start with llmw save"
+msgstr "git이 없어 가져올 git 이력이 없습니다. llmw save로 시작하세요"
+
+msgid "import-git"
+msgstr "import-git"
+
+msgid "imported %d git commit(s) as llmw saves. git is no longer used: from now on save with llmw save\n"
+msgstr "git 커밋 %d개를 llmw 저장 기록으로 옮겼습니다. 이제 git은 쓰지 않습니다: 앞으로는 llmw save로 저장하세요\n"
+
+msgid "one time: copy the commit history of a wiki that used git into llmw saves (reads git, never touches remotes)"
+msgstr "한 번만: git으로 관리하던 위키의 커밋 이력을 llmw 저장 기록으로 옮김 (git을 읽기만, 원격은 건드리지 않음)"
+
+msgid "the wiki is not a git repository with commits: %s"
+msgstr "위키가 커밋이 있는 git 저장소가 아닙니다: %s"
+
+msgid "this wiki already has llmw saves; import-git runs only once, before the first save"
+msgstr "이 위키에는 이미 llmw 저장 기록이 있습니다. import-git은 첫 저장 전에 한 번만 합니다"
+
+msgid "%s is not in save %d"
+msgstr "%s는 저장 %d에 없습니다"
+
+msgid "%s: already as in save %d\n"
+msgstr "%s: 이미 저장 %d와 같음\n"
+
+msgid "%s: restored from save %d%s\n"
+msgstr "%s: 저장 %d로 되돌림%s\n"
+
+msgid "%s: restored from save %d\n"
+msgstr "%s: 저장 %d에서 되살림\n"
+
+msgid "bring a document back as it was in a save (default: the last save)"
+msgstr "문서를 어느 저장 때 상태로 되돌리기 (기본: 마지막 저장)"
+
+msgid "diff [<ID|path>] [--save N]"
+msgstr "diff [<ID|경로>] [--save N]"
+
+msgid "no changes"
+msgstr "바뀐 것 없음"
+
+msgid "no save %d"
+msgstr "저장 %d 없음"
+
+msgid "nothing saved yet (llmw save)"
+msgstr "아직 저장한 것이 없습니다 (llmw save)"
+
+msgid "refused: the wiki is inside the llmw source folder (%s). Keep your wiki in its own folder so your records never end up in the llmw repository"
+msgstr "거부: 위키가 llmw 소스 폴더(%s) 안에 있습니다. 기록이 llmw 저장소에 섞이지 않게 위키는 따로 둔 폴더에 두세요"
+
+msgid "restore <ID|path> [--save N] [--approved \"user's words\"] [--note reason]"
+msgstr "restore <ID|경로> [--save N] [--approved \"사용자 원문\"] [--note 이유]"
+
+msgid "restored from save "
+msgstr "저장에서 되돌림: "
+
+msgid "save %d · %s · %s · %s\n"
+msgstr "저장 %d · %s · %s · %s\n"
+
+msgid "save %d: %s (%d file(s))\n"
+msgstr "저장 %d: %s (파일 %d개)\n"
+
+msgid "save [-m message]"
+msgstr "save [-m 메시지]"
+
+msgid "save the wiki: check → index → record the changed documents in llmw's own save history (no git, nothing leaves this computer)"
+msgstr "위키 저장: 검사 → 인덱스 → 바뀐 문서를 llmw 자체 저장 기록에 남김 (git 없음, 이 컴퓨터 밖으로 나가지 않음)"
+
+msgid "save: nothing changed"
+msgstr "저장: 바뀐 것 없음"
+
+msgid "stopped: %d error(s) (fix them, then save again)\n"
+msgstr "멈춤: 오류 %d개 (고친 뒤 다시 save)\n"
+
+msgid "what changed since the last save (or in save N)"
+msgstr "마지막 저장 뒤 바뀐 것 (또는 저장 N에서 바뀐 것)"
+
+msgid "folder search ("
+msgstr "폴더 찾기 ("
+
+msgid "save %d · %s · %s · %s (%d file(s))%s\n"
+msgstr "저장 %d · %s · %s · %s (파일 %d개)%s\n"
+
+msgid "… %d more omitted (-n 0 shows all)\n"
+msgstr "… %d개 더 있음 (-n 0이면 모두)\n"

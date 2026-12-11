@@ -195,11 +195,19 @@ func ensureImport(text string) string {
 	return importLine + "\n\n" + text
 }
 
+// repoRoot는 cwd부터 위로 올라가 .git이 있는 코드 저장소 루트를 찾는다 (git 명령은 부르지 않는다). 없으면 cwd.
 func repoRoot(cwd string) string {
-	if out, err := gitOut(cwd, "rev-parse", "--show-toplevel"); err == nil && out != "" {
-		return out
+	dir, _ := filepath.Abs(cwd)
+	for {
+		if _, err := os.Stat(filepath.Join(dir, ".git")); err == nil {
+			return dir
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return cwd
+		}
+		dir = parent
 	}
-	return cwd
 }
 
 func (e *Env) cwd() string {
@@ -208,16 +216,6 @@ func (e *Env) cwd() string {
 	}
 	wd, _ := os.Getwd()
 	return wd
-}
-
-var ownerRepoRE = regexp.MustCompile(`([^/:]+/[^/]+?)(\.git)?/?$`)
-
-// remoteID는 원격 URL에서 owner/repo만 뽑는다 (클라우드 프록시 주소와 github.com 주소 모두에 맞게).
-func remoteID(url string) string {
-	if m := ownerRepoRE.FindStringSubmatch(strings.TrimSpace(url)); m != nil {
-		return m[1]
-	}
-	return ""
 }
 
 func cmdLink(e *Env) int {
@@ -256,14 +254,7 @@ func doLink(e *Env, key string, agents []string, path string) int {
 	if abs, _ := filepath.Abs(repo); abs == r.Root {
 		return e.fail(errors.New(T("cannot link the wiki repository itself (run this in a code repository)")))
 	}
-	remote := ""
-	if u, err := gitOut(r.Root, "remote", "get-url", "origin"); err == nil {
-		remote = remoteID(u)
-	}
 	link := C("# llmw link. Commit this file.\n") + "key: " + key + "\n"
-	if remote != "" {
-		link += "remote: " + remote + "\n"
-	}
 	if path != "" {
 		link += "path: " + path + "\n"
 	}

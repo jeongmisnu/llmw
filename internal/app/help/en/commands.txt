@@ -17,7 +17,7 @@ Codex runs the hook only after you trust it once inside Codex with /hooks.
 
 Examples:
   llmw init --wiki ~/my-wiki
-  cd ~/my-wiki && git init && git add -A && git commit -m "new wiki"
+  cd ~/my-wiki && llmw save -m "new wiki"
   llmw project add myapp "My App"
   cd ~/code/myapp && llmw init
 
@@ -58,7 +58,8 @@ The wiki is looked up in this order, and the first one found is used:
   2. .llmw/ (a wiki root) in the current folder or a parent folder
   3. .llmw-link (a connected code repository) in a parent folder
   4. the default path in ~/.config/llmw/config
-  5. an llm-wiki clone next to the connected repository or in the home folder (for cloud sessions)
+  5. an llm-wiki folder next to the connected repository, in the home folder, or in ~/mnt
+     (where a cloud session sees folders connected from your computer)
 If the project is not in the wiki, it warns and exits with code 1.
 
 Examples:
@@ -136,17 +137,14 @@ Examples:
 llmw status — show things to look at
 
 Usage:
-  llmw status [--fetch]
-
-Options:
-  --fetch   run git fetch first and compare with the remote
+  llmw status
 
 Shows drafts, open questions, warnings, wording fixes waiting for the user, and changes
-that are not committed or pushed, all at once. A good first command after time away.
+that are not saved yet, all at once. A good first command after time away.
 
 Examples:
   llmw status
-  llmw status -p myapp --fetch
+  llmw status -p myapp
 
 == find
 llmw find — search IDs, titles and summaries
@@ -196,12 +194,13 @@ Examples:
 llmw log — show decision history
 
 Usage:
-  llmw log [<ID>] [-n 30] [--all] [--sessions]
+  llmw log [<ID>] [-n 30] [--all] [--sessions] [--saves]
 
 Options:
   -n <number>   lines to show (default 30, 0 for all)
   --all         every scope
   --sessions    include session logs (LOG)
+  --saves       list saves (llmw save) instead, newest first
 
 Without an ID, shows decisions by date.
 With an ID, shows what the document replaced and what replaced it (lineage), its change history, and related sessions.
@@ -209,6 +208,7 @@ With an ID, shows what the document replaced and what replaced it (lineage), its
 Examples:
   llmw log
   llmw log ADR-0004
+  llmw log --saves
 
 == path
 llmw path — show a document's file path
@@ -412,7 +412,7 @@ Options:
   --by <who>          who made the change (default AI)
 
 History is kept in history/<ID>.md. Each line shows the number, date, kind, who, acknowledgement and reason.
-llmw check catches finished documents edited by hand, and llmw sync stops on them.
+llmw check catches finished documents edited by hand, and llmw save stops on them.
 Recording the change with --record clears that.
 
 Examples:
@@ -472,29 +472,80 @@ Usage:
   llmw index
 
 Rebuilds INDEX.md for common and every project from the documents' front matter.
-Write commands and llmw sync do this already, so you seldom need it.
+Write commands and llmw save do this already, so you seldom need it.
 
-== sync
-llmw sync — check the wiki and push it to git
+== save
+llmw save — save the wiki (like a commit, without git)
 
 Usage:
-  llmw sync [-m <message>] [--branch] [--continue] [--no-push]
+  llmw save [-m <message>]
 
 Options:
-  -m <message>   commit message (written from the changed documents when omitted)
-  --branch       push to a llmw/<date> branch instead of main
-  --continue     continue after fixing a pull conflict
-  --no-push      stop after the commit
+  -m <message>   save message (written from the changed documents when omitted)
+  --by <who>     who saves: AI (default) or user
 
-Order: check → index → commit → pull --rebase → push.
+Order: check → index → record the changed documents as one save.
 Stops on errors such as broken links, missing fields or changes without history.
 Writing rule warnings are only reported.
-Only the wiki's .md files are committed. If a push to main is refused, it pushes a llmw/<date> branch.
+Saves go to .llmw/saves/ (what changed, when, why) and .llmw/objects/ (the contents)
+inside the wiki folder. llmw does not use git and sends nothing anywhere:
+your records stay on this computer.
 
 Examples:
-  llmw sync
-  llmw sync -m "record the login decisions"
-  llmw sync --continue
+  llmw save
+  llmw save -m "record the login decisions"
+
+== diff
+llmw diff — what changed since the last save
+
+Usage:
+  llmw diff [<ID|path>] [--save N]
+
+Options:
+  --save N   show what save N changed instead
+
+Shows changed lines (- old, + new) for every document that changed since the last save,
+or only for the one given.
+
+Examples:
+  llmw diff
+  llmw diff ADR-0003
+  llmw diff --save 12
+
+== restore
+llmw restore — bring a document back as it was in a save
+
+Usage:
+  llmw restore <ID|path> [--save N] [--approved "<user's words>"] [--note <reason>]
+
+Options:
+  --save N         the save to restore from (default: the last save)
+  --approved <..>  the user's approval, word for word (needed for finished documents)
+  --note <reason>  one-line reason
+
+Use llmw log --saves to find the save number. A deleted document can be brought back by its path.
+Restoring a finished document needs the user's approval and is recorded in its change history.
+Save again afterwards.
+
+Examples:
+  llmw restore SPEC-auth
+  llmw restore ADR-0004 --save 7 --approved "go back to the old one"
+
+== import-git
+llmw import-git — copy a git wiki's history into llmw saves (one time)
+
+Usage:
+  llmw import-git
+
+For wikis that were managed with git before llmw save existed. Reads the commit history
+of the current branch once and records each commit as an llmw save, with its date,
+author and message. It only reads git and never touches remotes. Run it before the
+first llmw save; after that llmw does not use git. Removing the .git folder or any
+remote copy is up to you.
+
+Examples:
+  llmw import-git
+  llmw save
 
 == renumber
 llmw renumber — resolve duplicate numbers
@@ -503,7 +554,7 @@ Usage:
   llmw renumber <ID> [--path <file>] [--refs ID,ID] [--dry-run]
 
 Options:
-  --path <file>   file to renumber (relative to the wiki folder). Default: the one that entered git later
+  --path <file>   file to renumber (relative to the wiki folder). Default: the one saved later
   --refs <list>   documents that used the old ID to mean the renumbered one. Their references change too
   --dry-run       show what would change without changing it
 

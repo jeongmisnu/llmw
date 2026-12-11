@@ -612,7 +612,7 @@ func cmdRevert(e *Env) int {
 		return e.fail(fmt.Errorf(T("%s has no history entry %d"), d.ID, n))
 	}
 	if !en.HasText && len(en.Fields) == 0 {
-		return e.fail(fmt.Errorf(T("%s history entry %d has no recorded text and cannot be undone (undo it with git)"), d.ID, n))
+		return e.fail(fmt.Errorf(T("%s history entry %d has no recorded text and cannot be undone (use llmw restore with a save number)"), d.ID, n))
 	}
 	c := change{kind: wiki.KindRevert, target: n, typoLike: en.Kind == wiki.KindTypo}
 	if en.HasText {

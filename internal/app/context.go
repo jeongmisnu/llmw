@@ -5,9 +5,10 @@ package app
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/jeongmisnu/llmw/internal/store"
 	"os"
-	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"unicode"
 
@@ -18,7 +19,7 @@ import (
 func init() {
 	register(command{name: "context", usage: "context [--budget N] [--full] [--json] [--hook | --hook-json]",
 		summary: "session start context (confirmed decisions, rejected alternatives, open questions)", v1: true, run: cmdContext})
-	register(command{name: "status", usage: "status [--fetch]", summary: "drafts, open questions, warnings, pending acks, uncommitted and unpushed changes", v1: true, run: cmdStatus})
+	register(command{name: "status", usage: "status", summary: "drafts, open questions, warnings, pending acks, unsaved changes", v1: true, run: cmdStatus})
 }
 
 // principles는 context 둘째 부분: 목적과 원칙 3줄 (ADR-0005, ADR-0006). 위키 언어로 낸다.
@@ -74,7 +75,7 @@ type ctxAlt struct {
 }
 
 type ctxData struct {
-	Wiki, Scope, Commit string
+	Wiki, Scope, Save   string
 	Intro               []string // TL;DR 또는 프로젝트 목록
 	confirmed           []*ctxDoc
 	notChosen           []*ctxAlt
@@ -83,11 +84,6 @@ type ctxData struct {
 	questionCount       bool
 	logRef, logNext     string
 	omitted             map[string]int
-}
-
-func gitOut(root string, args ...string) (string, error) {
-	out, err := exec.Command("git", append([]string{"-C", root}, args...)...).Output()
-	return strings.TrimSpace(string(out)), err
 }
 
 // notChosen은 ADR의 "검토한 대안" 표, SPEC·PLAN의 "하지 않기로 한 것" 목록을 한 줄씩 뽑는다.
@@ -127,7 +123,9 @@ func notChosen(w *wiki.Wiki, d *wiki.Doc) []string {
 func buildContext(r *locate.Result, w *wiki.Wiki) *ctxData {
 	c := &ctxData{Wiki: filepath.Base(r.Root), Scope: r.Key, omitted: map[string]int{}}
 	doc := func(d *wiki.Doc) *ctxDoc { return &ctxDoc{d: d, ref: wiki.Ref(d, r.Key), skill: w.SkillNote(d)} }
-	c.Commit, _ = gitOut(r.Root, "rev-parse", "--short", "HEAD")
+	if st, err := store.Open(r.Root); err == nil && st.Last() != nil {
+		c.Save = strconv.Itoa(st.Last().N)
+	}
 	scope := w.Scope(r.Key)
 	if r.Key == wiki.Common {
 		for _, s := range w.Scopes[1:] {
@@ -237,11 +235,11 @@ func (c *ctxData) render() string {
 		b = append(b, "", C("omitted: ")+strings.Join(parts, ", ")+C(" — find them with llmw find·show"))
 	}
 	body := strings.Join(b, "\n")
-	commit := c.Commit
-	if commit == "" {
-		commit = "-"
+	save := c.Save
+	if save == "" {
+		save = "-"
 	}
-	head := fmt.Sprintf(C("# llmw context · wiki %s · scope %s · commit %s"), c.Wiki, c.Scope, commit)
+	head := fmt.Sprintf(C("# llmw context · wiki %s · scope %s · save %s"), c.Wiki, c.Scope, save)
 	n := EstTokens(head + body + fmt.Sprintf(C(" · about %d tokens"), 1000))
 	return fmt.Sprintf("%s"+C(" · about %d tokens")+"\n%s\n", head, n, body)
 }
@@ -370,7 +368,7 @@ func cmdContext(e *Env) int {
 		out = c.render()
 	}
 	if *asJSON {
-		j := map[string]any{"wiki": c.Wiki, "scope": c.Scope, "commit": c.Commit, "tokens": EstTokens(out),
+		j := map[string]any{"wiki": c.Wiki, "scope": c.Scope, "save": c.Save, "tokens": EstTokens(out),
 			"principles": translatedPrinciples(), "intro": c.Intro, "omitted": c.omitted}
 		var conf, prog, qs []map[string]string
 		for _, d := range c.confirmed {
@@ -424,7 +422,6 @@ func withSkill(w *wiki.Wiki, d *ctxDoc, m map[string]string) map[string]string {
 
 func cmdStatus(e *Env) int {
 	fs := newFlags(e, "status")
-	fetch := fs.Bool("fetch", false, "git fetch 먼저")
 	if _, err := parse(fs, e.Args); err != nil {
 		return ExitUsage
 	}
@@ -467,19 +464,9 @@ func cmdStatus(e *Env) int {
 		}
 		lines = append(lines, T("wording fixes waiting for the user: ")+strings.Join(parts, ", ")+T(" — tell the user, then llmw ack <ID> all"))
 	}
-	if *fetch {
-		_, _ = gitOut(r.Root, "fetch", "--quiet")
-	}
-	if porcelain, err := gitOut(r.Root, "status", "--porcelain"); err == nil {
-		if porcelain != "" {
-			n := len(strings.Split(porcelain, "\n"))
-			lines = append(lines, fmt.Sprintf(T("%d uncommitted file(s) — llmw sync"), n))
-		}
-		if ahead, err := gitOut(r.Root, "rev-list", "--count", "@{u}..HEAD"); err == nil && ahead != "0" {
-			lines = append(lines, T("unpushed commits: ")+ahead+" — llmw sync")
-		}
-		if behind, err := gitOut(r.Root, "rev-list", "--count", "HEAD..@{u}"); err == nil && behind != "0" {
-			lines = append(lines, T("new commits on the remote: ")+behind+" — llmw sync")
+	if st, err := store.Open(r.Root); err == nil {
+		if files, err := st.Changes(); err == nil && len(files) > 0 {
+			lines = append(lines, fmt.Sprintf(T("%d unsaved file(s) — llmw save"), len(files)))
 		}
 	}
 	fmt.Fprintf(e.Out, T("scope %s\n"), r.Key)

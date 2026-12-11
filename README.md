@@ -3,7 +3,11 @@
 **English** | [한국어](README.ko.md)
 
 A small CLI that gives AI coding tools a memory of your plans and decisions.
-**Users plan and decide; AI implements and records.** `llmw` keeps those records in a plain Markdown wiki (a git repository) and hands the AI a short summary at the start of every session, in a few hundred tokens.
+**Users plan and decide; AI implements and records.** `llmw` keeps those records in a plain Markdown wiki on your computer and hands the AI a short summary at the start of every session, in a few hundred tokens.
+
+> **Your plans stay on your computer.** llmw does not use git and never uploads your wiki to GitHub or any other remote. It saves and keeps history by itself (`llmw save`, `llmw diff`, `llmw restore`). See [Saving and history without git](#saving-and-history-without-git).
+>
+> **Changed in this version:** earlier versions ran `git pull` and `git push` in `llmw sync`, so a wiki with a remote was uploaded to it. That is gone: `llmw sync` has been removed and `llmw save` never leaves your computer. If you used an earlier version, check whether your wiki has a remote (`git -C <wiki> remote -v`), remove it or the remote copy if you did not want it there, and run `llmw import-git` once to keep your history.
 
 > **Early release.** This is the tool as its author uses it every day, opened early to hear what other users think. Expect rough edges.
 > **Language:** help, messages, errors and the web viewer come in **English** (default) and **Korean**. Pick one with `--lang ko`, `LLMW_LANG=ko`, or a `lang: ko` line in `~/.config/llmw/config`; otherwise `llmw` follows your system locale (`LANG=ko_KR.UTF-8` → Korean). See `llmw help lang`.
@@ -23,6 +27,7 @@ A small CLI that gives AI coding tools a memory of your plans and decisions.
 - [Session start hooks](#session-start-hooks)
 - [Skills per document](#skills-per-document)
 - [Safety for finished documents](#safety-for-finished-documents)
+- [Saving and history without git](#saving-and-history-without-git)
 - [Writing rules](#writing-rules)
 - [Roadmap](#roadmap)
 - [Contributing](#contributing)
@@ -60,7 +65,7 @@ Rough numbers from the author's own projects: session start context went from ab
                          │                            │
                          ▼                            ▼
               ┌──────────────────────┐     ~1,500-token summary: confirmed
-              │  your wiki (git repo)│ ──► decisions, rejected options,
+              │  your wiki (local)   │ ──► decisions, rejected options,
               │  decisions / specs / │     open questions, next steps
               │  plans / questions   │
               └──────────────────────┘
@@ -70,7 +75,7 @@ Rough numbers from the author's own projects: session start context went from ab
 ```
 
 1. You discuss and decide. The AI records decisions (ADR), questions (Q), specs, plans and session logs with `llmw`.
-2. `llmw sync` checks links and IDs, rebuilds the indexes, then commits and pushes **the wiki repository**. Your code repository is never committed or pushed by `llmw`; `llmw init` only writes link files there (`.llmw-link`, a block in `AGENTS.md`, AI tool entry files and session hooks), which you commit yourself if you want.
+2. `llmw save` checks links and IDs, rebuilds the indexes, then records the changes in the wiki's own save history (no git, nothing is uploaded; see [Saving and history without git](#saving-and-history-without-git)). Your code repository is never committed or pushed by `llmw`; `llmw init` only writes link files there (`.llmw-link`, a block in `AGENTS.md`, AI tool entry files and session hooks), which you commit yourself if you want.
 3. The next session, in any linked code repository, starts with `llmw context`, so the AI already knows what was decided and what not to redo.
 4. You browse everything in a read-only web viewer.
 
@@ -102,11 +107,11 @@ Tests: `go test ./...`
 
 ## Quick start
 
-**1. Create a wiki** (a new folder that becomes its own git repository):
+**1. Create a wiki** (a new folder of its own, outside any code repository):
 
 ```sh
 llmw init --wiki ~/my-wiki
-cd ~/my-wiki && git init && git add -A && git commit -m "new wiki"
+cd ~/my-wiki && llmw save -m "new wiki"
 llmw project add myapp "My App"
 ```
 
@@ -130,7 +135,7 @@ llmw new adr "Use Go for the CLI" --summary "one line" --body - <<'EOF'
 ...
 EOF
 llmw set ADR-0011 confirmed           # only after you have decided
-llmw sync                             # save the wiki repo: check → index → commit → pull → push
+llmw save                             # save the wiki: check → index → record (no git, stays on this computer)
 ```
 
 **See an example.** [`example/`](example/) is a small wiki made with these commands: one project, one confirmed decision, one open question.
@@ -148,7 +153,7 @@ It uses the first match (`llmw where` shows which one):
 2. A `.llmw/` folder in the current directory or any parent (the wiki root itself)
 3. A `.llmw-link` file in a parent (a linked code repository)
 4. The default path in `~/.config/llmw/config`
-5. A clone named `llm-wiki` next to the linked repository or in your home folder (useful in cloud sessions)
+5. A folder named `llm-wiki` next to the linked repository, in your home folder, or in `~/mnt` (where cloud sessions see folders connected from your computer)
 
 ---
 
@@ -194,7 +199,7 @@ my-wiki/
 | `llmw guide [adr\|q\|spec\|plan\|log\|rules]` | Short usage guide for AI (about 700 tokens), section lists per document type, writing rules |
 | `llmw context [--budget N] [--full] [--json]` | Session start context within a token budget (default 1,500): confirmed decisions, rejected options, open questions, next steps |
 | `llmw where` | Which wiki root and project key were found, and why |
-| `llmw status [--fetch]` | Drafts, open questions, warnings, fixes awaiting your acknowledgement, uncommitted / unpushed changes |
+| `llmw status` | Drafts, open questions, warnings, fixes awaiting your acknowledgement, unsaved changes |
 
 **Read**
 
@@ -226,7 +231,11 @@ my-wiki/
 | --- | --- |
 | `llmw check [--strict]` | Broken links, duplicate IDs, missing fields, writing-rule warnings (changes nothing) |
 | `llmw index` | Rebuild every `INDEX.md` |
-| `llmw sync [-m msg] [--branch]` | Save the wiki: check → index → commit → `pull --rebase` → push, all in the wiki's own git repository (never the code repository). Stops on errors. In cloud sessions where pushing to `main` is blocked, it pushes an `llmw/<date>` branch |
+| `llmw save [-m msg]` | Save the wiki: check → index → record the changed documents in `.llmw/saves/` (no git, nothing uploaded, never the code repository). Stops on errors |
+| `llmw diff [<ID>] [--save N]` | Changed lines since the last save (or in save N) |
+| `llmw restore <ID\|path> [--save N]` | Bring a document back as it was in a save |
+| `llmw log --saves` | List saves, newest first |
+| `llmw import-git` | One time: copy a git-managed wiki's history into saves |
 
 **Connect**
 
@@ -270,7 +279,7 @@ So that you never have to say "read the wiki first", `llmw init` installs a sess
 | Codex (GPT) | reads `AGENTS.md` directly | `.codex/hooks.json` | **Trust it once in Codex with `/hooks`**, otherwise it does not run |
 | Gemini CLI | `GEMINI.md` → `@AGENTS.md` | `.gemini/settings.json` | Uses `llmw context --hook-json` |
 
-The hook looks for `llmw` on `PATH`, then `cli/bin/llmw` inside a wiki clone (handy for cloud sessions: run `./vendor.sh <wiki-folder>` from the llmw source to build the binaries and a launcher into the wiki's `cli/bin/`, then commit them; run it again to update). If neither exists or anything fails, it exits quietly and never blocks the session.
+The hook looks for `llmw` on `PATH`, then `cli/bin/llmw` inside the wiki folder (handy for cloud sessions that work on the connected wiki folder: run `./vendor.sh <wiki-folder>` from the llmw source to build the binaries and a launcher into the wiki's `cli/bin/`; run it again to update). If neither exists or anything fails, it exits quietly and never blocks the session.
 
 ---
 
@@ -313,7 +322,21 @@ A document is **finished** when its status is `confirmed`, `done`, `answered` or
 | Wording fixes (typos, broken links, formatting) | The AI fixes them with `llmw fix` and tells you afterwards. You confirm with `llmw ack <ID> all`. |
 | Any change | Recorded in `history/<ID>.md`, so you can review it (`llmw history`) and undo it (`llmw revert`). |
 
-`llmw check` also flags finished documents that were edited outside `llmw` without a history entry, and `llmw sync` stops until that is resolved.
+`llmw check` also flags finished documents that were edited outside `llmw` without a history entry, and `llmw save` stops until that is resolved.
+
+---
+
+## Saving and history without git
+
+Your plans stay on your computer. `llmw` does not use git and never uploads anything.
+
+- `llmw save` is the commit: it checks the wiki, rebuilds the indexes and records the changed documents as one save in `.llmw/saves/` (what, when, who, why) with their contents in `.llmw/objects/` (each version stored once, compressed).
+- `llmw status` shows what is not saved yet, `llmw diff` shows the changed lines, `llmw log --saves` lists the saves.
+- `llmw restore <ID> --save N` brings a document back as it was in save N (a deleted one by its path). Finished documents still need your approval.
+- Cloud AI sessions work on the wiki folder on your computer (connected to the session), not on a copy somewhere else.
+- `llmw save` refuses to run when the wiki sits inside the llmw source folder, and this repository's tests fail if any wiki other than the examples is added to it, so your records do not end up in the public llmw repository by mistake.
+
+**Moving from a git-managed wiki.** Run `llmw import-git` once, before the first `llmw save`: it reads the commit history and records each commit as a save (git is only read, remotes are never touched). After that you can delete the wiki's `.git` folder and any remote copy whenever you like.
 
 ---
 

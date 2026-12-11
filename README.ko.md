@@ -3,7 +3,11 @@
 [English](README.md) | **한국어**
 
 AI 코딩 도구에게 기획과 결정의 기억을 주는 작은 CLI입니다.
-**사용자는 기획하고 판단하고, AI는 구현하고 기록합니다.** `llmw`는 그 기록을 평문 마크다운 위키(git 저장소)에 두고, 세션을 시작할 때마다 몇백 토큰짜리 요약으로 AI에게 넘깁니다.
+**사용자는 기획하고 판단하고, AI는 구현하고 기록합니다.** `llmw`는 그 기록을 사용자 컴퓨터의 평문 마크다운 위키에 두고, 세션을 시작할 때마다 몇백 토큰짜리 요약으로 AI에게 넘깁니다.
+
+> **기획은 사용자 컴퓨터에만 남습니다.** llmw는 git을 쓰지 않고, 위키를 GitHub나 어떤 원격에도 올리지 않습니다. 저장과 이력은 llmw가 직접 맡습니다 (`llmw save`, `llmw diff`, `llmw restore`). [git 없이 저장하고 이력 관리하기](#git-없이-저장하고-이력-관리하기)를 보세요.
+>
+> **이번 버전에서 바뀐 점:** 이전 버전의 `llmw sync`는 `git pull`과 `git push`를 실행해서, 원격이 있는 위키는 그 원격에 올라갔습니다. 이제 그러지 않습니다. `llmw sync`는 없어졌고 `llmw save`는 이 컴퓨터 밖으로 나가지 않습니다. 이전 버전을 썼다면 위키에 원격이 있는지 확인하고(`git -C <위키> remote -v`), 원하지 않았다면 원격이나 원격 사본을 정리한 뒤, `llmw import-git`을 한 번 실행해 이력을 옮기세요.
 
 > **초기 공개판입니다.** 만든 사용자가 매일 쓰는 상태 그대로, 다른 사용자의 반응을 듣고 고쳐 나가려고 일찍 공개했습니다. 다듬어지지 않은 곳이 있습니다.
 > **언어:** 도움말, 메시지, 오류, 웹 뷰어는 **영어**(기본)와 **한국어**를 지원합니다. `--lang ko`, `LLMW_LANG=ko`, 또는 `~/.config/llmw/config`의 `lang: ko` 줄로 고르고, 없으면 시스템 로캘을 따릅니다 (`LANG=ko_KR.UTF-8` → 한국어). 자세히는 `llmw help lang`.
@@ -23,6 +27,7 @@ AI 코딩 도구에게 기획과 결정의 기억을 주는 작은 CLI입니다.
 - [세션 시작 훅](#세션-시작-훅)
 - [문서별 스킬](#문서별-스킬)
 - [끝맺은 문서 안전장치](#끝맺은-문서-안전장치)
+- [git 없이 저장하고 이력 관리하기](#git-없이-저장하고-이력-관리하기)
 - [작성 규칙](#작성-규칙)
 - [앞으로 할 일](#앞으로-할-일)
 - [기여](#기여)
@@ -55,7 +60,7 @@ AI 코딩 도구에게 기획과 결정의 기억을 주는 작은 CLI입니다.
 사용자: "Y 말고 X로 하자, Z 때문에"
    │
    ▼
-AI가 기록 ── llmw new adr ... ── llmw sync ──►  내 위키 (git 저장소)
+AI가 기록 ── llmw new adr ... ── llmw save ──►  내 위키 (내 컴퓨터)
                                                  decisions / specs / plans / questions
                                                         │
               ┌─────────────────────────────────────────┤
@@ -67,7 +72,7 @@ AI는 약 1,500토큰 요약으로 시작: 확정 결정, 버린 대안, 열린 
 ```
 
 1. 사용자가 논의하고 정합니다. AI는 결정(ADR), 질문(Q), 설계(SPEC), 계획(PLAN), 세션 기록(LOG)을 `llmw`로 남깁니다.
-2. `llmw sync`가 링크와 ID를 검사하고, INDEX를 다시 만든 뒤 **위키 저장소**를 커밋하고 푸시합니다. 코드 저장소는 `llmw`가 커밋하거나 푸시하지 않습니다. `llmw init`은 그 저장소에 연결 파일(`.llmw-link`, `AGENTS.md`의 블록, AI 도구 진입 파일과 세션 훅 설정)만 쓰고, 커밋은 원할 때 직접 합니다.
+2. `llmw save`가 링크와 ID를 검사하고, INDEX를 다시 만든 뒤 위키 자체 저장 기록에 남깁니다 (git 없음, 아무것도 올리지 않음. [git 없이 저장하고 이력 관리하기](#git-없이-저장하고-이력-관리하기) 참고). 코드 저장소는 `llmw`가 커밋하거나 푸시하지 않습니다. `llmw init`은 그 저장소에 연결 파일(`.llmw-link`, `AGENTS.md`의 블록, AI 도구 진입 파일과 세션 훅 설정)만 쓰고, 커밋은 원할 때 직접 합니다.
 3. 다음 세션은 연결된 어느 코드 저장소에서든 `llmw context`로 시작하므로, AI는 이미 무엇이 정해졌고 무엇을 다시 하면 안 되는지 압니다.
 4. 사용자는 읽기 전용 웹 뷰어로 전체를 둘러봅니다.
 
@@ -99,11 +104,11 @@ go run ./cmd/llmw help     # 설치 없이 실행
 
 ## 빠른 시작
 
-**1. 위키 만들기** (새 폴더가 그 자체로 git 저장소가 됩니다):
+**1. 위키 만들기** (코드 저장소 밖의 따로 둔 새 폴더):
 
 ```sh
 llmw init --wiki ~/my-wiki
-cd ~/my-wiki && git init && git add -A && git commit -m "new wiki"
+cd ~/my-wiki && llmw save -m "새 위키"
 llmw project add myapp "My App"
 ```
 
@@ -127,7 +132,7 @@ llmw new adr "CLI는 Go로 만든다" --summary "한 줄" --body - <<'EOF'
 ...
 EOF
 llmw set ADR-0011 confirmed           # 사용자가 정한 뒤에만
-llmw sync                             # 위키 저장소 저장: check → index → commit → pull → push
+llmw save                             # 위키 저장: check → index → 기록 (git 없음, 이 컴퓨터에만)
 ```
 
 **예시 보기.** [`example-ko/`](example-ko/)는 위 명령으로 만든 작은 한국어 위키입니다 (영어판은 [`example/`](example/)). 프로젝트 하나, 확정 결정 하나, 열린 질문 하나가 들어 있습니다.
@@ -145,7 +150,7 @@ llmw serve --wiki example-ko --open
 2. 현재 폴더나 상위 폴더의 `.llmw/` (위키 루트)
 3. 상위 폴더의 `.llmw-link` (연결된 코드 저장소)
 4. `~/.config/llmw/config`의 기본 경로
-5. 연결된 저장소 옆이나 홈 폴더에 있는 `llm-wiki`라는 이름의 클론 (클라우드 세션용)
+5. 연결된 저장소 옆, 홈 폴더, `~/mnt`(클라우드 세션에서 사용자 컴퓨터의 연결된 폴더가 보이는 곳)에 있는 `llm-wiki` 폴더
 
 ---
 
@@ -191,7 +196,7 @@ my-wiki/
 | `llmw guide [adr\|q\|spec\|plan\|log\|rules]` | AI용 짧은 사용법(약 700토큰), 종류별 섹션, 작성 규칙 |
 | `llmw context [--budget N] [--full] [--json]` | 토큰 예산(기본 1,500) 안의 세션 시작 맥락: 확정 결정, 버린 대안, 열린 질문, 다음 할 일 |
 | `llmw where` | 찾은 위키 루트와 프로젝트 키, 그 근거 |
-| `llmw status [--fetch]` | 초안, 열린 질문, 경고, 확인 대기 표기 수정, 미커밋·미푸시 |
+| `llmw status` | 초안, 열린 질문, 경고, 확인 대기 표기 수정, 저장 안 된 변경 |
 
 **읽기**
 
@@ -223,7 +228,11 @@ my-wiki/
 | --- | --- |
 | `llmw check [--strict]` | 깨진 링크, 중복 ID, 필수 필드 누락, 작성 규칙 경고 (파일은 안 바꿈) |
 | `llmw index` | 모든 `INDEX.md` 다시 만들기 |
-| `llmw sync [-m 메시지] [--branch]` | 위키 저장: 위키 자체 git 저장소에서 check → index → commit → `pull --rebase` → push (코드 저장소는 건드리지 않음). 오류가 있으면 멈춤. 클라우드에서 `main` 푸시가 막히면 `llmw/<날짜>` 브랜치로 보냄 |
+| `llmw save [-m 메시지]` | 위키 저장: check → index → 바뀐 문서를 `.llmw/saves/`에 기록 (git 없음, 아무것도 올리지 않음, 코드 저장소는 건드리지 않음). 오류가 있으면 멈춤 |
+| `llmw diff [<ID>] [--save N]` | 마지막 저장 뒤(또는 저장 N에서) 바뀐 줄 |
+| `llmw restore <ID\|경로> [--save N]` | 문서를 어느 저장 때 상태로 되돌리기 |
+| `llmw log --saves` | 저장 목록 (최근 것부터) |
+| `llmw import-git` | 한 번만: git으로 관리하던 위키 이력을 저장 기록으로 옮기기 |
 
 **연결**
 
@@ -267,7 +276,7 @@ llmw serve --open          # http://127.0.0.1:8070/
 | Codex (GPT) | `AGENTS.md`를 바로 읽음 | `.codex/hooks.json` | **처음 한 번 Codex에서 `/hooks`로 신뢰해야** 동작 |
 | Gemini CLI | `GEMINI.md` → `@AGENTS.md` | `.gemini/settings.json` | `llmw context --hook-json` 사용 |
 
-훅은 `PATH`의 `llmw`, 그다음 위키 클론 안의 `cli/bin/llmw`를 찾습니다 (클라우드 세션에 편합니다: llmw 소스에서 `./vendor.sh <위키-폴더>`를 돌리면 바이너리와 실행 스크립트가 위키의 `cli/bin/`에 들어가니 커밋하세요. 갱신할 때도 다시 돌리면 됩니다). 둘 다 없거나 무엇이든 실패하면 조용히 끝나서 세션을 막지 않습니다.
+훅은 `PATH`의 `llmw`, 그다음 위키 폴더 안의 `cli/bin/llmw`를 찾습니다 (연결한 위키 폴더에서 일하는 클라우드 세션에 편합니다: llmw 소스에서 `./vendor.sh <위키-폴더>`를 돌리면 바이너리와 실행 스크립트가 위키의 `cli/bin/`에 들어갑니다. 갱신할 때도 다시 돌리면 됩니다). 둘 다 없거나 무엇이든 실패하면 조용히 끝나서 세션을 막지 않습니다.
 
 ---
 
@@ -310,7 +319,21 @@ AI는 `llmw context`·`show`·`find`에서 문서 옆의 `(skill: frontend-desig
 | 표기 수정 (오탈자, 깨진 링크, 서식) | AI가 `llmw fix`로 고친 뒤 사용자에게 알립니다. 사용자는 `llmw ack <ID> all`로 확인합니다. |
 | 모든 변경 | `history/<ID>.md`에 남아 `llmw history`로 보고 `llmw revert`로 되돌릴 수 있습니다. |
 
-`llmw check`는 `llmw` 밖에서 이력 없이 고친 끝맺은 문서도 잡아내고, 해결될 때까지 `llmw sync`는 멈춥니다.
+`llmw check`는 `llmw` 밖에서 이력 없이 고친 끝맺은 문서도 잡아내고, 해결될 때까지 `llmw save`는 멈춥니다.
+
+---
+
+## git 없이 저장하고 이력 관리하기
+
+기획은 사용자 컴퓨터에만 있습니다. `llmw`는 git을 쓰지 않고 아무것도 올리지 않습니다.
+
+- `llmw save`가 커밋 역할을 합니다: 위키를 검사하고 INDEX를 다시 만든 뒤, 바뀐 문서를 저장 하나로 `.llmw/saves/`(무엇이·언제·누가·왜)에 기록하고 내용은 `.llmw/objects/`(버전마다 한 번, 압축)에 둡니다.
+- `llmw status`는 아직 저장 안 된 것, `llmw diff`는 바뀐 줄, `llmw log --saves`는 저장 목록을 보여줍니다.
+- `llmw restore <ID> --save N`은 문서를 저장 N 때 상태로 되돌립니다 (지운 문서는 경로로). 끝맺은 문서는 여전히 사용자 허락이 필요합니다.
+- 클라우드 AI 세션은 다른 곳의 사본이 아니라, 세션에 연결한 사용자 컴퓨터의 위키 폴더에서 작업합니다.
+- 위키가 llmw 소스 폴더 안에 있으면 `llmw save`가 거부하고, 이 저장소에 예시가 아닌 위키가 들어오면 테스트가 실패합니다. 기록이 실수로 공개 llmw 저장소에 섞이지 않게 하기 위해서입니다.
+
+**git으로 관리하던 위키에서 옮기기.** 첫 `llmw save` 전에 `llmw import-git`을 한 번 실행하세요. 커밋 이력을 읽어 커밋마다 저장 하나로 남깁니다 (git은 읽기만 하고 원격은 건드리지 않음). 그 뒤 위키의 `.git` 폴더와 원격 사본은 원할 때 지우면 됩니다.
 
 ---
 

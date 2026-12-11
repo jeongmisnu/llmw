@@ -93,10 +93,14 @@ func cmdLog(e *Env) int {
 	n := fs.Int("n", 30, "lines to show (0 = all)")
 	all := fs.Bool("all", false, "every scope")
 	sessions := fs.Bool("sessions", false, "include session LOGs")
+	saves := fs.Bool("saves", false, "list saves (llmw save), newest first")
 	args, err := parse(fs, e.Args)
 	if err != nil || len(args) > 1 {
-		fmt.Fprintln(e.Err, T("usage: llmw log [<ID>] [-n 30] [--all] [--sessions]"))
+		fmt.Fprintln(e.Err, T("usage: llmw log [<ID>] [-n 30] [--all] [--sessions] [--saves]"))
 		return ExitUsage
+	}
+	if *saves {
+		return logSaves(e, *n)
 	}
 	if len(args) == 1 {
 		e.Args = args
@@ -228,6 +232,37 @@ func logDoc(e *Env, id string) int {
 	}
 	if len(related) > 0 {
 		fmt.Fprintln(e.Out, T("\ndocuments that point here: ")+strings.Join(related, ", "))
+	}
+	return ExitOK
+}
+
+// logSaves는 저장 기록을 최근 것부터 보여 준다.
+func logSaves(e *Env, n int) int {
+	r, _, err := e.open()
+	if err != nil {
+		return e.fail(err)
+	}
+	st, err := openStore(r.Root)
+	if err != nil {
+		return e.fail(err)
+	}
+	if st.Last() == nil {
+		fmt.Fprintln(e.Out, T("nothing saved yet (llmw save)"))
+		return ExitOK
+	}
+	shown := 0
+	for i := len(st.Saves) - 1; i >= 0; i-- {
+		if n > 0 && shown == n {
+			fmt.Fprintf(e.Out, T("… %d more omitted (-n 0 shows all)\n"), i+1)
+			break
+		}
+		sv := st.Saves[i]
+		src := ""
+		if sv.Source != "" {
+			src = " [" + sv.Source + "]"
+		}
+		fmt.Fprintf(e.Out, T("save %d · %s · %s · %s (%d file(s))%s\n"), sv.N, sv.Date, sv.By, sv.Message, len(sv.Files), src)
+		shown++
 	}
 	return ExitOK
 }
