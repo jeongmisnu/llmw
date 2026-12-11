@@ -1,5 +1,5 @@
 # llmw usage (summary for AI)
-Wiki = memory through which AI carries on the user's plans. The user decides, AI records. Never create or edit document files or front matter by hand; use llmw.
+Wiki = memory through which AI carries on the user's plans. The user decides, AI records. Every plan goes in the wiki, from big decisions to the smallest details (ADR, SPEC, PLAN, Q); never leave details in a code repository's `docs/` or chat notes. Never create or edit document files or front matter by hand; use llmw.
 Scope: `-p <key>` (default: `.llmw-link` or the current folder, otherwise common). IDs: same scope `ADR-0003`, other scope `pf:ADR-0003`, common `common:ADR-0003`.
 
 ## Reading (read little)
@@ -28,4 +28,4 @@ EOF
 - History `llmw history <ID>`, undo `llmw revert <ID> <number>`
 
 ## End of a thread
-Decided → `new adr` (`set confirmed` once the user confirms) · open questions → `new q` · session summary → `new log` · `llmw sync`
+Decided → `new adr` (`set confirmed` once the user confirms) · designs, numbers, lists → `new spec` · schedules → `new plan` · open questions → `new q` · session summary → `new log` · `llmw sync`

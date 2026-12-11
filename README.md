@@ -38,6 +38,7 @@ AI is now better than most of us at implementation. What it lacks is **memory**:
 
 | Principle | What it means |
 | --- | --- |
+| Every plan, big or small | Decisions *and* their details (specs, numbers, lists, plans, open questions) live in the wiki, not in a code repository's `docs/`. A wiki that holds only decisions leaves the AI to rediscover the details every session. |
 | Reasons over rules | Record *what* was decided, *why*, and *what was rejected and why*, so the AI can reason instead of following a rigid harness. |
 | Revisit conditions over prohibitions | Each decision says when it should be reconsidered. Until then, the AI follows it; when things change, it asks with evidence. |
 | Inject, don't enforce | The tool feeds memory to the AI; it doesn't block it. The one hard rule is the [finished-document safeguard](#safety-for-finished-documents). |

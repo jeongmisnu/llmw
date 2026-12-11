@@ -1,5 +1,5 @@
 # llmw 사용법 (AI용 요약)
-위키 = 사람의 기획을 AI가 이어받는 기억. 사람은 결정, AI는 기록. 문서 파일과 머리말은 손으로 만들거나 고치지 않고 llmw로 한다.
+위키 = 사람의 기획을 AI가 이어받는 기억. 사람은 결정, AI는 기록. 큰 결정부터 세세한 상세까지 모든 기획을 위키에 쓴다 (ADR·SPEC·PLAN·Q). 코드 저장소 `docs/`나 대화 메모에 상세를 남기지 않는다. 문서 파일과 머리말은 손으로 만들거나 고치지 않고 llmw로 한다.
 범위: `-p <키>` (없으면 `.llmw-link`·현재 폴더로 정함, 그 밖은 common). ID: 같은 범위 `ADR-0003`, 다른 범위 `pf:ADR-0003`, 공용 `common:ADR-0003`.
 
 ## 읽기 (적게 읽는다)
@@ -28,6 +28,6 @@ EOF
 - 이력 `llmw history <ID>`, 되돌리기 `llmw revert <ID> <번호>`
 
 ## 스레드 끝
-정한 것 → `new adr` (사람이 확정하면 `set confirmed`) · 남은 질문 → `new q` · 세션 요약 → `new log` · `llmw sync`
+정한 것 → `new adr` (사람이 확정하면 `set confirmed`) · 설계·수치·목록 → `new spec` · 일정·순서 → `new plan` · 남은 질문 → `new q` · 세션 요약 → `new log` · `llmw sync`
 
 작성 규칙: `llmw guide rules`
