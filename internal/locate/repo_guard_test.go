@@ -30,7 +30,7 @@ func TestNoPersonalWikiInRepo(t *testing.T) {
 			return filepath.SkipDir
 		case "saves", "objects":
 			if filepath.Base(filepath.Dir(p)) == MarkerDir {
-				t.Errorf("llmw 저장 기록이 저장소 안에 있음: %s (개인 기록일 수 있음, 지우세요)", rel)
+				t.Errorf("llmw 저장 기록이 저장소 안에 있음: %s (개인 기록일 수 있음, 에코세요)", rel)
 			}
 		}
 		if rel != "." && IsWiki(p) && !allowed(rel) {
