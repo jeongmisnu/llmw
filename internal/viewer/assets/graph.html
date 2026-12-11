@@ -11,10 +11,23 @@
   <label><input type="checkbox" name="hidden" value="1"{{if .Hidden}} checked{{end}}> {{t "superseded, deprecated, archived"}}</label>
   <button type="submit">{{t "show"}}</button>
 </form>
-<div class="graphbox">{{.SVG}}</div>
+<div class="graphwrap">
+  <div class="gtools">
+    <label class="gfind"><input type="search" placeholder="{{t "find in graph: ID or title"}}" autocomplete="off"> <span class="cnt" data-fmt="{{t "%d found"}}"></span></label>
+    <button type="button" class="fit">{{t "fit to screen"}}</button>
+  </div>
+  <div class="graphbox">{{.SVG}}</div>
+  <aside class="graphinfo" hidden data-links="{{t "%d linked document(s)"}}">
+    <p class="k id"></p>
+    <p class="t"></p>
+    <p class="s"></p>
+    <p class="n"></p>
+    <p class="acts"><a class="open" href="#">{{t "open document"}}</a> <a class="center" href="#">{{t "graph around this document"}}</a></p>
+  </aside>
+</div>
 <div class="legend">
   {{range .Legend}}<span><i class="dot {{.Class}}"></i>{{.Name}}</span>{{end}}
   <span><i class="dot fill st-confirmed"></i>{{t "confirmed"}}</span><span><i class="dot fill st-draft"></i>{{t "draft, proposed"}}</span><span><i class="dot fill st-open"></i>{{t "open question"}}</span><span><i class="dot fill"></i>{{t "done, superseded"}}</span>
-  <span class="hint">{{t "border = scope, fill = status, arrow = link direction. Wheel to zoom, drag to move, click a document to open it"}}</span>
+  <span class="hint">{{t "border = scope, fill = status, arrow = link direction. Wheel to zoom, drag to move. Click a document to see its links, double-click to open it. Click a project name to zoom to it"}}</span>
 </div>
 {{end}}{{template "bottom" .}}{{end}}
