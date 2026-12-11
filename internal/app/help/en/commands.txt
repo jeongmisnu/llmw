@@ -57,7 +57,7 @@ The wiki is looked up in this order, and the first one found is used:
   1. --wiki <path> or the LLMW_ROOT environment variable
   2. .llmw/ (a wiki root) in the current folder or a parent folder
   3. .llmw-link (a connected code repository) in a parent folder
-  4. the default path in ~/.config/llmw/config
+  4. the default path in ~/.config/llmw/config (Windows: %USERPROFILE%\.config\llmw\config)
   5. an llm-wiki folder next to the connected repository, in the home folder, or in ~/mnt
      (where a cloud session sees folders connected from your computer)
 If the project is not in the wiki, it warns and exits with code 1.
@@ -78,7 +78,8 @@ llmw picks the language in this order, and the first one set is used:
   1. --lang <code>
   2. the LLMW_LANG environment variable
   3. a `lang: <code>` line in ~/.config/llmw/config (or $XDG_CONFIG_HOME/llmw/config)
-  4. the system locale: LC_ALL, LC_MESSAGES, LANG (ko_KR.UTF-8 → ko)
+  4. the system locale: LC_ALL, LC_MESSAGES, LANG (ko_KR.UTF-8 → ko);
+     on Windows without these, the Windows display language
   5. English
 llmw where shows the language in use and where it came from.
 

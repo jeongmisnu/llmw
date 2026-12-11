@@ -144,6 +144,9 @@ func checkCatalog(t *testing.T, name string, cat map[string]string, msgs map[str
 }
 
 func TestDetect(t *testing.T) {
+	old := systemLocale
+	defer func() { systemLocale = old }()
+	systemLocale = func() string { return "" }
 	env := func(m map[string]string) func(string) string { return func(k string) string { return m[k] } }
 	dir := t.TempDir()
 	cfg := filepath.Join(dir, "config")
@@ -167,6 +170,18 @@ func TestDetect(t *testing.T) {
 		if got := Detect(c.flag, env(c.env), c.cfg); got != c.want {
 			t.Errorf("case %d: got %+v, want %+v", i, got, c.want)
 		}
+	}
+	// Windows: no locale variable, so the display language decides; a variable still wins.
+	systemLocale = func() string { return "ko-KR" }
+	if got := Detect("", env(nil), ""); got != (Source{"ko", SystemLocaleSource}) {
+		t.Errorf("windows: got %+v", got)
+	}
+	if got := Detect("", env(map[string]string{"LANG": "en_US.UTF-8"}), ""); got != (Source{"en", "LANG"}) {
+		t.Errorf("windows with LANG: got %+v", got)
+	}
+	systemLocale = func() string { return "fr-FR" }
+	if got := Detect("", env(nil), ""); got != (Source{"en", "default"}) {
+		t.Errorf("windows fr: got %+v", got)
 	}
 }
 
