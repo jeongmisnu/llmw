@@ -8,7 +8,7 @@ import (
 type fakeLinker struct{}
 
 func (fakeLinker) WikiLink(t string) (string, string, bool) {
-	if t == "ADR-0001" || t == "pf:ADR-0002" {
+	if t == "ADR-0001" || t == "myapp:ADR-0002" {
 		return "/d/x/" + t, "제목", true
 	}
 	return "", "", false
@@ -17,7 +17,7 @@ func (fakeLinker) RelLink(t string) string { return "/rel/" + t }
 
 func TestRender(t *testing.T) {
 	src := "## 제목 하나\n" +
-		"문단 **굵게** *기울임* `코드 <b>` [[ADR-0001]] [[pf:ADR-0002]] [[ADR-9999]]\n" +
+		"문단 **굵게** *기울임* `코드 <b>` [[ADR-0001]] [[myapp:ADR-0002]] [[ADR-9999]]\n" +
 		"snake_case_name 그대로\n\n" +
 		"- 하나\n  - 안쪽\n- 둘 [링크](../a.md)\n\n" +
 		"1. 첫째\n2. 둘째\n\n" +
@@ -30,7 +30,7 @@ func TestRender(t *testing.T) {
 	for _, want := range []string{
 		`<h2 id="제목-하나">제목 하나</h2>`,
 		"<strong>굵게</strong>", "<em>기울임</em>", "<code>코드 &lt;b&gt;</code>",
-		`<a class="wl" href="/d/x/ADR-0001"`, `href="/d/x/pf:ADR-0002"`,
+		`<a class="wl" href="/d/x/ADR-0001"`, `href="/d/x/myapp:ADR-0002"`,
 		`<span class="wl broken" title="없는 문서">ADR-9999</span>`,
 		"snake_case_name",
 		"<ul>\n<li>하나\n<ul>\n<li>안쪽\n</li>\n</ul>\n</li>",

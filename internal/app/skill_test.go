@@ -11,9 +11,9 @@ import (
 func skillWiki(t *testing.T) (string, func(...string) (int, string, string)) {
 	t.Helper()
 	w := newWiki(t)
-	pf := filepath.Join(w, "projects", "aa", "PROJECT.md")
-	b, _ := os.ReadFile(pf)
-	os.WriteFile(pf, []byte(strings.Replace(string(b), "---\n", "---\nskill.ui: frontend-design\nskill.rv: [code-review, security-review]\n", 1)), 0o644)
+	myapp := filepath.Join(w, "projects", "aa", "PROJECT.md")
+	b, _ := os.ReadFile(myapp)
+	os.WriteFile(myapp, []byte(strings.Replace(string(b), "---\n", "---\nskill.ui: frontend-design\nskill.rv: [code-review, security-review]\n", 1)), 0o644)
 	cfg := filepath.Join(w, ".llmw", "config")
 	c, _ := os.ReadFile(cfg)
 	os.WriteFile(cfg, append(c, []byte("skill.rv: common-review\nskill.doc: docs\n")...), 0o644)

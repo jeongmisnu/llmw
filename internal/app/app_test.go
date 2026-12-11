@@ -19,8 +19,8 @@ func run(args ...string) (int, string, string) {
 }
 
 func TestSplitGlobal(t *testing.T) {
-	g, rest, err := splitGlobal([]string{"ls", "-p", "pf", "--wiki=/w", "--all"})
-	if err != nil || g.Project != "pf" || g.Wiki != "/w" || strings.Join(rest, " ") != "ls --all" {
+	g, rest, err := splitGlobal([]string{"ls", "-p", "myapp", "--wiki=/w", "--all"})
+	if err != nil || g.Project != "myapp" || g.Wiki != "/w" || strings.Join(rest, " ") != "ls --all" {
 		t.Fatalf("%+v %v %v", g, rest, err)
 	}
 	if _, _, err := splitGlobal([]string{"ls", "-p"}); err == nil {
@@ -55,10 +55,10 @@ func TestSpecCommandsRegistered(t *testing.T) {
 
 func TestReadCommandsOnFixture(t *testing.T) {
 	fx, _ := filepath.Abs(filepath.Join("..", "wiki", "testdata", "fixture"))
-	if code, out, _ := run("--wiki", fx, "find", "한글"); code != ExitOK || !strings.Contains(out, "pf:SPEC-한글 [draft]") {
+	if code, out, _ := run("--wiki", fx, "find", "한글"); code != ExitOK || !strings.Contains(out, "myapp:SPEC-한글 [draft]") {
 		t.Fatalf("find: %d %q", code, out)
 	}
-	if code, out, _ := run("--wiki", fx, "-p", "pf", "path", "SPEC-한글"); code != ExitOK || out != "projects/pf/specs/한글.md\n" {
+	if code, out, _ := run("--wiki", fx, "-p", "myapp", "path", "SPEC-한글"); code != ExitOK || out != "projects/myapp/specs/한글.md\n" {
 		t.Fatalf("path: %d %q", code, out)
 	}
 	if code, out, _ := run("--wiki", fx, "show", "ADR-0003"); code != ExitOK || !strings.Contains(out, "## TL;DR") {

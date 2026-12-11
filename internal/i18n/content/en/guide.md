@@ -1,6 +1,6 @@
 # llmw usage (summary for AI)
 Wiki = memory through which AI carries on the user's plans. The user decides, AI records. Every plan goes in the wiki, from big decisions to the smallest details (ADR, SPEC, PLAN, Q); never leave details in a code repository's `docs/` or chat notes. Never create or edit document files or front matter by hand; use llmw.
-Scope: `-p <key>` (default: `.llmw-link` or the current folder, otherwise common). IDs: same scope `ADR-0003`, other scope `pf:ADR-0003`, common `common:ADR-0003`.
+Scope: `-p <key>` (default: `.llmw-link` or the current folder, otherwise common). IDs: same scope `ADR-0003`, other scope `myapp:ADR-0003`, common `common:ADR-0003`.
 
 ## Reading (read little)
 - `llmw context` session start context. Skip it if a hook already injected it

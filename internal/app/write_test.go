@@ -19,9 +19,9 @@ func newWiki(t *testing.T) string {
 	if code, out, errw := run("--wiki", dir, "project", "add", "aa", "에이"); code != ExitOK {
 		t.Fatalf("project add: %d %s %s", code, out, errw)
 	}
-	pf := filepath.Join(dir, "projects", "aa", "PROJECT.md")
-	b, _ := os.ReadFile(pf)
-	os.WriteFile(pf, []byte(strings.Replace(string(b), "무엇을 만드는 프로젝트인지 한 줄", "테스트 프로젝트", 1)), 0o644)
+	myapp := filepath.Join(dir, "projects", "aa", "PROJECT.md")
+	b, _ := os.ReadFile(myapp)
+	os.WriteFile(myapp, []byte(strings.Replace(string(b), "무엇을 만드는 프로젝트인지 한 줄", "테스트 프로젝트", 1)), 0o644)
 	return dir
 }
 

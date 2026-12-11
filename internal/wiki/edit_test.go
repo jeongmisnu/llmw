@@ -17,7 +17,7 @@ func TestSetFieldsMatchesPython(t *testing.T) {
 		t.Fatal(err)
 	}
 	ups := []Update{{"id", "ADR-0042"}, {"title", "한글 제목"}, {"status", "confirmed"},
-		{"supersedes", "[ADR-0001, pf:ADR-0002]"}, {"new_key", "값"}, {"superseded_by", "ADR-0050"}}
+		{"supersedes", "[ADR-0001, myapp:ADR-0002]"}, {"new_key", "값"}, {"superseded_by", "ADR-0050"}}
 	got, err := SetFields(string(tmpl), ups)
 	if err != nil {
 		t.Fatal(err)
@@ -26,7 +26,7 @@ func TestSetFieldsMatchesPython(t *testing.T) {
 	os.WriteFile(f, tmpl, 0o644)
 	script := `import sys; sys.path.insert(0, sys.argv[1]); import wiki; from pathlib import Path
 wiki.set_fields(Path(sys.argv[2]), {"id": "ADR-0042", "title": "한글 제목", "status": "confirmed",
- "supersedes": ["ADR-0001", "pf:ADR-0002"], "new_key": "값", "superseded_by": "ADR-0050"})`
+ "supersedes": ["ADR-0001", "myapp:ADR-0002"], "new_key": "값", "superseded_by": "ADR-0050"})`
 	if out, err := exec.Command(py, "-c", script, filepath.Join(root, "scripts"), f).CombinedOutput(); err != nil {
 		t.Fatalf("python: %v %s", err, out)
 	}
