@@ -692,6 +692,9 @@ msgstr "테두리 색 = 범위, 채움 = 상태, 화살표 = 가리키는 방향
 msgid "find in graph: ID or title"
 msgstr "그래프에서 찾기: ID나 제목"
 
+msgid "node spacing"
+msgstr "노드 간격"
+
 msgid "fit to screen"
 msgstr "전체 맞춤"
 

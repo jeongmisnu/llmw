@@ -51,6 +51,7 @@
     });
     var deg = nodes.map(function (n) { return +n.getAttribute("data-deg"); });
     var s = 1, tx = 0, ty = 0;
+    var k = 1, gx = svg.viewBox.baseVal.width / 2, gy = svg.viewBox.baseVal.height / 2; // 노드 간격 배율과 그 기준점
     var selected = -1, matches = [];
 
     function ppu() { // 화면 픽셀 / SVG 단위 (확대 1일 때)
@@ -124,13 +125,13 @@
     }
 
     function zoomAt(p, ns) {
-      ns = Math.min(16, Math.max(0.5, ns));
+      ns = Math.min(16, Math.max(0.5 / k, ns));
       tx = p.x - (p.x - tx) * ns / s; ty = p.y - (p.y - ty) * ns / s; s = ns; relabel();
     }
     function fitBox(x0, y0, x1, y1, maxS) {
       var vb = svg.viewBox.baseVal, pad = 40 / ppu();
       var ns = Math.min(vb.width / (x1 - x0 + 2 * pad), vb.height / (y1 - y0 + 2 * pad), maxS || 16);
-      s = Math.max(0.5, ns);
+      s = Math.max(0.5 / k, ns);
       tx = vb.width / 2 - (x0 + x1) / 2 * s; ty = vb.height / 2 - (y0 + y1) / 2 * s;
       relabel();
     }
@@ -144,7 +145,7 @@
       });
       fitBox(x0, y0, x1, y1, maxS);
     }
-    function fitAll() { s = 1; tx = 0; ty = 0; relabel(); }
+    function fitAll() { s = 1 / k; tx = gx - gx / k; ty = gy - gy / k; relabel(); }
 
     svg.addEventListener("wheel", function (ev) {
       ev.preventDefault();
@@ -255,6 +256,49 @@
     });
     window.addEventListener("resize", relabel);
 
+    // 노드 간격 슬라이더: 그래프 가운데를 기준으로 자리만 늘이고 줄인다 (원·라벨 크기는 그대로).
+    var spread = box.querySelector(".gspread");
+    if (spread) {
+      var range = spread.querySelector("input");
+      var base = circ.map(function (c) { return { x: c.x, y: c.y }; });
+      var tbase = titles.map(function (t) {
+        return { x: +t.getAttribute("x"), y: +t.getAttribute("y"), b: t.getAttribute("data-box").split(" ").map(Number) };
+      });
+      var vb0 = svg.viewBox.baseVal;
+      var ends = lines.map(function (l) { return [+l.getAttribute("data-a"), +l.getAttribute("data-b")]; });
+      function setSpread(nk) {
+        // 보던 곳이 그대로 가운데에 남도록 이동량도 맞춘다.
+        var cx = (vb0.width / 2 - tx) / s, cy = (vb0.height / 2 - ty) / s;
+        var wx = gx + (cx - gx) / k * nk, wy = gy + (cy - gy) / k * nk;
+        k = nk;
+        circ.forEach(function (c, i) {
+          c.x = gx + (base[i].x - gx) * k; c.y = gy + (base[i].y - gy) * k;
+          var el = nodes[i].querySelector("circle");
+          el.setAttribute("cx", c.x); el.setAttribute("cy", c.y);
+          if (texts[i]) texts[i].setAttribute("x", c.x);
+        });
+        lines.forEach(function (l, j) {
+          var a = circ[ends[j][0]], b = circ[ends[j][1]];
+          var dx = b.x - a.x, dy = b.y - a.y, d = Math.max(Math.hypot(dx, dy), 0.01), r = b.r + 1.5;
+          l.setAttribute("x1", a.x); l.setAttribute("y1", a.y);
+          l.setAttribute("x2", b.x - dx / d * r); l.setAttribute("y2", b.y - dy / d * r);
+        });
+        titles.forEach(function (t, j) {
+          var o = tbase[j];
+          t.setAttribute("x", gx + (o.x - gx) * k); t.setAttribute("y", gy + (o.y - gy) * k);
+          t.setAttribute("data-box", [gx + (o.b[0] - gx) * k, gy + (o.b[1] - gy) * k, o.b[2] * k, o.b[3] * k].join(" "));
+        });
+        tx = vb0.width / 2 - wx * s; ty = vb0.height / 2 - wy * s;
+        relabel();
+      }
+      var saved = parseFloat(localStorage.getItem("llmw.graph.spread"));
+      if (saved >= +range.min && saved <= +range.max) { range.value = saved; setSpread(saved); fitAll(); }
+      range.addEventListener("input", function () {
+        setSpread(+range.value);
+        localStorage.setItem("llmw.graph.spread", range.value);
+      });
+      spread.hidden = false;
+    }
     var f = nodes.findIndex(function (n) { return n.classList.contains("focus"); });
     if (f >= 0) select(f); else relabel();
   });

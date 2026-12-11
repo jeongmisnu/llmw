@@ -143,6 +143,9 @@ svg.graph { display: block; width: 100%; height: auto; cursor: grab; user-select
 .gtools { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; font-size: 13px; }
 .gfind { flex: 1 1 auto; display: flex; align-items: center; gap: 8px; color: var(--muted); }
 .gfind input { flex: 0 1 300px; padding: 5px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); font: inherit; }
+.gspread { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.gspread[hidden] { display: none; }
+.gspread input { width: 140px; accent-color: var(--accent); }
 .gtools button { font: inherit; padding: 5px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); cursor: pointer; }
 .graphinfo { position: absolute; top: 50px; right: 10px; width: 260px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); font-size: 13px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
 .graphinfo p { margin: 0 0 4px; }
