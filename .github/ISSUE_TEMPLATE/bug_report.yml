@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time to report this. You can write in English or Korean (한국어로 써도 됩니다).
+        Thanks for taking the time to report this. You can write in any language.
 
         **Please do not paste the contents of your wiki documents or your own plans.** llmw keeps plans on your computer, and an issue is public. If you need a document to show the problem, make a small made-up one, or use one from `example/`.
   - type: input

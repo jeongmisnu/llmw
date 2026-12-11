@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for the idea. You can write in English or Korean (한국어로 써도 됩니다).
+        Thanks for the idea. You can write in any language.
 
         Please do not paste the contents of your wiki documents or your own plans. An issue is public.
   - type: textarea
