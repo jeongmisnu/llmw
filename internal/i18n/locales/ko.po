@@ -1040,9 +1040,6 @@ msgstr "저장 %d 없음"
 msgid "nothing saved yet (llmw save)"
 msgstr "아직 저장한 것이 없습니다 (llmw save)"
 
-msgid "old name of save"
-msgstr "save의 옛 이름"
-
 msgid "refused: the wiki is inside the llmw source folder (%s). Keep your wiki in its own folder so your records never end up in the llmw repository"
 msgstr "거부: 위키가 llmw 소스 폴더(%s) 안에 있습니다. 기록이 llmw 저장소에 섞이지 않게 위키는 따로 둔 폴더에 두세요"
 
@@ -1069,9 +1066,6 @@ msgstr "저장: 바뀐 것 없음"
 
 msgid "stopped: %d error(s) (fix them, then save again)\n"
 msgstr "멈춤: 오류 %d개 (고친 뒤 다시 save)\n"
-
-msgid "sync [-m message]"
-msgstr "sync [-m 메시지]"
 
 msgid "what changed since the last save (or in save N)"
 msgstr "마지막 저장 뒤 바뀐 것 (또는 저장 N에서 바뀐 것)"

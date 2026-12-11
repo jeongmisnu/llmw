@@ -41,7 +41,6 @@ Checking and saving (no git; nothing leaves this computer)
   check       broken links, duplicate IDs, missing fields, writing rules (changes no files)
   index       rebuild INDEX.md
   save        save the wiki: check → index → record the changes
-  sync        old name of save
   diff        what changed since the last save
   restore     bring a document back as it was in a save
   import-git  one time: copy a git wiki's history into llmw saves

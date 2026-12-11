@@ -226,7 +226,7 @@ func parseField(s string) (FieldChange, error) {
 	return f, err
 }
 
-// HistoryWarnings는 끝맺은 문서가 마지막 이력 뒤에 llmw 밖에서 바뀌었는지 본다 (sync를 멈추는 오류).
+// HistoryWarnings는 끝맺은 문서가 마지막 이력 뒤에 llmw 밖에서 바뀌었는지 본다 (save를 멈추는 오류).
 func (w *Wiki) HistoryWarnings() []string {
 	var out []string
 	for _, s := range w.Scopes {

@@ -45,7 +45,7 @@ func TestDispatch(t *testing.T) {
 
 // SPEC-llmw의 v1 명령이 모두 자리를 갖는지.
 func TestSpecCommandsRegistered(t *testing.T) {
-	for _, name := range strings.Fields("init link unlink where context status sync fix history revert " +
+	for _, name := range strings.Fields("init link unlink where context status save fix history revert " +
 		"new set supersede answer ls find show path index check project log renumber ack") {
 		if lookup(name) == nil {
 			t.Errorf("명령 자리 없음: %s", name)
@@ -115,8 +115,8 @@ func TestHelpDispatch(t *testing.T) {
 	if code, out, _ := run("help"); code != ExitOK || !strings.Contains(out, "llmw help <명령>") {
 		t.Fatalf("help: %d %q", code, out)
 	}
-	if code, out, _ := run("help", "sync"); code != ExitOK || !strings.HasPrefix(out, "llmw sync — ") {
-		t.Fatalf("help sync: %d %q", code, out)
+	if code, out, _ := run("help", "save"); code != ExitOK || !strings.HasPrefix(out, "llmw save — ") {
+		t.Fatalf("help save: %d %q", code, out)
 	}
 	if code, _, _ := run("help", "nope"); code != ExitUsage {
 		t.Fatalf("help nope: %d", code)

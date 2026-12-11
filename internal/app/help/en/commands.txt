@@ -495,14 +495,6 @@ Examples:
   llmw save
   llmw save -m "record the login decisions"
 
-== sync
-llmw sync — old name of save
-
-Usage:
-  llmw sync [-m <message>]
-
-Same as llmw save. It no longer pushes anywhere.
-
 == diff
 llmw diff — what changed since the last save
 

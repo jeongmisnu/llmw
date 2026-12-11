@@ -19,7 +19,7 @@ EOF
 - `llmw set <ID> confirmed` 사람이 정했을 때만. `llmw set <ID> summary="..." decided_by+=ADR-0010` 머리말 키=값, 목록에 더하기
 - `llmw supersede <옛ADR> <새ADR> --approved "사람 말"` · `llmw answer <Q> <ADR>`
 - `llmw fix <ID> "옛 글" "새 글" --note 이유` 본문 일부 바꾸기 (옛 글은 문서에 정확히 한 번)
-- `llmw save`는 위키를 저장한다: check→INDEX→바뀐 문서를 위키 폴더의 `.llmw/saves`에 기록 (git 아님, 어디에도 올리지 않음. `sync`는 옛 이름). 위키를 git으로 커밋·푸시하지 않는다. 작업 중인 코드 저장소도 건드리지 않는다 (코드는 평소대로 git으로) 오류(깨진 링크·필수 필드·이력 없는 변경)면 멈춘다. 작성 규칙 경고(`llmw check`)는 멈추지 않지만 고친다
+- `llmw save`는 위키를 저장한다: check→INDEX→바뀐 문서를 위키 폴더의 `.llmw/saves`에 기록 (git 아님, 어디에도 올리지 않음). 위키를 git으로 커밋·푸시하지 않는다. 작업 중인 코드 저장소도 건드리지 않는다 (코드는 평소대로 git으로) 오류(깨진 링크·필수 필드·이력 없는 변경)면 멈춘다. 작성 규칙 경고(`llmw check`)는 멈추지 않지만 고친다
 - 합친 뒤 같은 번호가 둘(중복 ID)이면 `llmw renumber <ID> [--refs 새 번호를 뜻한 문서]`
 
 ## 끝맺은 문서 (confirmed·done·answered·superseded)

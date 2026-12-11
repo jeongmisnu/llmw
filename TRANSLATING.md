@@ -85,7 +85,7 @@ msgstr "%s: 이력 없음\n"
   The order of the verbs must stay the same as in the English text, so rephrase the sentence around them if needed.
 - Keep leading and trailing spaces and `\n`: messages are often joined together.
 - Keep command names, options, file names, IDs and anything in backticks as they are
-  (`llmw sync`, `--approved`, `PROJECT.md`, `ADR-0001`).
+  (`llmw save`, `--approved`, `PROJECT.md`, `ADR-0001`).
 - An empty `msgstr ""` means "not translated yet"; llmw shows the English text.
 - Some entries are usage lines with nothing to translate (`check [--strict]`). Copy them unchanged.
 
@@ -174,7 +174,7 @@ The tests fail when:
 To look at the output, run llmw with the language you are working on:
 
 ```sh
-go run ./cmd/llmw --lang ko help sync
+go run ./cmd/llmw --lang ko help save
 go run ./cmd/llmw --lang ko --wiki example-ko status
 go run ./cmd/llmw --lang ko --wiki example-ko serve --open
 ```

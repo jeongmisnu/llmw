@@ -7,7 +7,7 @@ A small CLI that gives AI coding tools a memory of your plans and decisions.
 
 > **Your plans stay on your computer.** llmw does not use git and never uploads your wiki to GitHub or any other remote. It saves and keeps history by itself (`llmw save`, `llmw diff`, `llmw restore`). See [Saving and history without git](#saving-and-history-without-git).
 >
-> **Changed in this version:** earlier versions ran `git pull` and `git push` in `llmw sync`, so a wiki with a remote was uploaded to it. That is gone: `llmw sync` is now just the old name of `llmw save` and never leaves your computer. If you used an earlier version, check whether your wiki has a remote (`git -C <wiki> remote -v`), remove it or the remote copy if you did not want it there, and run `llmw import-git` once to keep your history.
+> **Changed in this version:** earlier versions ran `git pull` and `git push` in `llmw sync`, so a wiki with a remote was uploaded to it. That is gone: `llmw sync` has been removed and `llmw save` never leaves your computer. If you used an earlier version, check whether your wiki has a remote (`git -C <wiki> remote -v`), remove it or the remote copy if you did not want it there, and run `llmw import-git` once to keep your history.
 
 > **Early release.** This is the tool as its author uses it every day, opened early to hear what other users think. Expect rough edges.
 > **Language:** help, messages, errors and the web viewer come in **English** (default) and **Korean**. Pick one with `--lang ko`, `LLMW_LANG=ko`, or a `lang: ko` line in `~/.config/llmw/config`; otherwise `llmw` follows your system locale (`LANG=ko_KR.UTF-8` → Korean). See `llmw help lang`.
@@ -231,7 +231,7 @@ my-wiki/
 | --- | --- |
 | `llmw check [--strict]` | Broken links, duplicate IDs, missing fields, writing-rule warnings (changes nothing) |
 | `llmw index` | Rebuild every `INDEX.md` |
-| `llmw save [-m msg]` | Save the wiki: check → index → record the changed documents in `.llmw/saves/` (no git, nothing uploaded, never the code repository). Stops on errors. `llmw sync` is its old name |
+| `llmw save [-m msg]` | Save the wiki: check → index → record the changed documents in `.llmw/saves/` (no git, nothing uploaded, never the code repository). Stops on errors |
 | `llmw diff [<ID>] [--save N]` | Changed lines since the last save (or in save N) |
 | `llmw restore <ID\|path> [--save N]` | Bring a document back as it was in a save |
 | `llmw log --saves` | List saves, newest first |
@@ -330,7 +330,7 @@ A document is **finished** when its status is `confirmed`, `done`, `answered` or
 
 Your plans stay on your computer. `llmw` does not use git and never uploads anything.
 
-- `llmw save` is the commit: it checks the wiki, rebuilds the indexes and records the changed documents as one save in `.llmw/saves/` (what, when, who, why) with their contents in `.llmw/objects/` (each version stored once, compressed). `llmw sync` is its old name.
+- `llmw save` is the commit: it checks the wiki, rebuilds the indexes and records the changed documents as one save in `.llmw/saves/` (what, when, who, why) with their contents in `.llmw/objects/` (each version stored once, compressed).
 - `llmw status` shows what is not saved yet, `llmw diff` shows the changed lines, `llmw log --saves` lists the saves.
 - `llmw restore <ID> --save N` brings a document back as it was in save N (a deleted one by its path). Finished documents still need your approval.
 - Cloud AI sessions work on the wiki folder on your computer (connected to the session), not on a copy somewhere else.

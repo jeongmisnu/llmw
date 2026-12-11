@@ -40,7 +40,6 @@ AI 코딩 도구에게 기획과 결정의 기억을 주는 위키 도구
   check       깨진 링크, 중복 ID, 빠진 필드, 작성 규칙 검사 (파일은 안 바꿈)
   index       INDEX.md 다시 만들기
   save        위키 저장: check → index → 바뀐 것 기록
-  sync        save의 옛 이름
   diff        마지막 저장 뒤 바뀐 것
   restore     문서를 어느 저장 때 상태로 되돌리기
   import-git  한 번만: git으로 관리하던 위키 이력을 llmw 저장으로 옮기기

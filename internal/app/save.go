@@ -1,7 +1,7 @@
 package app
 
 // save: check → index → 저장 기록 (git 없이, 어떤 원격에도 보내지 않는다).
-// 저장 형식은 internal/store. sync는 옛 이름.
+// 저장 형식은 internal/store. 원격 동기화(sync)는 클라우드 버전을 만들 때 새로 정한다.
 
 import (
 	"errors"
@@ -18,8 +18,6 @@ import (
 func init() {
 	register(command{name: "save", usage: "save [-m message]",
 		summary: "save the wiki: check → index → record the changed documents in llmw's own save history (no git, nothing leaves this computer)", v1: true, run: cmdSave})
-	register(command{name: "sync", usage: "sync [-m message]",
-		summary: "old name of save", v1: true, run: cmdSave})
 	register(command{name: "diff", usage: "diff [<ID|path>] [--save N]",
 		summary: "what changed since the last save (or in save N)", v1: true, run: cmdDiff})
 	register(command{name: "restore", usage: "restore <ID|path> [--save N] [--approved \"user's words\"] [--note reason]",

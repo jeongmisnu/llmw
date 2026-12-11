@@ -32,8 +32,11 @@ func TestSaveDiffRestore(t *testing.T) {
 	if code, out, _ := W("diff"); code != ExitOK || !strings.Contains(out, "A projects/aa/decisions/ADR-0001") || !strings.Contains(out, "+## 결정") {
 		t.Fatalf("diff: %d %s", code, out)
 	}
-	if code, out, errw := W("sync"); code != ExitOK || !strings.Contains(out, "ADR-0001") {
-		t.Fatalf("sync(옛 이름): %d %s %s", code, out, errw)
+	if code, out, errw := W("save"); code != ExitOK || !strings.Contains(out, "ADR-0001") {
+		t.Fatalf("save: %d %s %s", code, out, errw)
+	}
+	if code, _, _ := W("sync"); code != ExitUsage {
+		t.Fatalf("sync가 남아 있음: %d", code) // 원격 동기화는 클라우드 버전 때 새로 만든다
 	}
 	// 확정한 뒤 손대고 되돌리기
 	if code, _, errw := W("set", "ADR-0001", "confirmed"); code != ExitOK {

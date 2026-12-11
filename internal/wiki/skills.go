@@ -104,7 +104,7 @@ func (w *Wiki) HasSkills() bool {
 	return false
 }
 
-// SkillWarnings는 등록되지 않은 스킬 ID와 비어 있는 등록이다. sync를 멈추지 않는다.
+// SkillWarnings는 등록되지 않은 스킬 ID와 비어 있는 등록이다. save를 멈추지 않는다.
 func (w *Wiki) SkillWarnings() []string {
 	var out []string
 	for _, s := range w.Scopes {

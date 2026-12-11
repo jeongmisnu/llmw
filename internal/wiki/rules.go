@@ -12,7 +12,7 @@ import (
 	"strings"
 )
 
-// RulePrefix는 작성 규칙 경고의 머리. sync를 멈추지 않는다.
+// RulePrefix는 작성 규칙 경고의 머리. save를 멈추지 않는다.
 const RulePrefix = "writing rule"
 
 // 규칙이 찾는 낱말 목록. 위키 언어마다 다르다 (쉼표로 나눈 목록, content/<언어>/wiki.po).
