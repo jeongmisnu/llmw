@@ -144,7 +144,7 @@ type Source struct {
 }
 
 // Detect picks the language: flag, LLMW_LANG, `lang:` in the user config file,
-// the system locale (LC_ALL, LC_MESSAGES, LANG), then English.
+// the system locale (LC_ALL, LC_MESSAGES, LANG; on Windows, the display language), then English.
 // Values that name an unsupported language are skipped.
 func Detect(flag string, getenv func(string) string, configFile string) Source {
 	if getenv == nil {
@@ -180,8 +180,19 @@ func Detect(flag string, getenv func(string) string, configFile string) Source {
 			return Source{Default, k}
 		}
 	}
+	if s, ok := try(systemLocale(), SystemLocaleSource); ok {
+		return s
+	}
 	return Source{Default, "default"}
 }
+
+// SystemLocaleSource is the Source.From of a language taken from the operating system
+// (Windows has no LANG variable: llmw asks Windows for its display language).
+const SystemLocaleSource = "Windows display language"
+
+// systemLocale is the operating system's language when no locale variable is set.
+// Only Windows answers (syslocale_windows.go); elsewhere the variables above are the system locale.
+var systemLocale = func() string { return "" }
 
 // ConfigFile is the user config file: $XDG_CONFIG_HOME/llmw/config or ~/.config/llmw/config.
 func ConfigFile(getenv func(string) string) string {

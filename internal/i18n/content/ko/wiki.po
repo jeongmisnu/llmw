@@ -116,7 +116,7 @@ msgid "new"
 msgstr "새"
 
 msgid "proposed → confirmed (decided by the user) → superseded"
-msgstr "proposed → confirmed(사람이 정함) → superseded"
+msgstr "proposed → confirmed(사용자가 정함) → superseded"
 
 msgid "name"
 msgstr "이름"
@@ -149,10 +149,10 @@ msgid "number clash: two %s, renumbered to %s"
 msgstr "번호 충돌 해결: %s가 둘이라 %s로"
 
 msgid "- Wiki = memory through which AI carries on the user's plans. Do not redesign confirmed decisions; when there is a reason to change one, cite the ID and ask the user"
-msgstr "- 위키 = 사람의 기획을 AI가 이어받는 기억. 확정 결정은 다시 설계하지 않고, 바꿀 근거가 생기면 ID를 들어 사람에게 묻는다"
+msgstr "- 위키 = 사용자의 기획을 AI가 이어받는 기억. 확정 결정은 다시 설계하지 않고, 바꿀 근거가 생기면 ID를 들어 사용자에게 묻는다"
 
 msgid "- Changes to content or status of finished documents (confirmed·done·answered·superseded) need the user's approval first (`--approved \"exact words\"`); fix wording with `llmw fix`, then tell the user"
-msgstr "- 끝맺은 문서(confirmed·done·answered·superseded)의 내용·상태 변경은 사람 허락 먼저 (`--approved \"원문\"`), 표기 수정은 `llmw fix` 후 알린다"
+msgstr "- 끝맺은 문서(confirmed·done·answered·superseded)의 내용·상태 변경은 사용자 허락 먼저 (`--approved \"원문\"`), 표기 수정은 `llmw fix` 후 알린다"
 
 msgid "- More: `llmw show <ID>` (TL;DR only) · `llmw find <words>`. Writing and rules: `llmw guide`"
 msgstr "- 더 보기: `llmw show <ID>` (TL;DR만) · `llmw find <말>`. 쓰기·규칙: `llmw guide`"

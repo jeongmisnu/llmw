@@ -10,7 +10,7 @@ AI 코딩 도구에게 기획과 결정의 기억을 주는 작은 CLI입니다.
 > **이번 버전에서 바뀐 점:** 이전 버전의 `llmw sync`는 `git pull`과 `git push`를 실행해서, 원격이 있는 위키는 그 원격에 올라갔습니다. 이제 그러지 않습니다. `llmw sync`는 없어졌고 `llmw save`는 이 컴퓨터 밖으로 나가지 않습니다. 이전 버전을 썼다면 위키에 원격이 있는지 확인하고(`git -C <위키> remote -v`), 원하지 않았다면 원격이나 원격 사본을 정리한 뒤, `llmw import-git`을 한 번 실행해 이력을 옮기세요.
 
 > **초기 공개판입니다.** 만든 사용자가 매일 쓰는 상태 그대로, 다른 사용자의 반응을 듣고 고쳐 나가려고 일찍 공개했습니다. 다듬어지지 않은 곳이 있습니다.
-> **언어:** 도움말, 메시지, 오류, 웹 뷰어는 **영어**(기본)와 **한국어**를 지원합니다. `--lang ko`, `LLMW_LANG=ko`, 또는 `~/.config/llmw/config`의 `lang: ko` 줄로 고르고, 없으면 시스템 로캘을 따릅니다 (`LANG=ko_KR.UTF-8` → 한국어). 자세히는 `llmw help lang`.
+> **언어:** 도움말, 메시지, 오류, 웹 뷰어는 **영어**(기본)와 **한국어**를 지원합니다. `--lang ko`, `LLMW_LANG=ko`, 또는 `~/.config/llmw/config`의 `lang: ko` 줄로 고르고, 없으면 시스템 로캘을 따릅니다 (`LANG=ko_KR.UTF-8` → 한국어, Windows는 Windows 표시 언어). 자세히는 `llmw help lang`.
 > 위키마다 자기 언어(`.llmw/config`의 `lang:`)도 있습니다. llmw가 위키에 쓰는 글과 AI가 읽는 것(템플릿, `INDEX.md`, 수정 이력, `llmw guide`, `llmw context`)이 이 언어를 따릅니다. `llmw init --wiki`는 그때의 출력 언어로 위키를 만듭니다. 예시 위키는 영어 [`example/`](example/)와 한국어 [`example-ko/`](example-ko/)가 있습니다. 다른 언어를 더하려면 [TRANSLATING.ko.md](TRANSLATING.ko.md)를 보세요.
 
 ---
@@ -94,11 +94,28 @@ go install github.com/jeongmisnu/llmw/cmd/llmw@latest
 git clone https://github.com/jeongmisnu/llmw
 cd llmw
 go run ./cmd/llmw help     # 설치 없이 실행
-./build.sh                 # vet, 테스트 후 Linux·macOS 바이너리를 dist/에 만듦
+./build.sh                 # vet, 테스트 후 Linux·macOS·Windows 바이너리를 dist/에 만듦
 ./vendor.sh ~/my-wiki      # 빌드 후 바이너리와 실행 스크립트를 ~/my-wiki/cli/bin에 복사
 ```
 
 테스트: `go test ./...`
+
+### Windows
+
+`llmw`는 Windows 10·11(x64, ARM64용 빌드도 포함)의 PowerShell, 명령 프롬프트, Git Bash에서 동작합니다.
+
+1. [go.dev/dl](https://go.dev/dl/)에서 Go를 설치한 뒤 PowerShell에서:
+
+   ```powershell
+   go install github.com/jeongmisnu/llmw/cmd/llmw@latest
+   llmw --version
+   ```
+
+   `go install`은 `llmw.exe`를 `%USERPROFILE%\go\bin`에 넣고, 이 폴더는 Go 설치 프로그램이 `PATH`에 넣어 둡니다. `llmw`를 못 찾으면 터미널을 새로 여세요.
+2. 경로는 두 방식 모두 됩니다: `llmw init --wiki C:\Users\me\my-wiki` 또는 `llmw init --wiki ~/my-wiki` (`~`는 사용자 폴더 `C:\Users\<이름>`). 설정 파일은 `%USERPROFILE%\.config\llmw\config`입니다.
+3. 소스에서 빌드할 때는 `./build.sh`와 `./vendor.sh`를 Git Bash([Git for Windows](https://gitforwindows.org/)에 들어 있음)에서 실행합니다. `vendor.sh`가 `cli\bin\llmw.cmd`도 만들어서 PowerShell과 명령 프롬프트에서도 `cli\bin\llmw`로 실행됩니다.
+
+세션 시작 훅도 Windows에서 동작합니다 ([세션 시작 훅](#세션-시작-훅) 참고).
 
 ---
 
@@ -277,6 +294,16 @@ llmw serve --open          # http://127.0.0.1:8070/
 | Gemini CLI | `GEMINI.md` → `@AGENTS.md` | `.gemini/settings.json` | `llmw context --hook-json` 사용 |
 
 훅은 `PATH`의 `llmw`, 그다음 위키 폴더 안의 `cli/bin/llmw`를 찾습니다 (연결한 위키 폴더에서 일하는 클라우드 세션에 편합니다: llmw 소스에서 `./vendor.sh <위키-폴더>`를 돌리면 바이너리와 실행 스크립트가 위키의 `cli/bin/`에 들어갑니다. 갱신할 때도 다시 돌리면 됩니다). 둘 다 없거나 무엇이든 실패하면 조용히 끝나서 세션을 막지 않습니다.
+
+훅 파일은 저장소에 커밋되므로 macOS·Linux·Windows 사용자가 한 저장소를 함께 써도 됩니다. Windows에서는 AI마다 훅을 돌리는 셸이 달라서, 모두에서 돌도록 씁니다:
+
+| AI | Windows에서 쓰는 셸 | llmw가 쓰는 명령 |
+| --- | --- | --- |
+| Claude Code | Git Bash, Git Bash가 없으면 PowerShell | sh와 PowerShell이 모두 실행하는 명령 하나 |
+| Gemini CLI | PowerShell | Claude Code와 같은 명령 |
+| Codex | 명령 프롬프트(`cmd.exe`) | 따로 넣는 `commandWindows` 명령 |
+
+Windows에서는 `llmw`가 `PATH`에 있는 게 가장 간단합니다 (`go install`이 해 줍니다). 예전 llmw로 연결한 저장소는 `llmw link`(또는 `llmw init`)를 다시 실행하면 Windows용 훅으로 바뀝니다.
 
 ---
 
