@@ -108,7 +108,7 @@ func TestVersions(t *testing.T) {
 		{"/saves", 200, []string{"처음 저장", "ADR-0003 요약 고침", `href="/saves/2"`, `href="/saves/now"`}},
 		{"/saves?scope=myapp", 200, []string{"처음 저장"}},
 		{"/saves?scope=nope", 404, nil},
-		{"/saves/2", 200, []string{"저장 2", `<td class="mk">-</td><td class="tx">summary: 새 결정</td>`, `<td class="mk">+</td><td class="tx">summary: 고친 결정</td>`, `href="/saves/1"`, `href="/d/common/ADR-0003"`}},
+		{"/saves/2", 200, []string{"저장 2", `<td class="mk">-</td><td class="tx">summary: 새 결정</td>`, `<tr class="add"><td class="ln"></td><td class="mk">&#43;</td><td class="tx">summary: 고친 결정</td>`, `href="/saves/1"`, `href="/d/common/ADR-0003"`}},
 		{"/saves/1", 200, []string{"추가", `href="/saves/2"`}},
 		{"/saves/now", 200, []string{"아직 저장 전이다", "아직 저장 안 한 줄"}},
 		{"/saves/99", 404, nil},
