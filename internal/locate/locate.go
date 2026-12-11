@@ -153,12 +153,13 @@ func configWiki(o *Options) string {
 	return ""
 }
 
+// expandHome은 앞의 ~를 홈 폴더로 바꾼다. Windows에서 쓴 ~\경로도 받는다.
 func expandHome(p, home string) string {
 	if p == "~" {
 		return home
 	}
-	if strings.HasPrefix(p, "~/") {
-		return filepath.Join(home, p[2:])
+	if strings.HasPrefix(p, "~/") || strings.HasPrefix(p, "~"+string(filepath.Separator)) {
+		return filepath.Join(home, filepath.FromSlash(p[2:]))
 	}
 	return p
 }

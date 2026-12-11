@@ -1,0 +1,6 @@
+# Keep LF line endings on every OS (Windows checkouts too): embedded texts, test data and
+# expected outputs are compared byte for byte.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.png binary
