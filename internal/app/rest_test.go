@@ -2,7 +2,6 @@ package app
 
 import (
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -12,7 +11,9 @@ const adrBody = "## 결정\n한다.\n\n## 이유\n- 근거\n\n## 검토한 대�
 
 func TestLog(t *testing.T) {
 	w := newWiki(t)
-	W := func(args ...string) (int, string, string) { return run(append([]string{"--wiki", w, "-p", "aa"}, args...)...) }
+	W := func(args ...string) (int, string, string) {
+		return run(append([]string{"--wiki", w, "-p", "aa"}, args...)...)
+	}
 	for _, title := range []string{"옛 결정", "새 결정"} {
 		if code, out, errw := runIn(t, adrBody, "--wiki", w, "-p", "aa", "new", "adr", title, "--summary", "요약", "--body", "-"); code != ExitOK {
 			t.Fatalf("new: %d %s %s", code, out, errw)
@@ -38,20 +39,16 @@ func TestLog(t *testing.T) {
 
 func TestRenumber(t *testing.T) {
 	w := newWiki(t)
-	W := func(args ...string) (int, string, string) { return run(append([]string{"--wiki", w, "-p", "aa"}, args...)...) }
+	W := func(args ...string) (int, string, string) {
+		return run(append([]string{"--wiki", w, "-p", "aa"}, args...)...)
+	}
 	runIn(t, adrBody, "--wiki", w, "-p", "aa", "new", "adr", "우리 쪽", "--summary", "a", "--slug", "ours", "--body", "-")
 	if code, _, _ := W("renumber", "ADR-0001"); code != ExitFail {
 		t.Fatalf("충돌 없는데 바꿈: %d", code)
 	}
-	git := func(args ...string) {
-		cmd := exec.Command("git", append([]string{"-C", w, "-c", "user.name=t", "-c", "user.email=t@t"}, args...)...)
-		if out, err := cmd.CombinedOutput(); err != nil {
-			t.Fatalf("git %v: %v %s", args, err, out)
-		}
+	if code, out, errw := W("save", "-m", "ours"); code != ExitOK {
+		t.Fatalf("save: %d %s %s", code, out, errw)
 	}
-	git("init", "-q")
-	git("add", "-A")
-	git("commit", "-qm", "ours")
 	// 다른 브랜치에서 같은 번호로 만든 문서가 합쳐진 상황 + 그 문서를 가리키는 질문
 	dec := filepath.Join(w, "projects", "aa", "decisions")
 	b, _ := os.ReadFile(filepath.Join(dec, "ADR-0001-ours.md"))

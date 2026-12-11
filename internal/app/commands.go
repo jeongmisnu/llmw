@@ -43,7 +43,7 @@ func init() {
 	register(command{name: "show", usage: "show <ID> [--full]", summary: "front matter + first section", v1: true, run: cmdShow})
 	register(command{name: "path", usage: "path <ID>", summary: "document file path", v1: true, run: cmdPath})
 
-	register(command{name: "log", usage: "log [<ID>] [-n 30] [--all] [--sessions]", summary: "decision history (by date). With an ID: lineage, history, related sessions", v1: true, run: cmdLog})
+	register(command{name: "log", usage: "log [<ID>] [-n 30] [--all] [--sessions] [--saves]", summary: "decision history (by date). With an ID: lineage, history, related sessions. --saves: save history", v1: true, run: cmdLog})
 	register(command{name: "renumber", usage: "renumber <ID> [--path file] [--refs ID,ID] [--dry-run]", summary: "resolve a number clash (the newer document gets the next number)", v1: true, run: cmdRenumber})
 }
 

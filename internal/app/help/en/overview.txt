@@ -16,7 +16,7 @@ First setup
 
 Browsing
   serve       view the wiki in a browser (read-only)
-  status      things to look at: drafts, open questions, warnings, pending acks, unpushed work
+  status      things to look at: drafts, open questions, warnings, pending acks, unsaved changes
   find        search IDs, titles and summaries
   show        a document's front matter and first section
   ls          list the documents of the current project
@@ -37,11 +37,15 @@ Change history of finished documents
   ack         the user has seen a wording fix
   revert      undo a change history entry
 
-Checking and publishing
+Checking and saving (no git; nothing leaves this computer)
   check       broken links, duplicate IDs, missing fields, writing rules (changes no files)
   index       rebuild INDEX.md
-  sync        save the wiki repo: check → index → commit → pull → push (not the code repo)
-  renumber    resolve duplicate numbers after a merge
+  save        save the wiki: check → index → record the changes
+  sync        old name of save
+  diff        what changed since the last save
+  restore     bring a document back as it was in a save
+  import-git  one time: copy a git wiki's history into llmw saves
+  renumber    resolve duplicate numbers
 
 For AI
   guide       a short guide the AI reads once

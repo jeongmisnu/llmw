@@ -7,6 +7,7 @@ package app
 
 import (
 	"fmt"
+	"github.com/jeongmisnu/llmw/internal/store"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -18,20 +19,19 @@ import (
 
 type dupFile struct {
 	rel   string // 위키 루트 기준
-	added int64  // git에 처음 들어온 시각 (커밋 전이면 가장 큼)
+	added int64  // 처음 저장된 저장 번호 (저장 전이면 가장 큼)
 }
 
-// addedAt은 파일이 git에 처음 커밋된 시각. 커밋 전이거나 git이 없으면 가장 큰 값.
+// addedAt은 파일이 처음 저장된 저장 번호 (llmw save). 저장 전이면 가장 큰 값.
 func addedAt(root, rel string) int64 {
-	out, err := gitOut(root, "log", "--diff-filter=A", "--format=%ct", "-1", "--", rel)
-	if err != nil || out == "" {
-		return 1<<62 - 1
-	}
-	n, err := strconv.ParseInt(strings.TrimSpace(out), 10, 64)
+	st, err := store.Open(root)
 	if err != nil {
 		return 1<<62 - 1
 	}
-	return n
+	if n := st.FirstSeen(filepath.ToSlash(rel)); n > 0 {
+		return int64(n)
+	}
+	return 1<<62 - 1
 }
 
 // sameIDFiles는 범위의 종류 폴더에서 id가 같은 파일들이다.

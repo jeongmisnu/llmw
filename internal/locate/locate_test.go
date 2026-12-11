@@ -99,19 +99,22 @@ func TestConfigFile(t *testing.T) {
 	}
 }
 
-func TestCloudSiblingClone(t *testing.T) {
+// 연결된 저장소 옆이나 홈/mnt(클라우드에서 연결한 사용자 기기 폴더)의 llm-wiki 폴더를 찾는다.
+func TestFolderSearch(t *testing.T) {
 	base := t.TempDir()
 	w := newWiki(t, filepath.Join(base, "llm-wiki"))
-	write(t, filepath.Join(w, ".git", "config"), "[remote \"origin\"]\n\turl = https://github.com/jeongmisnu/llm-wiki\n")
 	repo := mkdir(t, base, "app")
-	write(t, filepath.Join(repo, LinkFile), "key: pf\nremote: github.com/jeongmisnu/llm-wiki.git\n")
+	write(t, filepath.Join(repo, LinkFile), "key: pf\nremote: example.com/someone/wiki.git\n") // 옛 remote 줄은 무시
 	r, err := Find(opts(repo))
 	if err != nil || r.Root != w || r.Key != "pf" {
 		t.Fatalf("%+v %v", r, err)
 	}
-	write(t, filepath.Join(repo, LinkFile), "key: pf\nremote: github.com/other/wiki\n")
-	if _, err := Find(opts(repo)); err != ErrNotFound {
-		t.Fatalf("다른 remote인데 찾음: %v", err)
+	home := t.TempDir()
+	mw := newWiki(t, filepath.Join(home, "mnt", "llm-wiki"))
+	o := opts(t.TempDir())
+	o.Home, o.CloudDirs = home, nil
+	if r, err := Find(o); err != nil || r.Root != mw {
+		t.Fatalf("홈/mnt: %+v %v", r, err)
 	}
 }
 
