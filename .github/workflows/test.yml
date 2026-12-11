@@ -1,6 +1,7 @@
 name: test
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -19,6 +20,8 @@ jobs:
           go-version: stable
       - run: go vet ./...
       - run: go test ./...
+      # Show which shells the hook commands were run in (Git Bash, PowerShell 5.1, pwsh, cmd on Windows).
+      - run: go test -v -count=1 -run "TestHookCommandsInShells|TestCodexWindowsCommand" ./internal/app
   # Build every binary, put them in a new wiki with ./vendor.sh, and run the launchers.
   launchers:
     strategy:
