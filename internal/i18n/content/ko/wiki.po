@@ -255,3 +255,6 @@ msgstr "%s에서 %s로 옮김"
 
 msgid "reference updated: %s"
 msgstr "참조 고침: %s"
+
+msgid " (images: %s)"
+msgstr " (이미지: %s)"

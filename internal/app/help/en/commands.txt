@@ -723,6 +723,8 @@ or point to another document, and the change history stays behind. llmw move:
   - fixes every reference to the document in the whole wiki, and the references inside it,
     so that each still points to the same document from its new scope
   - moves the change history file along and adds a "move" entry
+  - takes the document's images in its scope's assets/ to the target's assets/ (copied if other
+    documents still use them, renamed to the new ID). Then save with the same --approved
   - records reference fixes in finished documents as wording entries with the same approval
   - rebuilds INDEX.md. Run llmw save afterwards
 
