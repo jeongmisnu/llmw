@@ -1329,6 +1329,38 @@ msgstr "~ %s: llmw 훅을 새 판으로 바꿈\n"
 msgid "wiki"
 msgstr "위키"
 
+msgid "move"
+msgstr "옮김"
+
+msgid "move <ID> --to <key|common> --approved \"user's words\" [--id new ID] [--note reason] [--dry-run]"
+msgstr "move <ID> --to <키|common> --approved \"사용자 말\" [--id 새 ID] [--note 이유] [--dry-run]"
+
+msgid "move a document to another project or common (fixes references and history)"
+msgstr "문서를 다른 프로젝트나 common으로 옮기기 (참조·이력도 고침)"
+
+msgid "--id %s: must keep the kind prefix %s-"
+msgstr "--id %s: 종류 머리 %s-는 그대로 둬야 합니다"
+
+msgid "%s already exists in %s"
+msgstr "%s가 이미 %s에 있습니다"
+
+msgid "%s already exists in %s. Choose a new ID with --id (e.g. --id %s-2)"
+msgstr "%s가 이미 %s에 있습니다. --id로 새 ID를 정하세요 (예: --id %s-2)"
+
+msgid "%s is already in %s"
+msgstr "%s는 이미 %s에 있습니다"
+
+msgid "%s → %s (%s is taken in %s, so the next number)\n"
+msgstr "%s → %s (%s는 %s에서 이미 쓰는 번호라 다음 번호로)\n"
+
+msgid "refused: moving %s changes existing documents and needs the user's approval first.\n"
+msgstr "거부: %s 옮기기는 기존 문서를 바꾸므로 사용자 허락이 먼저 있어야 합니다.\n"
+
+msgid "Show the user the plan above (llmw move ... --dry-run), then run again with their words in --approved \"...\".\n"
+msgstr "위 계획(llmw move ... --dry-run)을 사용자에게 보여주고, 허락한 말을 --approved \"...\"에 넣어 다시 실행하세요.\n"
+
+msgid "  moved. Record it with llmw save"
+msgstr "  옮김. llmw save로 기록하세요"
 msgid "stopped: %d saved image(s) changed or deleted. Changing or deleting an image needs the user's approval (nothing was saved)\n"
 msgstr "멈춤: 저장된 이미지 %d개가 바뀌거나 지워짐. 이미지를 바꾸거나 지우려면 사용자 허락이 있어야 함 (아무것도 저장하지 않음)\n"
 

@@ -263,6 +263,7 @@ my-wiki/
 | `llmw attach <ID> <파일> --alt "..."` | 문서에 이미지 넣기 (`assets/`에 복사) |
 | `llmw history <ID>` / `revert <ID> <번호>` / `ack <ID> all` | 수정 이력 보기, 되돌리기, 확인 |
 | `llmw renumber <ID> [--refs ...]` | 합친 뒤 생긴 중복 번호 해결 |
+| `llmw move <ID> --to <키> --approved "..."` | 문서를 다른 프로젝트·common으로 옮기기 (참조·이력도 고침. 파일을 `mv`하지 않기) |
 | `llmw project add <키> "이름"` | 프로젝트 추가 |
 
 **검사와 반영**

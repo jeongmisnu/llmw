@@ -21,6 +21,7 @@ const (
 	KindTypo   = "wording"
 	KindEdit   = "content"
 	KindRevert = "revert"
+	KindMove   = "move" // 다른 범위로 옮김 (llmw move)
 
 	StatePending = "pending"
 	StateAcked   = "acked"
@@ -264,7 +265,7 @@ func (w *Wiki) PendingAcks(scope *Scope) map[string]int {
 }
 
 var (
-	kinds  = []string{KindFinish, KindStatus, KindTypo, KindEdit, KindRevert}
+	kinds  = []string{KindFinish, KindStatus, KindTypo, KindEdit, KindRevert, KindMove}
 	states = []string{StatePending, StateAcked}
 )
 

@@ -246,3 +246,12 @@ msgstr "→ 이미지를 읽을 수 있으면 llmw show --images %s로 파일 �
 
 msgid "- The llmw hooks are an old version (a newer llmw adds or changes hooks): `llmw upgrade` updates them (tell the user)"
 msgstr "- llmw 훅이 옛 판이다 (새 llmw가 훅을 더하거나 바꿈): `llmw upgrade`로 새로 쓸 수 있다 (사용자에게 알린다)"
+
+msgid "move"
+msgstr "옮김"
+
+msgid "moved from %s to %s"
+msgstr "%s에서 %s로 옮김"
+
+msgid "reference updated: %s"
+msgstr "참조 고침: %s"

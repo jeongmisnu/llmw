@@ -743,3 +743,32 @@ The newer document gets the next number, and its file name and id change.
 Examples:
   llmw renumber ADR-0011 --dry-run
   llmw renumber ADR-0011 --refs PLAN-login
+
+== move
+llmw move — move a document to another project or common
+
+Usage:
+  llmw move <ID> --to <key|common> --approved "user's words" [--id <new ID>] [--note <reason>] [--dry-run]
+
+Options:
+  --to <key>        the project to move to, or common
+  --approved "..."  the user's approval, word for word. Moving changes existing documents, so it is required
+  --id <new ID>     the ID in the target. Default: the same ID, or the next number if it is taken there
+  --note <reason>   one-line reason, kept in the change history
+  --dry-run         show what would change without changing it (no approval needed)
+
+Never move document files with mv or cp: references such as [[ADR-0003]] or key:ADR-0003 break
+or point to another document, and the change history stays behind. llmw move:
+  - keeps the ID, or gives the next number when the target already uses it
+    (to move a document back to its old number, give it with --id)
+    (SPEC and PLAN names do not change by themselves: choose one with --id)
+  - fixes every reference to the document in the whole wiki, and the references inside it,
+    so that each still points to the same document from its new scope
+  - moves the change history file along and adds a "move" entry
+  - records reference fixes in finished documents as wording entries with the same approval
+  - rebuilds INDEX.md. Run llmw save afterwards
+
+Examples:
+  llmw move ADR-0003 --to web --dry-run
+  llmw move ADR-0003 --to web --approved "move it to web"
+  llmw move myapp:SPEC-auth --to common --id SPEC-auth-flow --approved "yes, make it common"
