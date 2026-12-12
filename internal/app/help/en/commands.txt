@@ -501,7 +501,8 @@ projects/<key>/assets/ for a project) as <ID>-<name>.<ext>, and writes the refer
 ![alt](../assets/<ID>-<name>.<ext>). Formats: PNG, JPEG, GIF, WebP. Each image may be at most
 5 MB (image_max_mb in .llmw/config). Finished documents are not changed: the line is printed
 so you can add it with llmw fix after asking the user. Save afterwards; images are saved and
-restored with the documents.
+restored with the documents. Adding is free; changing or deleting a saved image later needs the
+user's approval (llmw save --approved).
 
 Examples:
   llmw attach SPEC-login ~/Desktop/error.png --alt "Login error: the Retry button is greyed out"
@@ -609,11 +610,13 @@ Write commands and llmw save do this already, so you seldom need it.
 llmw save — save the wiki (like a commit, without git)
 
 Usage:
-  llmw save [-m <message>]
+  llmw save [-m <message>] [--approved "<user's words>"]
 
 Options:
   -m <message>   save message (written from the changed documents when omitted)
   --by <who>     who saves: AI (default) or user
+  --approved <..>  the user's approval, word for word: needed when an image that was already
+                   saved is changed or deleted (new images need none). Kept in the save record
 
 Order: check → index → record the changed documents as one save.
 Stops on errors such as broken links, missing fields, changes without history, missing images

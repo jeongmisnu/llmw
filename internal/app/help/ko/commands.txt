@@ -492,7 +492,8 @@ llmw attach — 문서에 이미지 넣기
 <ID>-<이름>.<확장자>로 복사하고, 참조를 ![대체 글](../assets/<ID>-<이름>.<확장자>)로 씁니다.
 형식: PNG, JPEG, GIF, WebP. 이미지 하나는 5 MB까지 (.llmw/config의 image_max_mb).
 끝맺은 문서는 바꾸지 않고 줄만 보여 줍니다. 사용자에게 물은 뒤 llmw fix로 넣습니다.
-그다음 save 하세요. 이미지는 문서와 함께 저장되고 되돌려집니다.
+그다음 save 하세요. 이미지는 문서와 함께 저장되고 되돌려집니다. 넣는 것은 자유지만,
+저장된 이미지를 나중에 바꾸거나 지우려면 사용자 허락이 필요합니다 (llmw save --approved).
 
 예:
   llmw attach SPEC-login ~/Desktop/error.png --alt "로그인 오류: 다시 시도 버튼이 꺼져 있음"
@@ -600,11 +601,13 @@ llmw index — INDEX.md 다시 만들기
 llmw save — 위키 저장 (git 없이 하는 커밋)
 
 사용법:
-  llmw save [-m <메시지>]
+  llmw save [-m <메시지>] [--approved "<사용자 원문>"]
 
 옵션:
   -m <메시지>    저장 메시지 (없으면 바뀐 문서로 자동 작성)
   --by <누구>    저장한 쪽: AI(기본) 또는 user
+  --approved <..>  사용자 허락 원문: 이미 저장된 이미지를 바꾸거나 지웠을 때 필요합니다
+                   (새 이미지는 필요 없음). 저장 기록에 남습니다
 
 순서: check → index → 바뀐 문서를 저장 하나로 기록.
 깨진 링크, 빠진 필드, 이력 없는 변경, 없는 이미지, 크기 한도(.llmw/config의 image_max_mb, 기본 5 MB)를

@@ -47,12 +47,13 @@ type File struct {
 
 // Save는 저장 기록 하나.
 type Save struct {
-	N       int
-	Date    string
-	By      string
-	Message string
-	Source  string // 다른 곳에서 가져온 기록이면 그 출처 (예: "git 1a2b3c4")
-	Files   []File
+	N        int
+	Date     string
+	By       string
+	Message  string
+	Source   string // 다른 곳에서 가져온 기록이면 그 출처 (예: "git 1a2b3c4")
+	Approved string // 이미지를 바꾸거나 지운 저장이면 사용자의 허락 원문
+	Files    []File
 }
 
 // Store는 위키 하나의 저장 기록.
@@ -345,7 +346,7 @@ func (s *Store) Commit(files []File, meta Save, read func(path string) ([]byte, 
 	if read == nil {
 		read = func(p string) ([]byte, error) { return os.ReadFile(filepath.Join(s.Root, filepath.FromSlash(p))) }
 	}
-	sv := &Save{Date: meta.Date, By: meta.By, Message: oneLine(meta.Message), Source: meta.Source}
+	sv := &Save{Date: meta.Date, By: meta.By, Message: oneLine(meta.Message), Source: meta.Source, Approved: meta.Approved}
 	if sv.Date == "" {
 		sv.Date = Now().Format("2006-01-02 15:04")
 	}
@@ -405,6 +406,9 @@ func (sv *Save) render() string {
 	if sv.Source != "" {
 		fmt.Fprintf(&b, "- source: %s\n", sv.Source)
 	}
+	if sv.Approved != "" {
+		fmt.Fprintf(&b, "- approved: %s\n", oneLine(sv.Approved))
+	}
 	b.WriteString("\n")
 	for _, f := range sv.Files {
 		h := f.Hash
@@ -435,6 +439,8 @@ func parseSave(text string) (*Save, error) {
 				sv.Message = v
 			case "source":
 				sv.Source = v
+			case "approved":
+				sv.Approved = v
 			}
 		default:
 			parts := strings.SplitN(line, " ", 3)

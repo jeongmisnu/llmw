@@ -323,7 +323,7 @@ Documents point to images with plain Markdown, relative to the document:
 
 - Images live in an `assets/` folder per scope (`assets/` for common, `projects/<key>/assets/` for a project), named `<ID>-<name>.<ext>`. PNG, JPEG, GIF and WebP, at most 5 MB each (`image_max_mb:` in `.llmw/config`).
 - `llmw attach <ID> <file> --alt "what it shows"` copies the file there and adds the line. Alt text is required: it is what an AI that cannot see images gets.
-- `llmw save` keeps versions of images with the documents (stored once per content). `diff` shows their size, `restore <ID>` also brings back the images the document used, `renumber` renames `<old ID>-*` images.
+- `llmw save` keeps versions of images with the documents (stored once per content). Adding an image is free, but changing or deleting an image that was already saved needs your approval: `save` stops until the AI runs `llmw save --approved "your words"`, and the words stay in the save record. `diff` shows their size, `restore <ID>` also brings back the images the document used, `renumber` renames `<old ID>-*` images.
 - The viewer shows images from the wiki folder only. Images on the internet are never loaded; they appear as links.
 - `llmw show` lists a document's images (path, size, alt text) without their contents; `show --images <ID>` prints the file paths for an AI that can read images.
 - `llmw check` reports missing files, paths outside the wiki, unsupported formats, files over the limit, missing alt text, `\` in paths and names that differ only in letter case; `--strict` also lists unused images.

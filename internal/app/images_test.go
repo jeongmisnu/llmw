@@ -54,7 +54,16 @@ func TestImages(t *testing.T) {
 	if code, out, _ := W("diff", "ADR-0001"); code != ExitOK || !strings.Contains(out, "M projects/aa/assets/ADR-0001-My-Shot.png") || !strings.Contains(out, "→") || strings.Contains(out, "second") {
 		t.Fatalf("diff: %d %s", code, out)
 	}
-	W("save", "-m", "둘째")
+	// 저장된 이미지를 바꾸거나 지우면 사용자 허락이 있어야 저장된다
+	if code, _, errw := W("save", "-m", "둘째"); code != ExitNeedsApproval || !strings.Contains(errw, "M projects/aa/assets/ADR-0001-My-Shot.png") {
+		t.Fatalf("허락 없이 이미지 변경을 저장함: %d %s", code, errw)
+	}
+	if code, out, errw := W("save", "-m", "둘째", "--approved", "그림 바꿔"); code != ExitOK {
+		t.Fatalf("허락한 save: %d %s %s", code, out, errw)
+	}
+	if b, _ := os.ReadFile(filepath.Join(w, ".llmw", "saves", "000002.md")); !strings.Contains(string(b), "- approved: 그림 바꿔") {
+		t.Fatalf("허락이 저장 기록에 없음:\n%s", b)
+	}
 	// 지우면 check·save가 멈춘다
 	os.Remove(img)
 	if code, out, _ := W("check"); code != ExitFail || !strings.Contains(out, "이미지 파일 없음") {

@@ -201,3 +201,4 @@ func (w *Wiki) UnusedImages() []string {
 	}
 	return out
 }
+

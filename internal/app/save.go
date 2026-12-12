@@ -16,7 +16,7 @@ import (
 )
 
 func init() {
-	register(command{name: "save", usage: "save [-m message]",
+	register(command{name: "save", usage: "save [-m message] [--approved \"user's words\"]",
 		summary: "save the wiki: check → index → record the changed documents in llmw's own save history (no git, nothing leaves this computer)", v1: true, run: cmdSave})
 	register(command{name: "diff", usage: "diff [<ID|path>] [--save N]",
 		summary: "what changed since the last save (or in save N)", v1: true, run: cmdDiff})
@@ -86,6 +86,7 @@ func cmdSave(e *Env) int {
 	fs := newFlags(e, "save")
 	msg := fs.String("m", "", "save message (automatic when empty)")
 	by := fs.String("by", "AI", "who saves (AI | user)")
+	approved := fs.String("approved", "", "the user's approval, word for word (needed when an image already saved is changed or deleted)")
 	if _, err := parse(fs, e.Args); err != nil {
 		return ExitUsage
 	}
@@ -125,6 +126,24 @@ func cmdSave(e *Env) int {
 		fmt.Fprintln(e.Out, T("save: nothing changed"))
 		return ExitOK
 	}
+	// 새 이미지는 자유롭게 넣지만, 저장된 이미지를 바꾸거나 지우는 것은 사용자 허락이 있어야 한다.
+	var touched []string
+	for _, f := range files {
+		if f.Op != store.Added && store.ImageType(f.Path) != "" {
+			touched = append(touched, f.Op+" "+f.Path)
+		}
+	}
+	if len(touched) > 0 && *approved == "" {
+		fmt.Fprintf(e.Err, T("stopped: %d saved image(s) changed or deleted. Changing or deleting an image needs the user's approval (nothing was saved)\n"), len(touched))
+		for _, x := range touched {
+			fmt.Fprintln(e.Err, "  "+x)
+		}
+		fmt.Fprintln(e.Err, T("  ask the user, then: llmw save --approved \"their words\". If they did not ask for it, put the image back: llmw restore <path>"))
+		return ExitNeedsApproval
+	}
+	if len(touched) == 0 {
+		*approved = ""
+	}
 	if big := largeImages(r.Root, files); len(big) > 0 {
 		fmt.Fprintf(e.Err, T("stopped: %d image(s) over the size limit of %d MB (nothing was saved)\n"), len(big), store.ImageMaxBytes(r.Root)>>20)
 		for _, x := range big {
@@ -141,7 +160,7 @@ func cmdSave(e *Env) int {
 	if m == "" {
 		m = saveMessage(w2, files)
 	}
-	sv, err := st.Commit(files, store.Save{By: *by, Message: m}, nil)
+	sv, err := st.Commit(files, store.Save{By: *by, Message: m, Approved: *approved}, nil)
 	if err != nil {
 		return e.fail(err)
 	}
