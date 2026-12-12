@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"github.com/jeongmisnu/llmw/internal/store"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -256,6 +257,37 @@ func cmdRenumber(e *Env) int {
 	if err != nil {
 		return e.fail(fmt.Errorf("%s: %v", target, err))
 	}
+	// 이 문서만 쓰는 `<옛ID>-*` 이미지는 새 ID로 이름을 바꾸고 참조를 고친다 (SPEC-doc-images).
+	var moves [][2]string
+	{
+		// 번호가 겹친 문서는 위키가 하나만 읽으므로 파일 내용에서 직접 찾는다.
+		_, body := wiki.ParseFrontMatter(text)
+		users := w.ImageUsers()
+		seen := map[string]bool{}
+		for _, im := range wiki.ImageRefs(body, target, 0) {
+			base := path.Base(im.Path)
+			if im.Path == "" || seen[im.Path] || !strings.HasPrefix(base, old+"-") {
+				continue
+			}
+			shared := false
+			for _, u := range users[im.Path] {
+				shared = shared || u.Path != target
+			}
+			if shared {
+				continue
+			}
+			seen[im.Path] = true
+			to := path.Join(path.Dir(im.Path), newID+base[len(old):])
+			if _, err := os.Stat(filepath.Join(r.Root, filepath.FromSlash(to))); err == nil {
+				fmt.Fprintf(e.Out, T("  image %s kept its name: %s already exists\n"), im.Path, to)
+				continue
+			}
+			nt := path.Join(path.Dir(im.Target), newID+path.Base(im.Target)[len(old):])
+			text = strings.ReplaceAll(text, "]("+im.Target+")", "]("+nt+")")
+			text = strings.ReplaceAll(text, "]("+im.Target+" ", "]("+nt+" ")
+			moves = append(moves, [2]string{im.Path, to})
+		}
+	}
 	newAbs := filepath.Join(r.Root, filepath.FromSlash(newRel))
 	if newAbs != abs {
 		if _, err := os.Stat(newAbs); err == nil {
@@ -269,6 +301,12 @@ func cmdRenumber(e *Env) int {
 		if err := os.Rename(abs, newAbs); err != nil {
 			return e.fail(err)
 		}
+	}
+	for _, m := range moves {
+		if err := os.Rename(filepath.Join(r.Root, filepath.FromSlash(m[0])), filepath.Join(r.Root, filepath.FromSlash(m[1]))); err != nil {
+			return e.fail(err)
+		}
+		fmt.Fprintf(e.Out, T("  image renamed: %s → %s\n"), m[0], m[1])
 	}
 	if hist != nil {
 		ent := &wiki.Entry{Date: wiki.Today(), Kind: wiki.KindTypo, Actor: "AI", State: wiki.StatePending,
