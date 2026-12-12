@@ -34,7 +34,6 @@ small { color: var(--muted); font-weight: 400; font-size: 0.6em; margin-left: 6p
 .topbar { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
 .brand { font-weight: 700; font-size: 1.1333rem; color: var(--fg); }
 .brand:hover { text-decoration: none; }
-.ro { font-size: 0.7333rem; color: var(--muted); border: 1px solid var(--line); border-radius: 10px; padding: 0 8px; white-space: nowrap; }
 .menu-btn { display: none; margin-left: auto; font-size: 0.8667rem; padding: 3px 10px; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
 .menu-toggle { display: none; }
 .search { position: relative; }
@@ -55,6 +54,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible, .menu-btn:focus-vi
 .scope .count .q { color: var(--info); margin-left: 4px; }
 .side footer { margin-top: auto; padding-top: 16px; font-size: 0.7333rem; color: var(--muted); }
 .side .path { word-break: break-all; }
+.side .ver { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* 본문 */
 main { flex: 1; min-width: 0; padding: 28px 40px 60px; max-width: 1180px; overflow-wrap: anywhere; }
@@ -137,7 +137,16 @@ table.meta td { padding: 2px 0; }
 }
 
 /* 그래프 */
-.tools { font-size: 0.8667rem; margin-top: 10px; display: flex; gap: 12px; }
+.tools { margin-top: 10px; display: flex; gap: 4px; }
+.tools a { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 30px;
+  border-radius: 6px; color: var(--muted); }
+.tools a:hover { background: var(--line); color: var(--fg); text-decoration: none; }
+.tools a::after { content: attr(aria-label); position: absolute; left: 50%; top: calc(100% + 4px); transform: translateX(-50%);
+  white-space: nowrap; font-size: 0.8rem; line-height: 1.4; padding: 3px 8px; border-radius: 5px;
+  background: var(--fg); color: var(--bg); pointer-events: none; opacity: 0; transition: opacity 0.12s; z-index: 5; }
+.tools a:first-child::after { left: 0; transform: none; }
+.tools a:hover::after, .tools a:focus-visible::after { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .tools a::after { transition: none; } }
 .filters { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin: 8px 0 16px; font-size: 0.9333rem; }
 .filters input[type=search] { flex: 1 1 320px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); font: inherit; }
 .filters select, .filters button { font: inherit; font-size: 0.8667rem; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); }

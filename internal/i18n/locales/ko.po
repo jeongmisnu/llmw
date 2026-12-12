@@ -614,9 +614,6 @@ msgstr "키 없음"
 msgid "LLM wiki"
 msgstr "LLM 위키"
 
-msgid "read-only"
-msgstr "읽기 전용"
-
 msgid "search IDs, titles, bodies"
 msgstr "ID·제목·본문 검색"
 
@@ -934,9 +931,6 @@ msgstr "%s: 등록 안 된 스킬 ID %s → %s에 skill.<ID>: <스킬 이름>으
 # web viewer UI/UX
 msgid "menu"
 msgstr "메뉴"
-
-msgid "only AI changes the wiki, through llmw"
-msgstr "위키는 AI가 llmw로만 고친다"
 
 msgid "press / to search"
 msgstr "/ 키로 검색"
