@@ -25,7 +25,7 @@
 <h2>{{t "wiki"}}</h2>
 <table class="meta">
 <tr><th>{{t "folder"}}</th><td><code>{{.Root}}</code></td></tr>
-<tr><th>{{t "saves"}}</th><td><a href="/saves">{{printf (t "%d save(s)") .Saves}}</a>{{with .LastSave}} · {{printf (t "last: save %d, %s") .N .Date}}{{end}}</td></tr>
-<tr><th>{{t "not saved"}}</th><td>{{if .Unsaved}}<a href="/saves/now">{{printf (t "%d file(s) changed since the last save") .Unsaved}}</a>{{else}}{{t "none"}}{{end}}</td></tr>
+<tr><th>{{t "saves"}}</th><td><a href="/history">{{printf (t "%d save(s)") .Saves}}</a>{{with .LastSave}} · {{printf (t "last: save %d, %s") .N .Date}}{{end}}</td></tr>
+<tr><th>{{t "not saved"}}</th><td>{{if .Unsaved}}<a href="/history/now">{{printf (t "%d file(s) changed since the last save") .Unsaved}}</a>{{else}}{{t "none"}}{{end}}</td></tr>
 </table>
 {{end}}{{template "bottom" .}}{{end}}

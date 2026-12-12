@@ -78,8 +78,8 @@ func TestVersions(t *testing.T) {
 	h := s.Handler()
 
 	// 저장 전: 빈 목록
-	if code, body := get(t, h, "GET", "/saves"); code != 200 || !strings.Contains(body, "아직 저장 기록이 없다") {
-		t.Errorf("/saves (빈 기록): %d", code)
+	if code, body := get(t, h, "GET", "/history"); code != 200 || !strings.Contains(body, "아직 저장 기록이 없다") {
+		t.Errorf("/history (빈 기록): %d", code)
 	}
 	commit(t, root, "처음 저장")
 	edit(t, root, "decisions/ADR-0003.md", "summary: 새 결정", "summary: 고친 결정")
@@ -105,22 +105,26 @@ func TestVersions(t *testing.T) {
 		code int
 		want []string
 	}{
-		{"/saves", 200, []string{"처음 저장", "ADR-0003 요약 고침", `href="/saves/2"`, `href="/saves/now"`}},
-		{"/saves?scope=myapp", 200, []string{"처음 저장"}},
-		{"/saves?scope=nope", 404, nil},
-		{"/saves/2", 200, []string{"저장 2", `<td class="mk">-</td><td class="tx">summary: 새 결정</td>`, `<tr class="add"><td class="ln"></td><td class="mk">&#43;</td><td class="tx">summary: 고친 결정</td>`, `href="/saves/1"`, `href="/d/common/ADR-0003"`}},
-		{"/saves/1", 200, []string{"추가", `href="/saves/2"`}},
-		{"/saves/now", 200, []string{"아직 저장 전이다", "아직 저장 안 한 줄"}},
-		{"/saves/99", 404, nil},
-		{"/saves/abc", 404, nil},
-		{"/d/common/ADR-0003", 200, []string{`href="/d/common/ADR-0003/versions"`, "버전 2개", "수정 이력", "요약 오타", "확인 전", "<q>그렇게 바꿔</q>", "llmw revert ADR-0003 2"}},
-		{"/d/common/ADR-0003/versions", 200, []string{"지금 (저장 전)", "llmw restore ADR-0003 --save 1", "아직 저장 안 한 줄", "끝맺은 문서다"}},
-		{"/d/common/ADR-0003/versions?from=1&to=2", 200, []string{"summary: 고친 결정"}},
-		{"/d/common/ADR-0003/versions?at=1", 200, []string{"지금 내용이 아니다", "없는 링크"}},
-		{"/d/common/ADR-0003/versions?at=99", 404, nil},
-		{"/d/common/ADR-0003/versions?from=x", 404, nil},
-		{"/d/myapp/ADR-0001/versions", 200, []string{"llmw restore myapp:ADR-0001 --save 1"}},
-		{"/d/common/NOPE/versions", 404, nil},
+		{"/history", 200, []string{"처음 저장", "ADR-0003 요약 고침", `href="/history/2"`, `href="/history/now"`}},
+		{"/history?scope=myapp", 200, []string{"처음 저장"}},
+		{"/history?scope=nope", 404, nil},
+		{"/history/2", 200, []string{"저장 2", `<td class="mk">-</td><td class="tx">summary: 새 결정</td>`, `<tr class="add"><td class="ln"></td><td class="mk">&#43;</td><td class="tx">summary: 고친 결정</td>`, `href="/history/1"`, `href="/d/common/ADR-0003"`}},
+		{"/history/1", 200, []string{"추가", `href="/history/2"`}},
+		{"/history/now", 200, []string{"아직 저장 전이다", "아직 저장 안 한 줄"}},
+		{"/history/99", 404, nil},
+		{"/history/abc", 404, nil},
+		{"/d/common/ADR-0003", 200, []string{`href="/history?doc=common%3aADR-0003"`, "변경 기록 2개", "수정 이력", "요약 오타", "확인 전", "<q>그렇게 바꿔</q>", "llmw revert ADR-0003 2"}},
+		{"/history?doc=common:ADR-0003", 200, []string{"지금 (저장 전)", "llmw restore ADR-0003 --save 1", "아직 저장 안 한 줄", "끝맺은 문서다"}},
+		{"/history?doc=common:ADR-0003&from=1&to=2", 200, []string{"summary: 고친 결정"}},
+		{"/history?doc=common:ADR-0003&at=1", 200, []string{"지금 내용이 아니다", "없는 링크"}},
+		{"/history?doc=common:ADR-0003&at=99", 404, nil},
+		{"/history?doc=ADR-0003&from=x", 404, nil},
+		{"/history?doc=myapp:ADR-0001", 200, []string{"llmw restore myapp:ADR-0001 --save 1"}},
+		{"/history?doc=common:NOPE", 404, nil},
+		{"/history/2?doc=common:ADR-0003", 200, []string{"summary: 고친 결정", "ADR-0003만 보는 중이다"}},
+		{"/history/1?doc=myapp:ADR-0001", 200, []string{"myapp:ADR-0001만 보는 중이다"}},
+		{"/history/1?doc=common:NOPE", 404, nil},
+		{"/saves", 404, nil},
 		{"/settings", 200, []string{"설정", "test", "저장 2개", "마지막 저장 뒤 바뀐 파일"}},
 	}
 	for _, c := range cases {
@@ -136,7 +140,7 @@ func TestVersions(t *testing.T) {
 		}
 	}
 	for _, m := range []string{"POST", "PUT", "DELETE"} {
-		for _, u := range []string{"/saves", "/saves/1", "/d/common/ADR-0003/versions", "/settings"} {
+		for _, u := range []string{"/history", "/history/1", "/history?doc=common:ADR-0003", "/settings"} {
 			if code, _ := get(t, h, m, u); code != http.StatusMethodNotAllowed {
 				t.Errorf("%s %s: %d, 405여야 함", m, u, code)
 			}

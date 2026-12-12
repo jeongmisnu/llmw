@@ -53,6 +53,7 @@ type savesView struct {
 }
 
 type saveView struct {
+	Only *docRow // 한 문서만 볼 때
 	Now                bool
 	Save               saveRow
 	Files              []fileDiff
@@ -69,6 +70,7 @@ type versionRow struct {
 }
 
 type versionsView struct {
+	Self string // 이 화면 주소 (/history?doc=...)
 	Doc            docRow
 	Scope          scopeNav
 	Path           string
@@ -155,7 +157,7 @@ func (s *Server) readNow(p string) (string, bool) {
 }
 
 func saveRowOf(sv *store.Save) saveRow {
-	r := saveRow{N: sv.N, Href: "/saves/" + strconv.Itoa(sv.N), Date: sv.Date, By: sv.By, Msg: sv.Message, Source: sv.Source}
+	r := saveRow{N: sv.N, Href: "/history/" + strconv.Itoa(sv.N), Date: sv.Date, By: sv.By, Msg: sv.Message, Source: sv.Source}
 	for _, f := range sv.Files {
 		switch f.Op {
 		case store.Added:
@@ -177,7 +179,17 @@ func inScope(p, key string) bool {
 	return strings.HasPrefix(p, "projects/"+key+"/")
 }
 
-func (s *Server) saves(w http.ResponseWriter, r *http.Request) {
+// history는 변경 기록 화면 하나: 문서를 고르면(?doc=<범위>:<ID>) 그 문서의 버전만, 아니면 위키 전체의 저장.
+func (s *Server) history(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	if doc := q.Get("doc"); doc != "" {
+		key, id, ok := strings.Cut(doc, ":")
+		if !ok {
+			key, id = wiki.Common, doc
+		}
+		s.versions(w, r, key, id)
+		return
+	}
 	wk := s.load(w)
 	if wk == nil {
 		return
@@ -186,7 +198,6 @@ func (s *Server) saves(w http.ResponseWriter, r *http.Request) {
 	if st == nil {
 		return
 	}
-	q := r.URL.Query()
 	v := savesView{Scope: q.Get("scope"), Page: 1}
 	if v.Scope != "" && wk.Scope(v.Scope) == nil {
 		notFound(w, T("project ")+v.Scope)
@@ -229,9 +240,9 @@ func (s *Server) saves(w http.ResponseWriter, r *http.Request) {
 			u.Set("page", strconv.Itoa(n))
 		}
 		if len(u) == 0 {
-			return "/saves"
+			return "/history"
 		}
-		return "/saves?" + u.Encode()
+		return "/history?" + u.Encode()
 	}
 	if v.Page > 1 {
 		v.PrevHref = pageHref(v.Page - 1)
@@ -244,7 +255,7 @@ func (s *Server) saves(w http.ResponseWriter, r *http.Request) {
 		v.Rows = append(v.Rows, saveRowOf(list[i]))
 	}
 	v.Scopes = options(scopeKeys(wk), func(k string) string { return k }, v.Scope)
-	p := s.base(wk, T("save records"), v.Scope)
+	p := s.base(wk, T("history"), v.Scope)
 	p.Body = v
 	s.render(w, "saves", p)
 }
@@ -260,6 +271,26 @@ func (s *Server) save(w http.ResponseWriter, r *http.Request) {
 	}
 	arg := r.PathValue("n")
 	v := saveView{}
+	only := ""
+	if doc := r.URL.Query().Get("doc"); doc != "" {
+		key, id, ok := strings.Cut(doc, ":")
+		if !ok {
+			key, id = wiki.Common, doc
+		}
+		d := wk.Resolve(key+":"+id, key)
+		if d == nil {
+			notFound(w, doc)
+			return
+		}
+		row := rowOf(d, wiki.Common)
+		v.Only, only = &row, d.Path
+	}
+	link := func(n string) string {
+		if v.Only != nil {
+			return "/history/" + n + "?doc=" + url.QueryEscape(docKey(*v.Only))
+		}
+		return "/history/" + n
+	}
 	var files []store.File
 	var before map[string]string
 	read := func(f store.File) (string, error) { return readHash(st, f.Hash) }
@@ -279,7 +310,7 @@ func (s *Server) save(w http.ResponseWriter, r *http.Request) {
 			return t, nil
 		}
 		if last := st.Last(); last != nil {
-			v.PrevHref = "/saves/" + strconv.Itoa(last.N)
+			v.PrevHref = link(strconv.Itoa(last.N))
 		}
 	} else {
 		n, err := strconv.Atoi(arg)
@@ -293,17 +324,20 @@ func (s *Server) save(w http.ResponseWriter, r *http.Request) {
 		for i, o := range st.Saves {
 			if o.N == n {
 				if i > 0 {
-					v.PrevHref = "/saves/" + strconv.Itoa(st.Saves[i-1].N)
+					v.PrevHref = link(strconv.Itoa(st.Saves[i-1].N))
 				}
 				if i < len(st.Saves)-1 {
-					v.NextHref = "/saves/" + strconv.Itoa(st.Saves[i+1].N)
+					v.NextHref = link(strconv.Itoa(st.Saves[i+1].N))
 				} else {
-					v.NextHref = "/saves/now"
+					v.NextHref = link("now")
 				}
 			}
 		}
 	}
 	for i, f := range files {
+		if only != "" && f.Path != only {
+			continue
+		}
 		old, err := readHash(st, before[f.Path])
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -355,12 +389,11 @@ func fileOf(sv *store.Save, p string) store.File {
 	return store.File{}
 }
 
-func (s *Server) versions(w http.ResponseWriter, r *http.Request) {
+func (s *Server) versions(w http.ResponseWriter, r *http.Request, key, id string) {
 	wk := s.load(w)
 	if wk == nil {
 		return
 	}
-	key, id := r.PathValue("key"), r.PathValue("id")
 	sc := wk.Scope(key)
 	if sc == nil {
 		notFound(w, T("project ")+key)
@@ -376,7 +409,8 @@ func (s *Server) versions(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ref := wiki.Ref(d, wiki.Common)
-	v := versionsView{Doc: rowOf(d, key), Scope: navOf(sc, key), Path: d.Path, Finished: wiki.Finished[d.Status]}
+	self := "/history?doc=" + url.QueryEscape(d.Scope+":"+d.ID)
+	v := versionsView{Self: self, Doc: rowOf(d, key), Scope: navOf(sc, key), Path: d.Path, Finished: wiki.Finished[d.Status]}
 	vs := docVersions(st, d.Path)
 	nowText, _ := s.readNow(d.Path)
 	lastHash := st.Tree(0)[d.Path]
@@ -395,9 +429,9 @@ func (s *Server) versions(w http.ResponseWriter, r *http.Request) {
 		f := fileOf(sv, d.Path)
 		hashes[sv.N] = f.Hash
 		row := versionRow{N: sv.N, Label: fmt.Sprintf(T("save %d"), sv.N), Date: sv.Date, By: sv.By, Msg: sv.Message,
-			SaveHref: "/saves/" + strconv.Itoa(sv.N), Op: opLabel(f.Op)}
+			SaveHref: "/history/" + strconv.Itoa(sv.N) + "?doc=" + url.QueryEscape(d.Scope+":"+d.ID), Op: opLabel(f.Op)}
 		if f.Op != store.Deleted {
-			row.AtHref = docHref(d) + "/versions?at=" + strconv.Itoa(sv.N)
+			row.AtHref = self + "&at=" + strconv.Itoa(sv.N)
 			row.Restore = fmt.Sprintf("llmw restore %s --save %d", ref, sv.N)
 		}
 		oldT, _ := readHash(st, prev)
@@ -407,7 +441,7 @@ func (s *Server) versions(w http.ResponseWriter, r *http.Request) {
 		rows = append(rows, row)
 	}
 	if unsaved {
-		row := versionRow{Label: T("now (not saved)"), Op: T("changed")}
+		row := versionRow{Label: T("now (not saved)"), Op: T("changed"), SaveHref: "/history/now?doc=" + url.QueryEscape(d.Scope+":"+d.ID)}
 		oldT, _ := readHash(st, prev)
 		_, row.Added, row.Removed, _ = makeDiff(oldT, nowText)
 		rows = append(rows, row)
@@ -487,7 +521,7 @@ func (s *Server) versions(w http.ResponseWriter, r *http.Request) {
 		fd.Lines, fd.Added, fd.Removed, fd.Hidden = makeDiff(oldT, newT)
 		v.Diff = &fd
 	}
-	p := s.base(wk, d.ID+" "+T("versions"), key)
+	p := s.base(wk, d.ID+" "+T("history"), key)
 	p.Body = v
 	s.render(w, "versions", p)
 }
@@ -536,4 +570,12 @@ func savedCount(root, p string) int {
 		return 0
 	}
 	return len(docVersions(st, p))
+}
+
+// docKey는 문서 행의 <범위>:<ID> (공용도 common:을 붙인다).
+func docKey(r docRow) string {
+	if strings.Contains(r.Ref, ":") {
+		return r.Ref
+	}
+	return wiki.Common + ":" + r.Ref
 }

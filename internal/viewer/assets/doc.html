@@ -7,7 +7,7 @@
   {{if .Banner}}<div class="banner">{{.Banner}}</div>{{end}}
   {{if .Meta}}<table class="meta">{{range .Meta}}<tr><th>{{.Key}}</th><td>{{.Value}}</td></tr>{{end}}</table>{{end}}
   <div class="md">{{.HTML}}</div>
-  <p class="meta-line">{{t "file:"}} <code>{{.Path}}</code> · <a href="{{.Doc.Href}}/versions">{{printf (t "%d version(s)") .Versions}}</a></p>
+  <p class="meta-line">{{t "file:"}} <code>{{.Path}}</code> · <a href="/history?doc={{.Scope.Key}}:{{.Doc.ID}}">{{printf (t "history (%d)") .Versions}}</a></p>
   {{if .Changes}}<h2 class="part">{{t "change history"}}</h2>
   <p class="meta-line">{{t "Changes to this finished document, newest first."}} <a href="{{.History}}">{{t "history file"}}</a></p>
   <ul class="hist">{{range .Changes}}<li{{if .Pending}} class="pending"{{end}}>

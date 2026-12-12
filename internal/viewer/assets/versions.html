@@ -5,10 +5,10 @@
 {{define "filehead"}}<span class="op op-{{.Op}}">{{.OpLabel}}</span> {{if .Doc}}<a href="{{.Doc.Href}}"><span class="id">{{.Doc.Ref}}</span> {{.Doc.Title}}</a> {{template "status" .Doc.Status}} <code class="fpath">{{.Path}}</code>{{else}}<code>{{.Path}}</code>{{end}} <span class="counts"><span class="add">+{{.Added}}</span> <span class="del">−{{.Removed}}</span></span>{{end}}
 
 {{define "saves"}}{{template "top" .}}{{with .Body}}
-<h1>{{t "save records"}} <small>{{printf (t "%d save(s)") .Total}}</small></h1>
-<p class="lead">{{t "Each save is a snapshot of the wiki that AI made with llmw save. This page only shows them."}}</p>
-{{if .Unsaved}}<p class="notice"><a href="/saves/now">{{printf (t "%d file(s) changed since the last save") .Unsaved}}</a></p>{{end}}
-<form class="filters" action="/saves" method="get">
+<h1>{{t "history"}} <small>{{printf (t "%d save(s)") .Total}}</small></h1>
+<p class="lead">{{t "Every save AI made with llmw save, newest first. To see one document's versions, open the document and follow its history link."}}</p>
+{{if .Unsaved}}<p class="notice"><a href="/history/now">{{printf (t "%d file(s) changed since the last save") .Unsaved}}</a></p>{{end}}
+<form class="filters" action="/history" method="get">
   <label>{{t "scope"}} <select name="scope">{{range .Scopes}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}</select></label>
   <button type="submit">{{t "show"}}</button>
 </form>
@@ -26,7 +26,8 @@
 {{end}}{{template "bottom" .}}{{end}}
 
 {{define "save"}}{{template "top" .}}{{with .Body}}
-<div class="crumb"><a href="/saves">{{t "save records"}}</a></div>
+<div class="crumb"><a href="/history">{{t "history"}}</a>{{with .Only}} / <a href="/history?doc={{docKey .}}">{{.Ref}}</a>{{end}}</div>
+{{with .Only}}<p class="notice">{{printf (t "Only %s is shown.") .Ref}} <a href="{{.Href}}">{{.Title}}</a></p>{{end}}
 {{if .Now}}<h1>{{t "unsaved changes"}}</h1>
 <p class="notice">{{t "Not saved yet. AI saves the wiki with llmw save."}}</p>
 {{else}}<h1>{{printf (t "save %d") .Save.N}} <small>{{.Save.Date}} · {{.Save.By}}</small></h1>
@@ -41,14 +42,14 @@
 {{end}}{{template "bottom" .}}{{end}}
 
 {{define "versions"}}{{template "top" .}}{{with .Body}}
-<div class="crumb"><a href="/">{{t "common"}}</a>{{if ne .Scope.Key "common"}} / <a href="/s/{{.Scope.Key}}">{{.Scope.Key}}</a>{{end}} / <a href="{{.Doc.Href}}">{{.Doc.ID}}</a></div>
-<h1><span class="id">{{.Doc.ID}}</span> {{.Doc.Title}} <small>{{t "versions"}}</small></h1>
+<div class="crumb"><a href="/history">{{t "history"}}</a> / <a href="{{.Doc.Href}}">{{.Doc.ID}}</a></div>
+<h1><span class="id">{{.Doc.ID}}</span> {{.Doc.Title}} <small>{{t "history"}}</small></h1>
 <p class="meta-line">{{t "file:"}} <code>{{.Path}}</code> · {{t "Versions follow this file path; a renamed file starts a new list."}}</p>
 {{if .At}}
 <div class="banner">{{printf (t "This is %s (%s), not the current text.") .At.Label .At.Date}} <a href="{{.Doc.Href}}">{{t "current text"}}</a></div>
 <div class="md">{{.AtHTML}}</div>
 {{else if .Rows}}
-{{if gt (len .Rows) 1}}<form class="filters" method="get">
+{{if gt (len .Rows) 1}}<form class="filters" action="/history" method="get"><input type="hidden" name="doc" value="{{.Scope.Key}}:{{.Doc.ID}}">
   <label>{{t "from"}} <select name="from">{{range .From}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}</select></label>
   <label>{{t "to"}} <select name="to">{{range .To}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}</select></label>
   <button type="submit">{{t "compare"}}</button>
@@ -59,7 +60,7 @@
 {{if .Rows}}<table class="list versions">
 <thead><tr><th>{{t "version"}}</th><th>{{t "date"}}</th><th>{{t "message"}}</th><th>{{t "lines"}}</th><th>{{t "to restore, give AI"}}</th></tr></thead>
 <tbody>{{range .Rows}}<tr>
-  <td>{{if .SaveHref}}<a href="{{.SaveHref}}">{{.Label}}</a>{{else}}<a href="/saves/now">{{.Label}}</a>{{end}}{{if .AtHref}} · <a href="{{.AtHref}}">{{t "view"}}</a>{{end}}</td>
+  <td><a href="{{.SaveHref}}">{{.Label}}</a>{{if .AtHref}} · <a href="{{.AtHref}}">{{t "view"}}</a>{{end}}</td>
   <td class="date">{{.Date}}</td>
   <td>{{.Msg}}{{if .By}} <span class="where">{{.By}}</span>{{end}}</td>
   <td class="counts"><span class="add">+{{.Added}}</span> <span class="del">−{{.Removed}}</span></td>

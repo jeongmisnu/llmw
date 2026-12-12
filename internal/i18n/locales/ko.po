@@ -1089,9 +1089,6 @@ msgstr "바뀐 줄 %d개는 더 보이지 않는다"
 msgid "%d save(s)"
 msgstr "저장 %d개"
 
-msgid "%d version(s)"
-msgstr "버전 %d개"
-
 msgid "A newer llmw is out: %d commit(s) ahead, latest %s (%s, %s)."
 msgstr "새 llmw가 있다: 커밋 %d개 앞섬, 최신 %s (%s, %s)."
 
@@ -1106,9 +1103,6 @@ msgstr "빌드한 파일을 위키에 넣는다:"
 
 msgid "Could not check for a new version: %s"
 msgstr "새 버전을 확인하지 못했다: %s"
-
-msgid "Each save is a snapshot of the wiki that AI made with llmw save. This page only shows them."
-msgstr "저장 하나는 AI가 llmw save로 남긴 위키의 한 시점이다. 이 화면은 보기만 한다."
 
 msgid "No saves yet. AI saves the wiki with llmw save."
 msgstr "아직 저장 기록이 없다. AI가 llmw save로 저장한다."
@@ -1239,9 +1233,6 @@ msgstr "저장 "
 msgid "save %d"
 msgstr "저장 %d"
 
-msgid "save records"
-msgstr "저장 기록"
-
 msgid "saves"
 msgstr "저장"
 
@@ -1274,3 +1265,15 @@ msgstr "보기"
 
 msgid "wiki"
 msgstr "위키"
+
+msgid "history"
+msgstr "변경 기록"
+
+msgid "history (%d)"
+msgstr "변경 기록 %d개"
+
+msgid "Only %s is shown."
+msgstr "%s만 보는 중이다."
+
+msgid "Every save AI made with llmw save, newest first. To see one document's versions, open the document and follow its history link."
+msgstr "AI가 llmw save로 남긴 저장을 최신순으로 보인다. 문서 하나의 버전은 그 문서의 변경 기록 링크로 본다."

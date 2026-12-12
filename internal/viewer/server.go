@@ -49,9 +49,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /search", s.search)
 	mux.HandleFunc("GET /graph", s.graphPage)
 	mux.HandleFunc("GET /raw/{path...}", s.raw)
-	mux.HandleFunc("GET /saves", s.saves)
-	mux.HandleFunc("GET /saves/{n}", s.save)
-	mux.HandleFunc("GET /d/{key}/{id}/versions", s.versions)
+	mux.HandleFunc("GET /history", s.history)
+	mux.HandleFunc("GET /history/{n}", s.save)
 	mux.HandleFunc("GET /settings", s.settings)
 	return readOnly(mux)
 }
@@ -257,6 +256,7 @@ type graphView struct {
 var funcs = template.FuncMap{
 	"statusLabel": statusLabel,
 	"t":           T,
+	"docKey":      docKey,
 	"lang":        i18n.Lang,
 }
 
