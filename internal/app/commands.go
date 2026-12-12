@@ -370,7 +370,8 @@ func itemAliases(lines [][]string, terms []string) map[string][]string {
 			for _, m := range itemIDRE.FindAllStringSubmatch(l, -1) {
 				name := strings.ToLower(m[2])
 				for _, t := range terms {
-					if name == t {
+					// 한 글자 말("한", "a")은 이름으로 쓰인 항목이 너무 많아 별칭을 찾지 않는다
+					if name == t && len([]rune(t)) >= 2 {
 						k := t + "\x00" + m[1]
 						if !seen[k] && !strings.Contains(m[1], t) {
 							seen[k] = true
