@@ -24,10 +24,10 @@ export default function Server() {
       <section className="band">
         <div className="in two">
           <div>
-            <h2><T en="Licensing, the GitLab way" ko="라이선스는 GitLab 방식으로" /></h2>
+            <h2><T en="Two editions, both free" ko="두 가지 에디션, 모두 무료" /></h2>
             <p className="mute"><T
-              en="Like GitLab, llmw has a free open source edition and an enterprise edition. llmw Server is the enterprise edition."
-              ko="GitLab처럼 llmw에도 무료 오픈소스 에디션과 엔터프라이즈 에디션이 있습니다. llmw 서버 버전이 엔터프라이즈 에디션입니다." /></p>
+              en="Like GitLab, llmw comes in an open source edition and an enterprise edition. llmw Server is the enterprise edition. Both are free to use."
+              ko="GitLab처럼 llmw에도 오픈소스 에디션과 엔터프라이즈 에디션이 있습니다. llmw 서버 버전이 엔터프라이즈 에디션이고, 둘 다 무료로 쓸 수 있습니다." /></p>
           </div>
           <div className="rows">
             <div>
@@ -39,8 +39,8 @@ export default function Server() {
             <div>
               <h3><T en="llmw Server · enterprise edition" ko="llmw 서버 버전 · 엔터프라이즈 에디션" /></h3>
               <p><T
-                en="The self-hosted edition for individuals and companies, under a separate commercial license, like GitLab's Enterprise Edition."
-                ko="개인과 기업이 자기 서버에 설치해 쓰는 에디션입니다. GitLab Enterprise Edition처럼 별도의 상용 라이선스로 제공합니다." /></p>
+                en="The self-hosted edition for individuals and companies. Free to use; its source code is not published."
+                ko="개인과 기업이 자기 서버에 설치해 쓰는 에디션입니다. 무료로 쓸 수 있고, 소스 코드는 공개하지 않습니다." /></p>
             </div>
           </div>
         </div>
