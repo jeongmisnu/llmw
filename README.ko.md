@@ -112,6 +112,15 @@ llmw upgrade
 
 `llmw`는 이제까지 써 넣은 그 글의 모든 판을 갖고 있어, 지금 글이 그 판 중 하나와 글자까지 같을 때만 바꿉니다. 사용자나 다른 AI가 손댔거나 `<!-- llmw -->` 표시의 짝이 맞지 않으면 파일을 그대로 두고 알립니다. `llmw upgrade --show`로 새 글을 보고 손으로 합치면 됩니다. 블록 밖의 글은 건드리지 않고, `llmw link`도 같은 규칙을 따릅니다. 글이 옛 판이면 `llmw context`가 한 줄로 알려 줍니다. 연결된 저장소마다 한 번씩 실행합니다.
 
+`upgrade`는 훅도 새 판으로 맞춥니다. 새 `llmw`는 훅을 더하거나([메모리 알림](#기획을-ai-메모리-대신-위키에) 등) 훅 명령을 바꿀 수 있는데, `link`가 써 넣은 설정 파일은 저절로 바뀌지 않습니다. `upgrade`는 llmw가 넣은 훅 항목만 새로 씁니다. 대상은 `.llmw-link`의 AI 도구와 설정에 이미 llmw 훅이 있는 도구이고, 위키에서는 이미 훅이 있는 도구만입니다. 사용자의 다른 훅과 설정은 그대로입니다. 훅이 옛 판이면 `llmw context`가 한 줄로 알려 줍니다. Codex는 바뀐 훅을 `/hooks`에서 다시 신뢰해야 합니다.
+
+`go install`로 설치했다면 업데이트는 이렇게 합니다.
+
+```sh
+go install github.com/jeongmisnu/llmw/cmd/llmw@latest
+cd ~/code/myapp && llmw upgrade   # 연결된 저장소마다 한 번
+```
+
 ### Windows
 
 `llmw`는 Windows 10·11(x64, ARM64용 빌드도 포함)의 PowerShell, 명령 프롬프트, Git Bash에서 동작합니다.
@@ -272,7 +281,7 @@ my-wiki/
 | `llmw init` | 코드 저장소를 묻기 방식으로 연결. `init --wiki [경로]`는 새 위키, `init --hooks`는 위키 저장소 자체의 훅 |
 | `llmw link <키> --agents claude,gpt,gemini` | 묻지 않는 `init` |
 | `llmw unlink` | `link` 되돌리기 |
-| `llmw upgrade [--dry-run] [--show]` | llmw 업데이트 뒤 `AGENTS.md`의 `llmw` 안내를 새로 쓰기. 누가 손댔으면 그대로 두고 알림 ([llmw 업데이트](#llmw-업데이트)) |
+| `llmw upgrade [--dry-run] [--show]` | llmw 업데이트 뒤 `AGENTS.md`의 `llmw` 안내(누가 손댔으면 그대로 두고 알림)와 llmw 훅을 새로 쓰기 ([llmw 업데이트](#llmw-업데이트)) |
 | `llmw serve [--open]` | 읽기 전용 웹 뷰어 (아래) |
 
 알아 둘 종료 코드: `4`는 끝맺은 문서가 사용자의 허락 없이 바뀌려 해서 거부했다는 뜻입니다.
@@ -361,7 +370,7 @@ AI 도구는 `CLAUDE.md`, `GEMINI.md`, `AGENTS.md`, Claude Code 메모리 폴더
    | Gemini CLI | `write_file`, `replace`의 `AfterTool` | 쓴 직후 |
 3. **메모만큼 쉬운 `llmw note`.** `llmw note "로컬 저장소는 SQLite" "파일 하나, 서버 없음."`은 초안 결정을, `--q`는 질문을 만듭니다. 나머지 템플릿 섹션은 나중에 채웁니다.
 
-한계: llmw를 설치하는 것만으로는 훅이 생기지 않습니다. `llmw link`나 `llmw init`을 실행할 때 저장소에 들어갑니다 (예전 llmw로 연결한 저장소는 `llmw link`를 다시 실행). 훅은 사용자 컴퓨터의 AI 도구가 쓰는 파일만 보므로 클라우드에 있는 메모리(claude.ai 프로젝트 메모리, ChatGPT 메모리)는 닿지 않습니다. 그때는 `AGENTS.md`의 규칙만 기댑니다.
+한계: llmw를 설치하는 것만으로는 훅이 생기지 않습니다. `llmw link`나 `llmw init`을 실행할 때 저장소에 들어갑니다 (예전 llmw로 연결한 저장소는 `llmw upgrade` 실행). 훅은 사용자 컴퓨터의 AI 도구가 쓰는 파일만 보므로 클라우드에 있는 메모리(claude.ai 프로젝트 메모리, ChatGPT 메모리)는 닿지 않습니다. 그때는 `AGENTS.md`의 규칙만 기댑니다.
 
 ---
 

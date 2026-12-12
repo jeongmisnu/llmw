@@ -1082,8 +1082,8 @@ msgstr "… %d개 더 있음 (-n 0이면 모두)\n"
 msgid "upgrade [--dry-run] [--show]"
 msgstr "upgrade [--dry-run] [--show]"
 
-msgid "update the llmw text in AGENTS.md to this version, unless someone edited it"
-msgstr "AGENTS.md의 llmw 안내를 이 판으로 새로 쓰기 (누가 손댔으면 그대로 두고 알림)"
+msgid "update the llmw text in AGENTS.md and the llmw hooks to this version (never text someone edited)"
+msgstr "AGENTS.md의 llmw 안내와 llmw 훅을 이 판으로 새로 쓰기 (누가 손댄 글은 그대로 두고 알림)"
 
 msgid "(llmw block)"
 msgstr "(llmw 블록)"
@@ -1144,3 +1144,18 @@ msgstr "빠른 기록: 제목과 본문으로 초안 결정 만들기 (--q 질�
 
 msgid "  draft: fill the other sections later (llmw guide %s). Only the user confirms it (llmw set). Then llmw save\n"
 msgstr "  초안: 나머지 섹션은 나중에 채운다 (llmw guide %s). 확정은 사용자만 (llmw set). 그다음 llmw save\n"
+
+msgid "  %s: llmw hooks up to date\n"
+msgstr "  %s: llmw 훅 최신\n"
+
+msgid "~ %s: llmw hooks are an old version, would update (--dry-run)\n"
+msgstr "~ %s: llmw 훅이 옛 판, 새로 쓸 예정 (--dry-run)\n"
+
+msgid "! %s: %v (not changed)\n"
+msgstr "! %s: %v (바꾸지 않음)\n"
+
+msgid "~ %s: llmw hooks updated\n"
+msgstr "~ %s: llmw 훅을 새 판으로 바꿈\n"
+
+msgid "wiki"
+msgstr "위키"

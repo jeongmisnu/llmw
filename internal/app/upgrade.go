@@ -1,6 +1,6 @@
 package app
 
-// upgrade: llmw가 파일로 써 넣은 안내(코드 저장소 AGENTS.md의 llmw 블록, 위키 AGENTS.md)를 새 판으로 바꾼다.
+// upgrade: llmw가 파일로 써 넣은 안내(코드 저장소 AGENTS.md의 llmw 블록, 위키 AGENTS.md)와 훅(upgrade_hooks.go)을 새 판으로 바꾼다.
 // 지금 글이 llmw가 써 넣은 어느 판과 글자까지 같을 때만 바꾸고, 사용자나 다른 AI가 손댔으면 쓰지 않고 알린다.
 
 import (
@@ -16,7 +16,7 @@ import (
 )
 
 func init() {
-	register(command{name: "upgrade", usage: "upgrade [--dry-run] [--show]", summary: "update the llmw text in AGENTS.md to this version, unless someone edited it", run: cmdUpgrade})
+	register(command{name: "upgrade", usage: "upgrade [--dry-run] [--show]", summary: "update the llmw text in AGENTS.md and the llmw hooks to this version (never text someone edited)", run: cmdUpgrade})
 }
 
 // agentsState는 llmw가 써 넣은 글의 지금 상태.
@@ -179,7 +179,39 @@ func cmdUpgrade(e *Env) int {
 			fmt.Fprintf(e.Out, T("! %s: the <!-- llmw --> and <!-- /llmw --> marks do not pair up, not changed. Fix them by hand\n"), t.label)
 		}
 	}
+	for _, c := range upgradeHookChecks(r) {
+		switch {
+		case c.ok:
+			fmt.Fprintf(e.Out, T("  %s: llmw hooks up to date\n"), c.label)
+		case *dry:
+			fmt.Fprintf(e.Out, T("~ %s: llmw hooks are an old version, would update (--dry-run)\n"), c.label)
+		default:
+			if err := fixHooks(e, c); err != nil {
+				code = ExitFail
+				fmt.Fprintf(e.Out, T("! %s: %v (not changed)\n"), c.label, err)
+				continue
+			}
+			fmt.Fprintf(e.Out, T("~ %s: llmw hooks updated\n"), c.label)
+			if c.t.agent == "gpt" {
+				fmt.Fprintln(e.Out, T("  Codex: trust this hook once in /hooks before it runs"))
+			}
+		}
+	}
 	return code
+}
+
+// upgradeHookChecks는 r에서 upgrade가 볼 훅 (연결된 코드 저장소와 위키).
+func upgradeHookChecks(r *locate.Result) []hookCheck {
+	repo := ""
+	var agents []string
+	if r.Link != nil && r.Link.Key != "" {
+		if d := filepath.Dir(r.Link.File); d != r.Root {
+			if abs, _ := filepath.Abs(d); abs != r.Root {
+				repo, agents = d, r.Link.Agents
+			}
+		}
+	}
+	return hookChecks(repo, agents, r.Root)
 }
 
 // staleAgentsNote는 llmw가 써 넣은 글이 옛 판 그대로일 때 context 끝에 붙일 한 줄. 손댄 글은 알리지 않는다.
@@ -187,6 +219,11 @@ func staleAgentsNote(r *locate.Result) string {
 	for _, t := range upgradeTargets(r) {
 		if t.state == stateOld {
 			return C("- The llmw text in AGENTS.md is an old version: `llmw upgrade` updates it (tell the user)") + "\n"
+		}
+	}
+	for _, c := range upgradeHookChecks(r) {
+		if !c.ok {
+			return C("- The llmw hooks are an old version (a newer llmw adds or changes hooks): `llmw upgrade` updates them (tell the user)") + "\n"
 		}
 	}
 	return ""
