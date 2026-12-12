@@ -53,7 +53,7 @@ type savesView struct {
 }
 
 type saveView struct {
-	Only *docRow // 한 문서만 볼 때
+	Only               *docRow // 한 문서만 볼 때
 	Now                bool
 	Save               saveRow
 	Files              []fileDiff
@@ -70,7 +70,7 @@ type versionRow struct {
 }
 
 type versionsView struct {
-	Self string // 이 화면 주소 (/history?doc=...)
+	Self           string // 이 화면 주소 (/history?doc=...)
 	Doc            docRow
 	Scope          scopeNav
 	Path           string

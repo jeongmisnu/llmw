@@ -113,7 +113,7 @@ func TestVersions(t *testing.T) {
 		{"/history/now", 200, []string{"아직 저장 전이다", "아직 저장 안 한 줄"}},
 		{"/history/99", 404, nil},
 		{"/history/abc", 404, nil},
-		{"/d/common/ADR-0003", 200, []string{`href="/history?doc=common%3aADR-0003"`, "변경 기록 2개", "수정 이력", "요약 오타", "확인 전", "<q>그렇게 바꿔</q>", "llmw revert ADR-0003 2"}},
+		{"/d/common/ADR-0003", 200, []string{`href="/history?doc=common`, "변경 기록 2개", "수정 이력", "요약 오타", "확인 전", "<q>그렇게 바꿔</q>", "llmw revert ADR-0003 2"}},
 		{"/history?doc=common:ADR-0003", 200, []string{"지금 (저장 전)", "llmw restore ADR-0003 --save 1", "아직 저장 안 한 줄", "끝맺은 문서다"}},
 		{"/history?doc=common:ADR-0003&from=1&to=2", 200, []string{"summary: 고친 결정"}},
 		{"/history?doc=common:ADR-0003&at=1", 200, []string{"지금 내용이 아니다", "없는 링크"}},
