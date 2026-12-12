@@ -1528,6 +1528,174 @@ msgstr "~ %s: llmw 훅을 새 판으로 바꿈\n"
 msgid "wiki"
 msgstr "위키"
 
+
+msgid "! the last action failed (see the output above)"
+msgstr "! 방금 작업이 실패했습니다 (위 출력을 보세요)"
+
+msgid "AI tool hooks"
+msgstr "AI 도구 훅"
+
+msgid "Follow the system"
+msgstr "시스템 따르기"
+
+msgid "Help"
+msgstr "도움말"
+
+msgid "Hooks for which AI tools? (session start, skill and memory reminders)"
+msgstr "어느 AI 도구에 훅을 둘까요? (세션 시작, 스킬·메모리 알림)"
+
+msgid "Language"
+msgstr "화면 언어"
+
+msgid "Link this folder to which project?"
+msgstr "이 폴더를 어느 프로젝트에 연결할까요?"
+
+msgid "Link this folder"
+msgstr "이 폴더 연결"
+
+msgid "Link to another project"
+msgstr "다른 프로젝트로 연결"
+
+msgid "New project"
+msgstr "새 프로젝트"
+
+msgid "No"
+msgstr "아니오"
+
+msgid "Open the viewer"
+msgstr "뷰어 열기"
+
+msgid "Press Enter to go back to the menu"
+msgstr "Enter를 누르면 메뉴로 돌아갑니다"
+
+msgid "Projects"
+msgstr "프로젝트 목록"
+
+msgid "Quit"
+msgstr "나가기"
+
+msgid "Save history"
+msgstr "저장 기록"
+
+msgid "Screen language (saved in your llmw settings file)"
+msgstr "화면 언어 (llmw 사용자 설정 파일에 저장)"
+
+msgid "Unlink this folder"
+msgstr "연결 끊기"
+
+msgid "Unlink this folder? llmw removes .llmw-link, its AGENTS.md block and its hooks"
+msgstr "이 폴더 연결을 끊을까요? .llmw-link, AGENTS.md의 llmw 블록, 훅을 지웁니다"
+
+msgid "Update llmw text and hooks"
+msgstr "안내 글·훅 갱신"
+
+msgid "What do you want to do?"
+msgstr "무엇을 할까요?"
+
+msgid "Which AI tools do you use here?"
+msgstr "여기서 쓰는 AI 도구는?"
+
+msgid "Yes, unlink"
+msgstr "예, 끊기"
+
+msgid "bad or existing key %q"
+msgstr "쓸 수 없거나 이미 있는 키: %q"
+
+msgid "connect this code repository to a project (llmw link)"
+msgstr "이 코드 저장소를 프로젝트에 연결 (llmw link)"
+
+msgid "created project %s"
+msgstr "프로젝트 %s 만듦"
+
+msgid "hooks updated"
+msgstr "훅을 바꿨습니다"
+
+msgid "linked to %s"
+msgstr "%s에 연결함"
+
+msgid "list the wiki's projects"
+msgstr "위키의 프로젝트 보기"
+
+msgid "llmw help"
+msgstr "llmw help"
+
+msgid "llmw serve --open. Ctrl-C stops it"
+msgstr "llmw serve --open. Ctrl-C로 끝냄"
+
+msgid "llmw unlink"
+msgstr "llmw unlink"
+
+msgid "llmw upgrade (keeps text you edited)"
+msgstr "llmw upgrade (직접 고친 글은 그대로)"
+
+msgid "new project key (lowercase letters, digits, hyphens): "
+msgstr "새 프로젝트 키 (영문 소문자·숫자·하이픈): "
+
+msgid "now: %s"
+msgstr "지금: %s"
+
+msgid "recent saves (read only)"
+msgstr "최근 저장 (읽기만)"
+
+msgid "remove lang from the settings file"
+msgstr "설정 파일에서 lang 지움"
+
+msgid "same as llmw project add"
+msgstr "llmw project add와 같음"
+
+msgid "saved in %s"
+msgstr "%s에 저장함"
+
+msgid "screen language: %s"
+msgstr "지금 화면 언어: %s"
+
+
+
+msgid "turn Claude Code, Codex and Gemini CLI hooks on or off"
+msgstr "Claude Code·Codex·Gemini CLI 훅 켜기·끄기"
+
+msgid "unlinked"
+msgstr "연결을 끊었습니다"
+
+msgid "upgraded"
+msgstr "갱신했습니다"
+
+msgid "wiki: "
+msgstr "위키: "
+
+msgid "plans and decisions your AI remembers"
+msgstr "AI가 이어받는 기획과 결정"
+
+msgid "back"
+msgstr "뒤로"
+
+msgid "cancel"
+msgstr "취소"
+
+msgid "choose"
+msgstr "고르기"
+
+msgid "inside the wiki"
+msgstr "위키 안"
+
+msgid "move"
+msgstr "이동"
+
+msgid "not found (llmw init --wiki <path> makes one)"
+msgstr "못 찾음 (llmw init --wiki <경로>로 만듦)"
+
+msgid "not linked"
+msgstr "연결 안 됨"
+
+msgid "on/off"
+msgstr "켜기·끄기"
+
+msgid "quit"
+msgstr "나가기"
+
+msgid "this folder"
+msgstr "이 폴더"
+
 msgid "Could not check for a new version. Check your internet connection and press the button again. (%s)"
 msgstr "새 판을 확인하지 못했어요. 인터넷 연결을 확인하고 버튼을 다시 눌러 주세요. (%s)"
 
@@ -1539,9 +1707,6 @@ msgstr "지금 쓰는 llmw는 개발·시험용 판이라 공개된 판과 비�
 
 msgid "A new llmw is available (%s). It has %d change(s) your llmw does not have. Update it with the steps below."
 msgstr "새 llmw가 나왔어요 (%s). 지금 판에 없는 변경이 %d개 있어요. 아래 방법으로 업데이트해 주세요."
-msgid "move"
-msgstr "옮김"
-
 msgid "move <ID> --to <key|common> --approved \"user's words\" [--id new ID] [--note reason] [--dry-run]"
 msgstr "move <ID> --to <키|common> --approved \"사용자 말\" [--id 새 ID] [--note 이유] [--dry-run]"
 
@@ -1706,3 +1871,21 @@ msgstr "위키 설정"
 
 msgid "your settings"
 msgstr "사용자 설정"
+
+msgid "Dark"
+msgstr "어둡게"
+
+msgid "Light or dark?"
+msgstr "밝게, 어둡게?"
+
+msgid "Light"
+msgstr "밝게"
+
+msgid "Viewer theme"
+msgstr "뷰어 테마"
+
+msgid "preset and light or dark (same as llmw theme)"
+msgstr "프리셋과 밝게·어둡게 (llmw theme과 같음)"
+
+msgid "theme: %s, %s. Reload the viewer to see it"
+msgstr "테마: %s, %s. 뷰어를 새로고침하면 보입니다"

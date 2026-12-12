@@ -6,6 +6,7 @@ usually run by the AI. The commands users run themselves are mostly the first se
 fixes (ack).
 
 Usage: llmw [--wiki <path>] [-p <key>] [--lang <code>] <command> [args]
+       llmw          in a terminal, opens a menu (projects, linking, hooks, upgrade, language, viewer)
 
 First setup
   init        connect a code repository to a wiki project (asks questions). New wiki: init --wiki

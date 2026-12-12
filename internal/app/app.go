@@ -89,6 +89,9 @@ func Run(args []string, out, errw io.Writer) int {
 			printCommandHelp(out, c, g.NoColor)
 			return ExitOK
 		}
+		if len(rest) == 0 && menuWanted(out) {
+			return runMenu(g) // 터미널의 사용자만. AI 도구·파이프는 아래 도움말 그대로
+		}
 		printHelp(out, g.NoColor)
 		if len(rest) == 0 {
 			return ExitUsage

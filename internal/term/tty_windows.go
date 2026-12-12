@@ -51,3 +51,20 @@ func enableVT(f *os.File) bool {
 	r, _, _ := setConsoleMode.Call(f.Fd(), uintptr(mode|vt))
 	return r != 0
 }
+
+// Rows is the console window height in lines (0 when unknown).
+func Rows(f *os.File) int {
+	var info struct {
+		Size, Cursor             [2]int16
+		Attr                     uint16
+		Left, Top, Right, Bottom int16
+		Max                      [2]int16
+	}
+	if getBufferInfo.Find() != nil {
+		return 0
+	}
+	if r, _, _ := getBufferInfo.Call(f.Fd(), uintptr(unsafe.Pointer(&info))); r == 0 {
+		return 0
+	}
+	return int(info.Bottom-info.Top) + 1
+}
