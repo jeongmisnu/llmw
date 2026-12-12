@@ -487,16 +487,18 @@ For LM Studio, vLLM or another OpenAI-compatible server, add it as a model provi
 
 ### Apps without a shell: `llmw mcp`
 
-Chat apps such as LM Studio, Goose or Continue cannot run `llmw` in a shell, but they can use MCP servers. `llmw mcp` is one: the app starts it and the model calls its tools.
+Chat apps such as LM Studio, Goose or Continue cannot run `llmw` in a shell, but they can use MCP servers. `llmw mcp` is one: the app starts it and the model calls its tools, which cover every llmw command.
 
 | Tool | Runs |
 | --- | --- |
 | `llmw_context` | `llmw context`: the summary to read first |
 | `llmw_find`, `llmw_show`, `llmw_list` | `llmw find`, `llmw show [--full]`, `llmw ls` |
 | `llmw_status`, `llmw_guide` | `llmw status`, `llmw guide [kind]` |
-| `llmw_note` | `llmw note`: a draft decision, question (`q`) or session note (`log`) |
+| `llmw_note`, `llmw_new` | `llmw note` (a quick draft), `llmw new` |
+| `llmw_set`, `llmw_fix`, `llmw_save` | `llmw set`, `llmw fix`, `llmw save` |
+| `llmw_run` | any other command: `supersede`, `answer`, `move`, `log`, `history`... |
 
-Confirming, replacing, moving and saving are not tools: you do those in a terminal, so a model can never confirm a decision for you. Drafts from `llmw_note` stay unsaved until you look at them and run `llmw save`. `llmw mcp --read-only` leaves out `llmw_note`.
+So a model in a chat app works with the wiki exactly like an AI tool with a shell, and the same guards hold: a finished document changes only with your own words in `approved` (`--approved`). Only `serve` and `mcp` itself are not available. `llmw mcp --read-only` offers reading only.
 
 Apps usually start MCP servers outside your repository, so give the wiki and the project. LM Studio (`mcp.json`), and most apps that use the same format:
 

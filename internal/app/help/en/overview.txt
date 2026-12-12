@@ -55,7 +55,7 @@ Checking and saving (no git; nothing leaves this computer)
 
 For AI
   guide       a short guide the AI reads once
-  mcp         MCP server, so apps running a local model can read the wiki
+  mcp         MCP server, so apps running a local model can use the wiki
 
 Global options (before or after the command)
   --wiki <path>         wiki folder to use. Found automatically when omitted (llmw help where)

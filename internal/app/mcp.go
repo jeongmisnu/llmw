@@ -4,7 +4,9 @@ package app
 // Apps that run a local model but have no shell (LM Studio, Goose, Continue) and agent tools
 // that register MCP servers (OpenCode, Codex) can read the wiki through it.
 // Each tool runs the llmw command of the same name and returns its output as text.
-// Finished-document changes, set, save and move are not offered: they need the user's own words.
+// Every command is offered (llmw_run), with the same guards as in a terminal: changes to finished
+// documents still need the user's own words in --approved. The rule "do not edit wiki files by hand"
+// is about files; the model works through llmw like an AI tool with a shell (SPEC-llmw-mcp).
 
 import (
 	"bufio"
@@ -18,7 +20,7 @@ import (
 
 func init() {
 	register(command{name: "mcp", usage: "mcp [--read-only] [--wiki path] [-p key]",
-		summary: "MCP server on stdin/stdout, so local-model apps can read the wiki (and write drafts)", v1: true, run: cmdMCP})
+		summary: "MCP server on stdin/stdout, so local-model apps can use the wiki", v1: true, run: cmdMCP})
 }
 
 // mcpVersions are the MCP protocol versions this server speaks, newest first.
@@ -86,6 +88,50 @@ func argOneOf(a map[string]any, key string, vals ...string) (string, error) {
 	}
 	return "", fmt.Errorf("argument %q must be one of %s", key, strings.Join(vals, ", "))
 }
+
+// argStrings reads an array of strings. A missing one is nil.
+func argStrings(a map[string]any, key string) ([]string, error) {
+	v, ok := a[key]
+	if !ok || v == nil {
+		return nil, nil
+	}
+	list, ok := v.([]any)
+	if !ok {
+		return nil, fmt.Errorf("argument %q must be an array of strings", key)
+	}
+	out := make([]string, 0, len(list))
+	for _, x := range list {
+		s, ok := x.(string)
+		if !ok {
+			return nil, fmt.Errorf("argument %q must be an array of strings", key)
+		}
+		out = append(out, s)
+	}
+	return out, nil
+}
+
+// withApproval adds --approved and --note when given.
+func withApproval(out []string, a map[string]any) ([]string, error) {
+	for _, k := range []string{"approved", "note"} {
+		v, err := argString(a, k, false)
+		if err != nil {
+			return nil, err
+		}
+		if v != "" {
+			out = append(out, "--"+k, v)
+		}
+	}
+	return out, nil
+}
+
+// mcpNotOffered are commands that cannot work inside an MCP call: they keep running, take over
+// the terminal, or would start a second server.
+var mcpNotOffered = map[string]bool{"mcp": true, "serve": true}
+
+// mcpReadCommands are what llmw_run may run with --read-only.
+var mcpReadCommands = map[string]bool{"where": true, "ls": true, "find": true, "show": true, "path": true,
+	"log": true, "context": true, "status": true, "guide": true, "skill": true, "memory": true, "check": true,
+	"diff": true, "help": true, "--help": true, "-h": true, "--version": true, "-v": true, "version": true}
 
 var mcpTools = []mcpTool{
 	{Name: "llmw_context", Description: "Start here, once per session. Returns the project's wiki summary: confirmed decisions, work in progress, open questions.",
@@ -162,11 +208,152 @@ var mcpTools = []mcpTool{
 			}
 			return out, nil
 		}},
+	{Name: "llmw_new", write: true,
+		Description: "Create a document. kind adr, q or log is numbered automatically; spec and plan need a short name. Call llmw_guide with the kind first for the sections the body needs.",
+		InputSchema: mcpSchema(map[string]any{
+			"kind":    mcpEnum("document kind", "adr", "q", "log", "spec", "plan"),
+			"name":    mcpStr("short name, for spec and plan only (such as login)"),
+			"title":   mcpStr("one line"),
+			"summary": mcpStr("the INDEX line"),
+			"body":    mcpStr("the body in Markdown, with the sections from llmw_guide"),
+			"meta":    map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "front matter key=value, such as related=ADR-0001,SPEC-login"},
+		}, "kind", "title", "summary"),
+		args: func(a map[string]any) ([]string, error) {
+			kind, err := argOneOf(a, "kind", "adr", "q", "log", "spec", "plan")
+			if err == nil && kind == "" {
+				err = fmt.Errorf("missing argument %q", "kind")
+			}
+			if err != nil {
+				return nil, err
+			}
+			out := []string{"new", kind}
+			if kind == "spec" || kind == "plan" {
+				name, err := argString(a, "name", true)
+				if err != nil {
+					return nil, err
+				}
+				out = append(out, name)
+			}
+			title, err := argString(a, "title", true)
+			if err != nil {
+				return nil, err
+			}
+			summary, err := argString(a, "summary", true)
+			if err != nil {
+				return nil, err
+			}
+			body, err := argString(a, "body", false)
+			if err != nil {
+				return nil, err
+			}
+			meta, err := argStrings(a, "meta")
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, "--summary", summary)
+			if body != "" && body != "-" {
+				out = append(out, "--body", body)
+			}
+			for _, m := range meta {
+				out = append(out, "--meta", m)
+			}
+			return append(out, "--", title), nil
+		}},
+	{Name: "llmw_set", write: true,
+		Description: "Change a document's status or front matter, such as status confirmed or related+=ADR-0002. A finished document (confirmed, done, answered, superseded) needs approved: the user's own words, quoted exactly. Never write approved yourself.",
+		InputSchema: mcpSchema(map[string]any{
+			"id":       mcpStr("document ID"),
+			"changes":  map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "a status (such as confirmed) and/or key=value or key+=value"},
+			"approved": mcpStr("the user's own words that approve this change, quoted exactly"),
+			"note":     mcpStr("one-line reason, kept in history"),
+		}, "id", "changes"),
+		args: func(a map[string]any) ([]string, error) {
+			id, err := argString(a, "id", true)
+			if err != nil {
+				return nil, err
+			}
+			ch, err := argStrings(a, "changes")
+			if err == nil && len(ch) == 0 {
+				err = fmt.Errorf("argument %q is empty", "changes")
+			}
+			if err != nil {
+				return nil, err
+			}
+			out, err := withApproval([]string{"set"}, a)
+			return append(append(out, "--", id), ch...), err
+		}},
+	{Name: "llmw_fix", write: true,
+		Description: "Replace text in a document's body. old must appear exactly once. A finished document needs approved (the user's own words) unless it is only a wording fix; tell the user about wording fixes.",
+		InputSchema: mcpSchema(map[string]any{
+			"id":       mcpStr("document ID"),
+			"old":      mcpStr("the exact text to replace"),
+			"new":      mcpStr("the new text"),
+			"note":     mcpStr("one-line reason (required)"),
+			"approved": mcpStr("the user's own words that approve this change, quoted exactly"),
+		}, "id", "old", "new", "note"),
+		args: func(a map[string]any) ([]string, error) {
+			id, err := argString(a, "id", true)
+			if err != nil {
+				return nil, err
+			}
+			oldText, ok1 := a["old"].(string)
+			newText, ok2 := a["new"].(string)
+			if !ok1 || !ok2 || oldText == "" {
+				return nil, fmt.Errorf("old and new must be strings, old not empty")
+			}
+			if _, err := argString(a, "note", true); err != nil {
+				return nil, err
+			}
+			out, err := withApproval([]string{"fix"}, a)
+			return append(out, "--", id, oldText, newText), err
+		}},
+	{Name: "llmw_save", write: true,
+		Description: "Save the wiki: check, rebuild the INDEX and record the changed documents. Stops on errors such as broken links. Nothing is sent anywhere.",
+		InputSchema: mcpSchema(map[string]any{
+			"message":  mcpStr("what this save is about (optional)"),
+			"approved": mcpStr("the user's own words, only when a saved image is changed or deleted"),
+		}),
+		args: func(a map[string]any) ([]string, error) {
+			out := []string{"save"}
+			m, err := argString(a, "message", false)
+			if err != nil {
+				return nil, err
+			}
+			if m != "" {
+				out = append(out, "-m", m)
+			}
+			ap, err := argString(a, "approved", false)
+			if ap != "" {
+				out = append(out, "--approved", ap)
+			}
+			return out, err
+		}},
+	{Name: "llmw_run", // with --read-only it runs only mcpReadCommands
+		Description: "Run any other llmw command, as in a terminal: args are the words after llmw, such as [\"supersede\", \"ADR-0003\", \"ADR-0007\", \"--approved\", \"<user's words>\"] or [\"log\", \"ADR-0003\"]. [\"help\"] lists the commands. Finished documents need the user's own words in --approved, as everywhere.",
+		InputSchema: mcpSchema(map[string]any{
+			"args": map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "the command and its arguments"},
+		}, "args"),
+		args: func(a map[string]any) ([]string, error) {
+			args, err := argStrings(a, "args")
+			if err == nil && len(args) == 0 {
+				err = fmt.Errorf("argument %q is empty", "args")
+			}
+			if err != nil {
+				return nil, err
+			}
+			if args[0] == "llmw" {
+				args = args[1:]
+			}
+			if len(args) == 0 || mcpNotOffered[args[0]] {
+				return nil, fmt.Errorf("not available through MCP: llmw %s", strings.Join(args, " "))
+			}
+			return args, nil
+		}},
 }
 
 func cmdMCP(e *Env) int {
 	fs := newFlags(e, "mcp")
-	readOnly := fs.Bool("read-only", false, "offer only the reading tools (no llmw_note)")
+	readOnly := fs.Bool("read-only", false, "offer only the reading tools")
 	if args, err := parse(fs, e.Args); err != nil || len(args) > 0 {
 		fmt.Fprintln(e.Err, T("usage: llmw ")+T(lookup("mcp").usage))
 		return ExitUsage
@@ -254,7 +441,7 @@ func (s *mcpServer) dispatch(method string, params json.RawMessage) (any, *rpcEr
 			"protocolVersion": v,
 			"capabilities":    map[string]any{"tools": map[string]any{}},
 			"serverInfo":      map[string]any{"name": "llmw", "version": versionString()},
-			"instructions":    "This is the user's planning wiki. Call llmw_context once at the start, then llmw_find and llmw_show to read more. Record new plans and decisions with llmw_note; only the user confirms them.",
+			"instructions":    "This is the user's planning wiki. Call llmw_context once at the start, then llmw_find and llmw_show to read more. Call llmw_guide before writing. Record plans and decisions in the wiki, not in your memory. Only the user confirms decisions: approved must be the user's own words.",
 		}, nil
 	case "ping":
 		return map[string]any{}, nil
@@ -296,6 +483,9 @@ func (s *mcpServer) call(t mcpTool, a map[string]any) map[string]any {
 	if err != nil {
 		return mcpText(err.Error(), true)
 	}
+	if s.readOnly && t.Name == "llmw_run" && !mcpReadCommands[args[0]] {
+		return mcpText("read-only: llmw "+args[0]+" is not available (the server was started with --read-only)", true)
+	}
 	var full []string
 	if s.global.Wiki != "" {
 		full = append(full, "--wiki", s.global.Wiki)
@@ -306,7 +496,7 @@ func (s *mcpServer) call(t mcpTool, a map[string]any) map[string]any {
 	full = append(full, "--no-color")
 	full = append(full, args...)
 	var out, errb bytes.Buffer
-	code := Run(full, &out, &errb)
+	code := runNoStdin(full, &out, &errb)
 	text := strings.TrimRight(out.String(), "\n")
 	if e := strings.TrimSpace(errb.String()); e != "" {
 		if text != "" {
@@ -317,8 +507,8 @@ func (s *mcpServer) call(t mcpTool, a map[string]any) map[string]any {
 	if text == "" {
 		text = "(no output)"
 	}
-	if t.write && code == ExitOK {
-		text += "\nThe draft is in the wiki but not saved. Tell the user to look at it and run llmw save."
+	if t.Name == "llmw_note" && code == ExitOK {
+		text += "\nIt stays a draft until the user confirms it. Save with llmw_save."
 	}
 	return mcpText(text, code != ExitOK)
 }
@@ -340,4 +530,18 @@ func (s *mcpServer) reply(id json.RawMessage, result any, rerr *rpcError) {
 		return
 	}
 	s.out.Write(append(b, '\n'))
+}
+
+// runNoStdin runs an llmw command with standard input closed off: the MCP messages arrive on
+// standard input, and a command that reads it (a body of "-", a question from init) must not eat them.
+func runNoStdin(args []string, out, errw io.Writer) int {
+	null, err := os.Open(os.DevNull)
+	if err != nil {
+		return Run(args, out, errw)
+	}
+	defer null.Close()
+	oldStdin, oldPkg := os.Stdin, stdin
+	os.Stdin, stdin = null, null
+	defer func() { os.Stdin, stdin = oldStdin, oldPkg }()
+	return Run(args, out, errw)
 }

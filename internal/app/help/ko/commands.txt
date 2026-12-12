@@ -426,13 +426,13 @@ llmw note — 빠른 기록: 제목과 본문으로 초안 문서 만들기
   git log -1 --format=%B | llmw note "릴리스 노트 형식" -
 
 == mcp
-llmw mcp — MCP 서버: 로컬 모델을 쓰는 앱이 위키를 읽게
+llmw mcp — MCP 서버: 로컬 모델을 쓰는 앱이 위키를 쓰게
 
 사용법:
   llmw mcp [--read-only] [--wiki <경로>] [-p <키>]
 
 옵션:
-  --read-only   읽기 도구만 (llmw_note 뺌)
+  --read-only   읽기만: 쓰기 도구를 빼고 llmw_run은 읽는 명령만
   --wiki <경로> 보여 줄 위키 (앱은 서버를 저장소 밖에서 띄우는 일이 많으니 적어 주세요)
   -p <키>       프로젝트 범위
 
@@ -441,9 +441,11 @@ llmw mcp — MCP 서버: 로컬 모델을 쓰는 앱이 위키를 읽게
 로컬 모델이면 위키는 이 컴퓨터 밖으로 나가지 않습니다.
 
 도구: llmw_context, llmw_find, llmw_show, llmw_list, llmw_status, llmw_guide (읽기),
-llmw_note (초안 결정·질문·세션 기록). 각 도구는 같은 이름의 llmw 명령을 실행합니다.
-확정·대체·옮기기·저장 도구는 없습니다. 사용자가 터미널에서 합니다. 초안은 확인한 뒤
-llmw save로 저장하세요.
+llmw_note, llmw_new, llmw_set, llmw_fix, llmw_save (쓰기), 그 밖의 모든 명령(supersede,
+answer, move, log, history 등)을 실행하는 llmw_run. 각 도구는 같은 이름의 llmw 명령을
+실행하므로 모델은 셸이 있는 AI 도구와 똑같이 위키를 다룹니다. 안전장치도 같습니다:
+끝맺은 문서는 사용자 말 원문(approved, --approved)이 있어야 바뀝니다. serve와 mcp
+자신만 쓸 수 없습니다.
 
 예, 앱의 MCP 설정 (LM Studio: mcp.json):
   {"mcpServers": {"llmw": {"command": "llmw",

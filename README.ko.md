@@ -484,16 +484,18 @@ LM Studio, vLLM 같은 OpenAI 호환 서버는 `~/.codex/config.toml`에 모델 
 
 ### 셸이 없는 앱: `llmw mcp`
 
-LM Studio, Goose, Continue 같은 채팅 앱은 셸로 `llmw`를 실행하지 못하지만 MCP 서버는 쓸 수 있습니다. `llmw mcp`가 그 서버입니다. 앱이 띄우고 모델이 도구를 부릅니다.
+LM Studio, Goose, Continue 같은 채팅 앱은 셸로 `llmw`를 실행하지 못하지만 MCP 서버는 쓸 수 있습니다. `llmw mcp`가 그 서버입니다. 앱이 띄우고 모델이 도구를 부르며, 도구로 llmw의 모든 명령을 쓸 수 있습니다.
 
 | 도구 | 실행하는 것 |
 | --- | --- |
 | `llmw_context` | `llmw context`: 먼저 읽는 요약 |
 | `llmw_find`, `llmw_show`, `llmw_list` | `llmw find`, `llmw show [--full]`, `llmw ls` |
 | `llmw_status`, `llmw_guide` | `llmw status`, `llmw guide [종류]` |
-| `llmw_note` | `llmw note`: 초안 결정, 질문(`q`), 세션 기록(`log`) |
+| `llmw_note`, `llmw_new` | `llmw note`(빠른 초안), `llmw new` |
+| `llmw_set`, `llmw_fix`, `llmw_save` | `llmw set`, `llmw fix`, `llmw save` |
+| `llmw_run` | 그 밖의 모든 명령: `supersede`, `answer`, `move`, `log`, `history` 등 |
 
-확정·대체·옮기기·저장은 도구로 열지 않습니다. 터미널에서 사용자가 하므로 모델이 대신 결정을 확정할 수 없습니다. `llmw_note`로 만든 초안은 사용자가 보고 `llmw save`를 할 때까지 저장되지 않습니다. `llmw mcp --read-only`는 `llmw_note`를 뺍니다.
+그래서 채팅 앱의 모델도 셸이 있는 AI 도구와 똑같이 위키를 다루고, 안전장치도 같습니다: 끝맺은 문서는 사용자 말 원문(`approved`, `--approved`)이 있어야 바뀝니다. `serve`와 `mcp` 자신만 쓸 수 없습니다. `llmw mcp --read-only`는 읽기만 엽니다.
 
 앱은 보통 저장소 밖에서 MCP 서버를 띄우므로 위키와 프로젝트를 적어 줍니다. LM Studio(`mcp.json`)와 같은 형식을 쓰는 앱 대부분:
 
