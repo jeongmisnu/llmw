@@ -40,8 +40,10 @@ func mcpSchema(props map[string]any, required ...string) map[string]any {
 	return s
 }
 
-func mcpStr(desc string) map[string]any  { return map[string]any{"type": "string", "description": desc} }
-func mcpBool(desc string) map[string]any { return map[string]any{"type": "boolean", "description": desc} }
+func mcpStr(desc string) map[string]any { return map[string]any{"type": "string", "description": desc} }
+func mcpBool(desc string) map[string]any {
+	return map[string]any{"type": "boolean", "description": desc}
+}
 
 func mcpEnum(desc string, vals ...string) map[string]any {
 	return map[string]any{"type": "string", "description": desc, "enum": vals}
