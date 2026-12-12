@@ -176,3 +176,56 @@ func TestMoveShadowedCommonRef(t *testing.T) {
 		t.Fatalf("가려진 공용 참조: %s", q)
 	}
 }
+
+func TestMoveImages(t *testing.T) {
+	w := newWiki(t)
+	run("--wiki", w, "project", "add", "bb", "비")
+	pb := filepath.Join(w, "projects", "bb", "PROJECT.md")
+	os.WriteFile(pb, []byte(strings.Replace(readF(t, pb), "무엇을 만드는 프로젝트인지 한 줄", "둘째", 1)), 0o644)
+	A := func(args ...string) (int, string, string) { return run(append([]string{"--wiki", w, "-p", "aa"}, args...)...) }
+	runIn(t, adrBody, "--wiki", w, "-p", "aa", "new", "adr", "그림 결정", "--summary", "a", "--body", "-")
+	runIn(t, adrBody, "--wiki", w, "-p", "aa", "new", "adr", "다른 결정", "--summary", "b", "--body", "-")
+	runIn(t, adrBody, "--wiki", w, "-p", "bb", "new", "adr", "비 결정", "--summary", "c", "--body", "-")
+	png := []byte("\x89PNG\r\n\x1a\n pic \r\n")
+	src := filepath.Join(t.TempDir(), "pic.png")
+	os.WriteFile(src, png, 0o644)
+	if code, out, errw := A("attach", "ADR-0001", src, "--alt", "x"); code != ExitOK {
+		t.Fatalf("attach: %d %s %s", code, out, errw)
+	}
+	src2 := filepath.Join(t.TempDir(), "shared.png")
+	os.WriteFile(src2, png, 0o644)
+	if code, out, errw := A("attach", "ADR-0001", src2, "--alt", "y"); code != ExitOK {
+		t.Fatalf("attach 2: %d %s %s", code, out, errw)
+	}
+	// ADR-0002도 두 번째 그림을 쓴다 → 옮길 때 복사
+	A("fix", "ADR-0002", "한다.", "한다.\n\n![y](../assets/ADR-0001-shared.png)", "--note", "그림")
+	if code, out, errw := A("save", "-m", "그림"); code != ExitOK {
+		t.Fatalf("save: %d %s %s", code, out, errw)
+	}
+	code, out, errw := A("move", "ADR-0001", "--to", "bb", "--approved", "옮겨")
+	if code != ExitOK || !strings.Contains(out, "이미지 옮김: projects/aa/assets/ADR-0001-pic.png → projects/bb/assets/ADR-0002-pic.png") ||
+		!strings.Contains(out, "이미지 복사 (다른 문서도 씀): projects/aa/assets/ADR-0001-shared.png → projects/bb/assets/ADR-0002-shared.png") ||
+		!strings.Contains(out, `llmw save --approved "옮겨"`) {
+		t.Fatalf("move: %d %s %s", code, out, errw)
+	}
+	moved := readF(t, w, "projects", "bb", "decisions", "ADR-0002.md")
+	if !strings.Contains(moved, "(../assets/ADR-0002-pic.png)") || !strings.Contains(moved, "(../assets/ADR-0002-shared.png)") {
+		t.Fatalf("그림 참조: %s", moved)
+	}
+	if _, err := os.Stat(filepath.Join(w, "projects", "aa", "assets", "ADR-0001-pic.png")); !os.IsNotExist(err) {
+		t.Fatalf("옮긴 그림이 남음: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(w, "projects", "aa", "assets", "ADR-0001-shared.png")); err != nil {
+		t.Fatalf("같이 쓰는 그림이 없어짐: %v", err)
+	}
+	checkClean(t, w, "그림 옮긴 뒤")
+	if _, out, _ := A("check", "--strict"); strings.Contains(out, "이미지 파일 없음") {
+		t.Fatalf("그림 없음 경고: %s", out)
+	}
+	if code, _, _ := A("save", "-m", "옮김"); code != ExitNeedsApproval {
+		t.Fatalf("허락 없이 그림 옮김 저장: %d", code)
+	}
+	if code, out, errw := A("save", "-m", "옮김", "--approved", "옮겨"); code != ExitOK {
+		t.Fatalf("save: %d %s %s", code, out, errw)
+	}
+}

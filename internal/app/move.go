@@ -11,6 +11,7 @@ package app
 import (
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -120,6 +121,12 @@ func moveTargetID(w *wiki.Wiki, root, to, old, folder, want string) (string, err
 	return id, nil
 }
 
+// imageMove는 옮긴 문서가 쓰는 이미지 하나: 대상 범위 assets/로 옮기거나(이 문서만 쓰면) 복사한다.
+type imageMove struct {
+	from, to string // 위키 루트 기준
+	copy     bool
+}
+
 type movePlan struct {
 	d                *wiki.Doc
 	from, to         string
@@ -128,6 +135,7 @@ type movePlan struct {
 	text             string               // 옮긴 문서의 새 내용
 	refs             map[*wiki.Doc]string // 참조를 고친 다른 문서 → 새 내용
 	histFrom, histTo string               // 이력 파일 (위키 루트 기준), 없으면 ""
+	images           []imageMove          // 함께 옮기거나 복사할 이미지
 }
 
 func planMove(w *wiki.Wiki, root string, d *wiki.Doc, to, want string) (*movePlan, error) {
@@ -213,6 +221,9 @@ func planMove(w *wiki.Wiki, root string, d *wiki.Doc, to, want string) (*movePla
 		}
 	}
 	text = remapRefs(text, m)
+	if text, err = p.planImages(w, root, text); err != nil {
+		return nil, err
+	}
 	if p.newID != d.ID {
 		if text, err = wiki.SetFields(text, []wiki.Update{{Key: "id", Value: p.newID}}); err != nil {
 			return nil, fmt.Errorf("%s: %v", d.Path, err)
@@ -232,6 +243,57 @@ func planMove(w *wiki.Wiki, root string, d *wiki.Doc, to, want string) (*movePla
 		p.histTo = relTo(root, ht)
 	}
 	return p, nil
+}
+
+// planImages는 옮긴 문서의 이미지를 정한다 (SPEC-doc-images). 옛 범위 assets/의 이미지는 대상 범위
+// assets/로 가져가고(다른 문서도 쓰면 복사, ID가 바뀌면 `<새ID>-*`로), 다른 곳의 이미지는 그대로 두고
+// 새 위치에서 풀리도록 상대 경로만 고친다.
+func (p *movePlan) planImages(w *wiki.Wiki, root, text string) (string, error) {
+	_, body := wiki.ParseFrontMatter(text)
+	users := w.ImageUsers()
+	srcAssets := relTo(root, filepath.Join(wiki.ScopeDir(root, p.from), wiki.AssetsDir))
+	dstAssets := relTo(root, filepath.Join(wiki.ScopeDir(root, p.to), wiki.AssetsDir))
+	newDir := path.Dir(p.newRel)
+	done := map[string]string{} // 문서에 쓴 대상 → 새 대상
+	planned := map[string]bool{}
+	for _, im := range wiki.ImageRefs(body, p.oldRel, 0) {
+		if im.Path == "" || done[im.Target] != "" {
+			continue
+		}
+		dest := im.Path
+		if path.Dir(im.Path) == srcAssets {
+			base := path.Base(im.Path)
+			if p.newID != p.d.ID && strings.HasPrefix(base, p.d.ID+"-") {
+				base = p.newID + base[len(p.d.ID):]
+			}
+			dest = path.Join(dstAssets, base)
+			if !planned[im.Path] {
+				planned[im.Path] = true
+				shared := false
+				for _, u := range users[im.Path] {
+					shared = shared || u != p.d
+				}
+				if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(dest))); err == nil {
+					return "", fmt.Errorf(T("image %s already exists in %s. Rename one of them first"), dest, p.to)
+				}
+				if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(im.Path))); err == nil {
+					p.images = append(p.images, imageMove{from: im.Path, to: dest, copy: shared})
+				}
+			}
+		}
+		rel, err := filepath.Rel(filepath.FromSlash(newDir), filepath.FromSlash(dest))
+		if err != nil {
+			return "", err
+		}
+		if nt := filepath.ToSlash(rel); nt != im.Target {
+			done[im.Target] = nt
+		}
+	}
+	for old, nt := range done {
+		text = strings.ReplaceAll(text, "]("+old+")", "]("+nt+")")
+		text = strings.ReplaceAll(text, "]("+old+" ", "]("+nt+" ")
+	}
+	return text, nil
 }
 
 func relTo(root, abs string) string {
@@ -284,6 +346,13 @@ func cmdMove(e *Env) int {
 	if len(refIDs) > 0 {
 		fmt.Fprintf(e.Out, T("  fixed references: %s\n"), strings.Join(refIDs, ", "))
 	}
+	for _, im := range p.images {
+		if im.copy {
+			fmt.Fprintf(e.Out, T("  image copied (other documents still use it): %s → %s\n"), im.from, im.to)
+		} else {
+			fmt.Fprintf(e.Out, T("  image moved: %s → %s\n"), im.from, im.to)
+		}
+	}
 	if *dry {
 		return ExitOK
 	}
@@ -296,6 +365,33 @@ func cmdMove(e *Env) int {
 	reason := fmt.Sprintf(C("moved from %s to %s"), from, dest)
 	if *note != "" {
 		reason += " — " + *note
+	}
+	histReason := reason
+	if len(p.images) > 0 {
+		var ims []string
+		for _, im := range p.images {
+			ims = append(ims, im.from+" → "+im.to)
+		}
+		histReason += fmt.Sprintf(C(" (images: %s)"), strings.Join(ims, ", "))
+	}
+	// 이미지를 먼저 옮긴다: 실패하면 문서는 그대로다
+	for _, im := range p.images {
+		src := filepath.Join(r.Root, filepath.FromSlash(im.from))
+		dst := filepath.Join(r.Root, filepath.FromSlash(im.to))
+		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+			return e.fail(err)
+		}
+		if im.copy {
+			b, err := os.ReadFile(src)
+			if err == nil {
+				err = os.WriteFile(dst, b, 0o644)
+			}
+			if err != nil {
+				return e.fail(err)
+			}
+		} else if err := os.Rename(src, dst); err != nil {
+			return e.fail(err)
+		}
 	}
 	// 옮긴 문서: 새 자리에 쓰고, 이력이 있거나 끝맺은 문서면 이력을 옮겨 이어 쓴다
 	text := p.text
@@ -326,7 +422,7 @@ func cmdMove(e *Env) int {
 	}
 	if hist != nil {
 		ent := &wiki.Entry{Date: wiki.Today(), Kind: wiki.KindMove, Actor: "AI", State: wiki.StateNone,
-			Note: reason, Approved: *approved, Hash: wiki.Hash(text)}
+			Note: histReason, Approved: *approved, Hash: wiki.Hash(text)}
 		if err := hist.Append(ent); err != nil {
 			return e.fail(err)
 		}
@@ -364,6 +460,15 @@ func cmdMove(e *Env) int {
 			return e.fail(err)
 		}
 	}
-	fmt.Fprintln(e.Out, T("  moved. Record it with llmw save"))
+	moved := false
+	for _, im := range p.images {
+		moved = moved || !im.copy
+	}
+	if moved {
+		// 저장된 이미지를 옮기면 save도 허락을 요구한다 (SPEC-doc-images): 같은 허락을 넘긴다
+		fmt.Fprintf(e.Out, T("  moved. Record it with llmw save --approved %s\n"), strconv.Quote(*approved))
+	} else {
+		fmt.Fprintln(e.Out, T("  moved. Record it with llmw save"))
+	}
 	return e.reindex(r.Root)
 }
