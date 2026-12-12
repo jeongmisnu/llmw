@@ -109,3 +109,18 @@ func TestListMore(t *testing.T) {
 	}
 }
 
+func TestLinksMore(t *testing.T) {
+	root, _ := filepath.Abs("../wiki/testdata/fixture")
+	s, err := New(root, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := s.Handler()
+	old := listMax
+	listMax = 0
+	defer func() { listMax = old }()
+	_, doc := get(t, h, "GET", "/d/common/ADR-0003")
+	if !strings.Contains(doc, `<details class="rest">`) || !strings.Contains(doc, "myapp:ADR-0001") {
+		t.Errorf("doc does not fold the rest of its links in place")
+	}
+}

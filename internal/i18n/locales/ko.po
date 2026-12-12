@@ -788,6 +788,9 @@ msgstr "문서 %d개 · 열린 질문 %d개"
 msgid "%d item(s)"
 msgstr "%d개"
 
+msgid "%d more"
+msgstr "%d개 더 보기"
+
 msgid "see all %d"
 msgstr "%d개 모두 보기"
 
