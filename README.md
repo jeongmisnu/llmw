@@ -286,6 +286,7 @@ my-wiki/
 | `llmw unlink` | Undo `link` |
 | `llmw upgrade [--dry-run] [--show]` | After updating llmw, update the `llmw` text in `AGENTS.md` (unless someone edited it) and the llmw hooks ([Updating llmw](#updating-llmw)) |
 | `llmw serve [--open]` | Read-only web viewer (below) |
+| `llmw theme [<preset>] [--mode m] [--set k=v]` | Show or change the viewer theme (saved in your user config) |
 
 Exit codes worth knowing: `4` means a finished document was about to change without your approval.
 
@@ -307,6 +308,24 @@ Run it from anywhere inside the wiki, or pass `--wiki <path>`. What you get:
 - **Search**: multiple words (AND), filters by scope, type and status, with highlighting. Filters alone list every match. Press `/` anywhere to search
 
 The server only answers `GET` and `HEAD` and reloads files on every refresh. It has no authentication, so keep it on `127.0.0.1` (`--addr` changes the address).
+
+### Themes
+
+You can change the viewer's colors, fonts, text size, density, widths and light/dark mode. Put `theme` lines in your user config (`~/.config/llmw/config`), or in the wiki's `.llmw/config` to suggest a look for everyone who opens that wiki. Your own config wins over the wiki's, and changes show on reload.
+
+```
+theme: paper                     # preset: default, paper, contrast, compact
+theme.accent: #1d6b5f            # light mode colors: bg, panel, fg, muted, line, accent, code, ok, warn, info, off, bad, *-bg
+theme.dark.accent: #7cc4b6       # the same names with dark. for dark mode
+theme.font-size: 16px            # also font-body, font-mono, line-height, content-width, side-width
+theme.density: compact           # or comfortable
+theme.mode: auto                 # auto (follow the system), light or dark
+theme.css: ~/.config/llmw/viewer.css   # your own CSS, read from this computer only
+```
+
+To change it without editing the file, open **theme** in the viewer's sidebar (preset, light/dark, text size, list spacing), or run `llmw theme paper --mode dark` or `llmw theme --set accent=#1d6b5f` in a terminal. Both write only these `theme` lines in your user config, never the wiki. The viewer saves only when it is open on this computer (`127.0.0.1`), and only from its own page.
+
+`llmw serve --theme contrast` tries a preset for one run. Values are checked before use, fonts are referenced by name only, and `@import` and `url()` are removed from your CSS, so a theme never loads anything from outside. If a value is wrong or a color you set has low contrast (below WCAG AA), the viewer lists it at the bottom of each page. `llmw help serve` lists every key.
 
 ---
 
