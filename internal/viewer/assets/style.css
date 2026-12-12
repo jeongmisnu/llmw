@@ -227,7 +227,9 @@ svg.graph.small .node text { font-size: 0.8rem; }
 .themeform .choice { display: block; padding: 3px 0; }
 .themeform .choice.inline { display: inline-block; margin-right: 18px; }
 .themeform .note { color: var(--muted); font-size: 0.8667rem; }
-.themeform fieldset > label:not(.choice) + label { margin-left: 18px; }
+.themeform fieldset { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+.themeform legend { flex-basis: 100%; }
+.themeform fieldset > label { white-space: nowrap; }
 .themeform select, .themeform button { font: inherit; font-size: 0.8667rem; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); }
 .themeform button { margin-top: 8px; padding: 6px 16px; cursor: pointer; }
 .themeform button:disabled { cursor: not-allowed; opacity: 0.6; }

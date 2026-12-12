@@ -317,7 +317,7 @@ func TestThemePageSaves(t *testing.T) {
 	h := s.Handler()
 
 	code, page := get(t, h, "GET", "/theme")
-	if code != 200 || !strings.Contains(page, `name="token" value="`+s.token+`"`) || !strings.Contains(page, `value="paper"`) || strings.Contains(page, "disabled") {
+	if code != 200 || !strings.Contains(page, `name="token" value="`+s.token+`"`) || !strings.Contains(page, `<option value="paper"`) || strings.Contains(page, "disabled") {
 		t.Fatalf("GET /theme %d", code)
 	}
 	good := "token=" + s.token + "&preset=paper&mode=dark&font-size=17px&density="

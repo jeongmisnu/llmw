@@ -6,12 +6,10 @@
 {{if not .CanSave}}<p class="banner">{{.Why}}</p>{{end}}
 <form class="themeform" action="/theme" method="post">
   <input type="hidden" name="token" value="{{.Token}}">
-  <fieldset><legend>{{t "preset"}}</legend>
-  {{range .Presets}}<label class="choice"><input type="radio" name="preset" value="{{.Value}}"{{if .Selected}} checked{{end}}> <b>{{.Label}}</b> <span class="note">{{.Note}}</span></label>
-  {{end}}</fieldset>
-  <fieldset><legend>{{t "light or dark"}}</legend>
-  {{range .Modes}}<label class="choice inline"><input type="radio" name="mode" value="{{.Value}}"{{if .Selected}} checked{{end}}> {{.Label}}</label>
-  {{end}}</fieldset>
+  <fieldset><legend>{{t "theme"}}</legend>
+  <label>{{t "preset"}} <select name="preset">{{range .Presets}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{.Label}} — {{.Note}}</option>{{end}}</select></label>
+  <label>{{t "light or dark"}} <select name="mode">{{range .Modes}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}</select></label>
+  </fieldset>
   <fieldset><legend>{{t "text and lists"}}</legend>
   <label>{{t "text size"}} <select name="font-size">{{range .Sizes}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}</select></label>
   <label>{{t "list spacing"}} <select name="density">{{range .Densities}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}</select></label>
