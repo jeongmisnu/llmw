@@ -47,6 +47,36 @@ llmw unlink — link 되돌리기
 코드 저장소에서 .llmw-link, AGENTS.md의 llmw 블록, llmw가 넣은 포인터와 훅을 지웁니다.
 llmw가 넣지 않은 내용은 남겨 둡니다. 위키의 문서는 지우지 않습니다.
 
+== upgrade
+llmw upgrade — llmw를 업데이트한 뒤 AGENTS.md의 llmw 안내와 llmw 훅을 새로 쓰기
+
+사용법:
+  llmw upgrade [--dry-run] [--show]
+
+옵션:
+  --dry-run   쓰지 않고 무엇이 바뀔지만 보여 줍니다
+  --show      파일마다 새 판의 글을 보여 줍니다 (손댄 글을 손으로 합칠 때)
+
+새 llmw를 설치하면 llmw guide와 llmw context는 바로 새 글이 되지만, init·link가 파일에 써 넣은
+글은 그대로 남습니다. upgrade가 이것을 새로 씁니다.
+  - 연결된 코드 저장소: AGENTS.md 안의 llmw 블록 (블록만)
+  - 위키의 AGENTS.md (파일 전체)
+llmw는 이제까지 써 넣은 이 글의 모든 판을 갖고 있습니다. 지금 글이 그 판 중 하나와 글자까지
+같을 때만 새로 씁니다. 누군가 손댔거나 <!-- llmw --> 표시의 짝이 맞지 않으면 그대로 두고
+알립니다 (종료 코드 1). 블록 밖의 글은 바꾸지 않습니다. link도 블록에 같은 규칙을 따릅니다.
+연결된 저장소마다 한 번씩 실행합니다. 글이 옛 판이면 llmw context가 한 줄로 알려 줍니다.
+
+upgrade는 훅도 새 판으로 맞춥니다. 새 llmw는 훅을 더하거나(메모리 알림 등) 훅 명령을 바꿀 수
+있는데, link가 써 넣은 설정 파일은 저절로 바뀌지 않습니다. upgrade는 llmw가 넣은 훅 항목만
+새로 씁니다. 대상은 .llmw-link의 AI 도구와 설정 파일에 이미 llmw 훅이 있는 도구이고, 위키에서는
+이미 훅이 있는 도구(llmw init --hooks)만입니다. 다른 훅과 설정은 그대로 둡니다. 훅이 옛 판이면
+llmw context가 한 줄로 알려 줍니다. Codex는 바뀐 훅을 /hooks에서 다시 신뢰해야 합니다.
+
+예:
+  llmw upgrade --dry-run
+  llmw upgrade
+  llmw upgrade --show
+
 == where
 llmw where — llmw가 쓰는 위키·프로젝트·언어 확인
 
@@ -317,8 +347,8 @@ AI 도구는 CLAUDE.md, GEMINI.md, AGENTS.md, Claude Code 메모리 폴더 같�
 
 한계:
   - llmw를 설치하는 것만으로는 훅이 생기지 않습니다. llmw link(또는 llmw init)를 실행할 때
-    코드 저장소의 도구 설정에 들어갑니다. 이 버전 전에 연결한 저장소는 llmw link를
-    다시 실행하면 훅이 생깁니다
+    코드 저장소의 도구 설정에 들어갑니다. 예전 llmw로 연결한 저장소는 llmw upgrade(또는
+    llmw link 다시)를 실행하면 훅이 생깁니다
   - 훅은 이 컴퓨터의 AI 도구가 쓰는 파일만 봅니다. 클라우드에 있는 메모리(claude.ai
     프로젝트 메모리, ChatGPT 메모리 등)는 llmw가 닿지 않습니다. 그때는 AGENTS.md의
     규칙만 기댑니다
