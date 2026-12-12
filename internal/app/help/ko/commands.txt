@@ -15,7 +15,8 @@ llmw init — 코드 저장소를 위키 프로젝트와 연결
 프로젝트는 번호나 키로 고릅니다. 새 키를 넣으면 그 프로젝트를 만들지 묻습니다
 (llmw project add와 같음).
 
-Codex는 훅을 처음 한 번 Codex 안에서 /hooks로 신뢰해야 동작합니다.
+Codex는 Codex 안에서 /hooks로 신뢰해야 훅을 실행합니다 (훅이 바뀌면 다시).
+훅이 하는 일, 확인하는 법, 닿지 못하는 곳: llmw help hooks
 
 예:
   llmw init --wiki ~/my-wiki
@@ -765,3 +766,37 @@ llmw move — 문서를 다른 프로젝트나 common으로 옮기기
   llmw move ADR-0003 --to web --dry-run
   llmw move ADR-0003 --to web --approved "web으로 옮겨"
   llmw move myapp:SPEC-auth --to common --id SPEC-auth-flow --approved "응, 공용으로"
+
+== hooks
+llmw help hooks — llmw가 설치하는 훅이 하는 일
+
+훅은 AI 도구가 스스로 실행하는 명령입니다. llmw 훅은 AI가 읽을 글을 더하기만 하고,
+AI를 막거나 도구를 멈추거나 파일을 바꾸지 않습니다.
+  세션 시작     세션을 시작하거나 이어 할 때: llmw context를 실행해 요약을 AI에게 넘김
+  스킬 알림     스킬이 있는 위키 문서를 AI가 읽거나 고치기 직전(Gemini CLI는 직후):
+                그 스킬을 불러오라고 알림. 한 세션에서 문서마다 한 번
+  메모리 알림   AI가 CLAUDE.md 같은 메모리 파일에 쓰기 직전(Gemini CLI는 직후):
+                기획과 결정은 위키에 쓰라고 알림 (llmw help memory)
+
+llmw link·llmw init(코드 저장소), llmw init --wiki·llmw init --hooks(위키)가 넣습니다:
+  Claude Code   .claude/settings.json   SessionStart, PreToolUse
+  Codex         .codex/hooks.json       SessionStart, PreToolUse. 프로젝트와 훅을 /hooks에서 신뢰
+  Gemini CLI    .gemini/settings.json   SessionStart, AfterTool (llmw-context, llmw-skill, llmw-memory).
+                                        경고가 뜨면 허용
+그 파일의 다른 항목과 사용자가 넣은 훅은 그대로 둡니다.
+
+훅은 llmw를 찾아야 합니다: 먼저 PATH의 llmw, 그다음 저장소 옆과 홈 폴더의
+llm-wiki/cli/bin/llmw. Windows의 Codex는 PATH만 봅니다. llmw를 PATH에 두면 어디서나 됩니다.
+무엇이든 실패하면 훅은 조용히 끝나므로 한 번은 확인하세요:
+  1. llmw where, 그다음 llmw context (AI가 받는 글)
+  2. Claude Code·Codex는 /hooks, Gemini CLI는 /hooks panel
+  3. 새 세션을 열고 정해진 게 뭔지 물어보기
+
+사용자 파일 위에서 돌지 않는 채팅 앱(claude.ai나 ChatGPT 채팅)과 그 메모리(claude.ai 프로젝트
+메모리 등)에는 훅이 닿지 않습니다.
+
+llmw를 업데이트해도 이미 있는 훅 파일은 그대로입니다. 연결한 저장소마다 한 번, 위키에서 한 번
+llmw upgrade를 실행하고(llmw help upgrade), 새 세션을 열고, Codex는 /hooks에서 다시 신뢰하고,
+바뀐 파일을 커밋하세요. 훅이 생기기 전에 만든 위키: llmw init --hooks.
+
+지우기: 코드 저장소에서 llmw unlink. 위키에서는 명령에 llmw가 든 항목을 직접 지웁니다.

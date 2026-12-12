@@ -34,7 +34,7 @@ func cmdServe(e *Env) int {
 	if err != nil {
 		return e.fail(err)
 	}
-	v, err := viewer.New(r.Root, Version)
+	v, err := viewer.New(r.Root, versionString())
 	if err != nil {
 		return e.fail(err)
 	}

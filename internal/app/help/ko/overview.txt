@@ -68,3 +68,4 @@ AI용
            4 끝맺은 문서를 사용자 허락 없이 바꾸려 해서 거부함
 
 명령별 자세한 설명과 예: llmw help <명령> 또는 llmw <명령> --help
+llmw가 AI 도구에 설치하는 훅: llmw help hooks
