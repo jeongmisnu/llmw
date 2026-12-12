@@ -51,13 +51,15 @@ export function Install() {
   );
 }
 
+const SHOT_LANGS = ['en', 'ko'];
+
 /** Viewer screenshot in a browser frame, in the current language. */
 export function Shot({ name, alt, lazy }) {
   const { lang } = useLang();
   return (
     <div className="shot">
       <div className="top"><i /><i /><i /></div>
-      <img src={`shots/${lang}-${name}.png`} alt={alt[lang]} width="1280" height="800" loading={lazy ? 'lazy' : undefined} />
+      <img src={`shots/${SHOT_LANGS.includes(lang) ? lang : 'en'}-${name}.png`} alt={alt[lang] ?? alt.en} width="1280" height="800" loading={lazy ? 'lazy' : undefined} />
     </div>
   );
 }

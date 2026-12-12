@@ -1,10 +1,11 @@
-import { T, useLang } from './i18n.jsx';
+import { LANGS, T, useLang } from './i18n.jsx';
 
 export const REPO = 'https://github.com/jeongmisnu/llmw';
 
 const MENU = [
   { page: 'features', en: 'Features', ko: '기능' },
   { page: 'start', en: 'Get started', ko: '시작하기' },
+  { page: 'translate', en: 'Translate', ko: '번역 참여' },
   { page: 'server', en: 'Server', ko: '서버 버전' },
 ];
 
@@ -12,8 +13,8 @@ function LangSwitch() {
   const { lang, setLang } = useLang();
   return (
     <div className="lang" role="group" aria-label="Language">
-      {[['en', 'EN'], ['ko', '한국어']].map(([l, label]) => (
-        <button key={l} type="button" aria-pressed={lang === l} onClick={() => setLang(l)}>{label}</button>
+      {LANGS.map(({ code, label }) => (
+        <button key={code} type="button" aria-pressed={lang === code} onClick={() => setLang(code)}>{label}</button>
       ))}
     </div>
   );

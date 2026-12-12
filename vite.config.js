@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 
 // Every page is its own HTML file, so each menu item is a real page
 // (features.html, start.html, server.html) that GitHub Pages serves as is.
-const pages = ['index', 'features', 'start', 'server'];
+const pages = ['index', 'features', 'start', 'translate', 'server'];
 
 export default defineConfig({
   base: './',
