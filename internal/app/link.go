@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -329,8 +330,9 @@ func doLink(e *Env, key string, agents []string, path string) int {
 	link += "agents: " + wiki.FormatList(agents) + "\n"
 	steps := []struct{ p, text string }{{filepath.Join(repo, locate.LinkFile), link}}
 	oldKey := ""
+	var oldAgents []string
 	if l, err := locate.ReadLink(filepath.Join(repo, locate.LinkFile)); err == nil {
-		oldKey = l.Key
+		oldKey, oldAgents = l.Key, l.Agents
 	}
 	// 손댄 블록은 덮어쓰지 않는다 (SPEC-agents-upgrade). 나머지 연결은 그대로 한다.
 	if text, err := linkBlock(readOrEmpty(filepath.Join(repo, "AGENTS.md")), key, oldKey); err != nil {
@@ -357,6 +359,16 @@ func doLink(e *Env, key string, agents []string, path string) int {
 			if t.agent == "gpt" {
 				fmt.Fprintln(e.Out, T("  Codex: trust this hook once in /hooks before it runs"))
 			}
+		}
+	}
+	// 다시 연결하면서 뺀 AI 도구의 llmw 훅은 지운다 (메뉴의 훅 끄기). 그 도구의 다른 설정은 그대로다.
+	for _, a := range oldAgents {
+		t := targetFor(a)
+		if t == nil || slices.ContainsFunc(agents, func(b string) bool { return targetFor(b) == t }) {
+			continue
+		}
+		if err := setHooks(e, repo, *t, false, false); err != nil {
+			return e.fail(fmt.Errorf("%s: %v", t.file, err))
 		}
 	}
 	if old := readOrEmpty(filepath.Join(repo, "CLAUDE.md")); strings.Contains(old, "llm-wiki/CLAUDE.md") {

@@ -1174,3 +1174,153 @@ msgstr "~ %s: llmw 훅을 새 판으로 바꿈\n"
 
 msgid "wiki"
 msgstr "위키"
+
+msgid " (not linked)"
+msgstr " (연결 안 됨)"
+
+msgid "! the last action failed (see the output above)"
+msgstr "! 방금 작업이 실패했습니다 (위 출력을 보세요)"
+
+msgid "AI tool hooks"
+msgstr "AI 도구 훅"
+
+msgid "Follow the system"
+msgstr "시스템 따르기"
+
+msgid "Help"
+msgstr "도움말"
+
+msgid "Hooks for which AI tools? (session start, skill and memory reminders)"
+msgstr "어느 AI 도구에 훅을 둘까요? (세션 시작, 스킬·메모리 알림)"
+
+msgid "Language"
+msgstr "화면 언어"
+
+msgid "Link this folder to which project?"
+msgstr "이 폴더를 어느 프로젝트에 연결할까요?"
+
+msgid "Link this folder"
+msgstr "이 폴더 연결"
+
+msgid "Link to another project"
+msgstr "다른 프로젝트로 연결"
+
+msgid "New project"
+msgstr "새 프로젝트"
+
+msgid "No"
+msgstr "아니오"
+
+msgid "Open the viewer"
+msgstr "뷰어 열기"
+
+msgid "Press Enter to go back to the menu"
+msgstr "Enter를 누르면 메뉴로 돌아갑니다"
+
+msgid "Projects"
+msgstr "프로젝트 목록"
+
+msgid "Quit"
+msgstr "나가기"
+
+msgid "Save history"
+msgstr "저장 기록"
+
+msgid "Screen language (saved in your llmw settings file)"
+msgstr "화면 언어 (llmw 사용자 설정 파일에 저장)"
+
+msgid "Unlink this folder"
+msgstr "연결 끊기"
+
+msgid "Unlink this folder? llmw removes .llmw-link, its AGENTS.md block and its hooks"
+msgstr "이 폴더 연결을 끊을까요? .llmw-link, AGENTS.md의 llmw 블록, 훅을 지웁니다"
+
+msgid "Update llmw text and hooks"
+msgstr "안내 글·훅 갱신"
+
+msgid "What do you want to do?"
+msgstr "무엇을 할까요?"
+
+msgid "Which AI tools do you use here?"
+msgstr "여기서 쓰는 AI 도구는?"
+
+msgid "Yes, unlink"
+msgstr "예, 끊기"
+
+msgid "bad or existing key %q"
+msgstr "쓸 수 없거나 이미 있는 키: %q"
+
+msgid "connect this code repository to a project (llmw link)"
+msgstr "이 코드 저장소를 프로젝트에 연결 (llmw link)"
+
+msgid "created project %s"
+msgstr "프로젝트 %s 만듦"
+
+msgid "hooks updated"
+msgstr "훅을 바꿨습니다"
+
+msgid "linked to %s"
+msgstr "%s에 연결함"
+
+msgid "list the wiki's projects"
+msgstr "위키의 프로젝트 보기"
+
+msgid "llmw help"
+msgstr "llmw help"
+
+msgid "llmw serve --open. Ctrl-C stops it"
+msgstr "llmw serve --open. Ctrl-C로 끝냄"
+
+msgid "llmw unlink"
+msgstr "llmw unlink"
+
+msgid "llmw upgrade (keeps text you edited)"
+msgstr "llmw upgrade (직접 고친 글은 그대로)"
+
+msgid "new project key (lowercase letters, digits, hyphens): "
+msgstr "새 프로젝트 키 (영문 소문자·숫자·하이픈): "
+
+msgid "now: %s"
+msgstr "지금: %s"
+
+msgid "recent saves (read only)"
+msgstr "최근 저장 (읽기만)"
+
+msgid "remove lang from the settings file"
+msgstr "설정 파일에서 lang 지움"
+
+msgid "same as llmw project add"
+msgstr "llmw project add와 같음"
+
+msgid "saved in %s"
+msgstr "%s에 저장함"
+
+msgid "screen language: %s"
+msgstr "지금 화면 언어: %s"
+
+msgid "this folder: "
+msgstr "이 폴더: "
+
+msgid "this folder: inside the wiki"
+msgstr "이 폴더: 위키 안"
+
+msgid "turn Claude Code, Codex and Gemini CLI hooks on or off"
+msgstr "Claude Code·Codex·Gemini CLI 훅 켜기·끄기"
+
+msgid "unlinked"
+msgstr "연결을 끊었습니다"
+
+msgid "upgraded"
+msgstr "갱신했습니다"
+
+msgid "wiki: "
+msgstr "위키: "
+
+msgid "wiki: not found (llmw init --wiki <path> makes one)"
+msgstr "위키: 못 찾음 (llmw init --wiki <경로>로 만듦)"
+
+msgid "↑↓ move · Enter choose · Esc back · q quit"
+msgstr "↑↓ 이동 · Enter 고르기 · Esc 뒤로 · q 나가기"
+
+msgid "↑↓ move · Space on/off · Enter save · Esc cancel"
+msgstr "↑↓ 이동 · Space 켜기·끄기 · Enter 저장 · Esc 취소"
