@@ -23,7 +23,9 @@
   <div class="tools">
     <a href="/graph" aria-label="{{t "link graph"}}">{{template "icon-graph"}}</a>
     <a href="/search" aria-label="{{t "keyword search"}}">{{template "icon-search"}}</a>
+    <a href="/history" aria-label="{{t "history"}}">{{template "icon-history"}}</a>
     <a href="/theme" aria-label="{{t "theme"}}">{{template "icon-theme"}}</a>
+    <a href="/settings" aria-label="{{t "settings"}}">{{template "icon-settings"}}</a>
   </div>
   <nav>
     {{range .Nav}}<a class="scope{{if .Current}} on{{end}}" href="{{if eq .Key "common"}}/{{else}}/s/{{.Key}}{{end}}" title="{{.Key}} · {{.Title}}">

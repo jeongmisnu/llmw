@@ -1088,6 +1088,190 @@ msgstr "저장 %d · %s · %s · %s (파일 %d개)%s\n"
 msgid "… %d more omitted (-n 0 shows all)\n"
 msgstr "… %d개 더 있음 (-n 0이면 모두)\n"
 
+# web viewer: save records, versions, settings
+msgid "%d file(s) changed since the last save"
+msgstr "마지막 저장 뒤 바뀐 파일 %d개"
+
+msgid "%d more changed line(s) not shown"
+msgstr "바뀐 줄 %d개는 더 보이지 않아요"
+
+msgid "%d save(s)"
+msgstr "저장 %d개"
+
+msgid "Build the new llmw from its source:"
+msgstr "llmw 소스에서 새로 빌드해요:"
+
+msgid "Changes to this finished document, newest first."
+msgstr "끝맺은 문서의 수정 이력, 최신순."
+
+msgid "Copy the built files into the wiki:"
+msgstr "빌드한 파일을 위키에 넣어요:"
+
+msgid "No saves yet. AI saves the wiki with llmw save."
+msgstr "아직 저장 기록이 없어요. AI가 llmw save로 저장해요."
+
+msgid "Not saved yet. AI saves the wiki with llmw save."
+msgstr "아직 저장 전이에요. AI가 llmw save로 저장해요."
+
+msgid "Reads the latest commit of the public llmw repository from GitHub. Nothing from the wiki is sent."
+msgstr "누르면 GitHub에서 공개된 최신 llmw를 확인해요. 위키 내용은 보내지 않아요."
+
+msgid "This document is not in any save yet."
+msgstr "이 문서는 아직 저장된 적이 없어요."
+
+msgid "This is %s (%s), not the current text."
+msgstr "%s (%s) 시점의 내용이에요. 지금 내용이 아니에요."
+
+msgid "This is a finished document: restoring changes its content, so AI needs your approval in your own words."
+msgstr "끝맺은 문서예요. 되돌리면 내용이 바뀌므로 AI에게 허락을 직접 말로 줘야 해요."
+
+msgid "This page only shows settings. To change them, ask AI to run the commands below."
+msgstr "이 화면은 보기만 해요. 바꾸려면 아래 명령을 AI에게 맡겨 주세요."
+
+msgid "Update the text llmw wrote into AGENTS.md:"
+msgstr "llmw가 AGENTS.md에 쓴 안내를 새 판으로 바꿔요:"
+
+msgid "Versions follow this file path; a renamed file starts a new list."
+msgstr "버전은 이 파일 경로를 따라가요. 이름이 바뀐 파일은 새로 시작해요."
+
+msgid "added"
+msgstr "추가"
+
+msgid "all versions"
+msgstr "모든 버전"
+
+msgid "approval"
+msgstr "허락"
+
+msgid "by"
+msgstr "누가"
+
+msgid "cannot read the save records: "
+msgstr "저장 기록을 읽을 수 없다: "
+
+msgid "changed"
+msgstr "수정"
+
+msgid "check for a new version"
+msgstr "새 버전 확인"
+
+msgid "compare"
+msgstr "비교"
+
+msgid "current text"
+msgstr "지금 내용"
+
+msgid "deleted"
+msgstr "삭제"
+
+msgid "files"
+msgstr "파일"
+
+msgid "folder"
+msgstr "폴더"
+
+msgid "from"
+msgstr "이전"
+
+msgid "from line %d"
+msgstr "%d번째 줄부터"
+
+msgid "history file"
+msgstr "이력 파일 원문"
+
+msgid "language"
+msgstr "언어"
+
+msgid "last: save %d, %s"
+msgstr "마지막: 저장 %d, %s"
+
+msgid "lines"
+msgstr "줄"
+
+msgid "made by llmw, folded"
+msgstr "llmw가 만든 파일, 접어 둠"
+
+msgid "message"
+msgstr "메시지"
+
+msgid "newer"
+msgstr "더 새로운 저장"
+
+msgid "next save"
+msgstr "다음 저장"
+
+msgid "no change in the text"
+msgstr "글 내용은 같아요"
+
+msgid "not saved"
+msgstr "저장 안 됨"
+
+msgid "not seen yet"
+msgstr "확인 전"
+
+msgid "now (not saved)"
+msgstr "지금 (저장 전)"
+
+msgid "older"
+msgstr "더 오래된 저장"
+
+msgid "previous save"
+msgstr "이전 저장"
+
+msgid "program"
+msgstr "실행 파일"
+
+msgid "save"
+msgstr "저장"
+
+msgid "save "
+msgstr "저장 "
+
+msgid "save %d"
+msgstr "저장 %d"
+
+msgid "saves"
+msgstr "저장"
+
+msgid "settings"
+msgstr "설정"
+
+msgid "to"
+msgstr "이후"
+
+msgid "to restore, give AI"
+msgstr "되돌리려면 AI에게"
+
+msgid "to undo, give AI"
+msgstr "되돌리려면 AI에게"
+
+msgid "to update, give AI"
+msgstr "업데이트하려면 AI에게"
+
+msgid "unsaved changes"
+msgstr "저장 안 된 변경"
+
+msgid "version"
+msgstr "버전"
+
+msgid "versions"
+msgstr "버전"
+
+msgid "view"
+msgstr "보기"
+
+msgid "history"
+msgstr "변경 기록"
+
+msgid "history (%d)"
+msgstr "변경 기록 %d개"
+
+msgid "Only %s is shown."
+msgstr "%s만 보고 있어요."
+
+msgid "Every save AI made with llmw save, newest first. To see one document's versions, open the document and follow its history link."
+msgstr "AI가 llmw save로 남긴 저장을 최신순으로 보여 줘요. 문서 하나의 버전은 그 문서의 변경 기록 링크에서 볼 수 있어요."
+
 msgid "upgrade [--dry-run] [--show]"
 msgstr "upgrade [--dry-run] [--show]"
 
@@ -1329,6 +1513,17 @@ msgstr "~ %s: llmw 훅을 새 판으로 바꿈\n"
 msgid "wiki"
 msgstr "위키"
 
+msgid "Could not check for a new version. Check your internet connection and press the button again. (%s)"
+msgstr "새 판을 확인하지 못했어요. 인터넷 연결을 확인하고 버튼을 다시 눌러 주세요. (%s)"
+
+msgid "Your llmw is up to date. There is nothing to update."
+msgstr "지금 쓰는 llmw가 최신 판이에요. 업데이트할 필요가 없어요."
+
+msgid "Your llmw is a development or test build, so it can't be compared with the published one. The newest published llmw is from %s. To switch to it, follow the update steps below."
+msgstr "지금 쓰는 llmw는 개발·시험용 판이라 공개된 판과 비교할 수 없어요. 가장 최근에 공개된 판은 %s에 나왔어요. 그 판으로 바꾸려면 아래 업데이트 방법을 따라 주세요."
+
+msgid "A new llmw is available (%s). It has %d change(s) your llmw does not have. Update it with the steps below."
+msgstr "새 llmw가 나왔어요 (%s). 지금 판에 없는 변경이 %d개 있어요. 아래 방법으로 업데이트해 주세요."
 msgid "move"
 msgstr "옮김"
 
@@ -1427,9 +1622,6 @@ msgstr "밝게·어둡게"
 
 msgid "list spacing"
 msgstr "목록 간격"
-
-msgid "save"
-msgstr "저장"
 
 msgid "text and lists"
 msgstr "글자와 목록"
