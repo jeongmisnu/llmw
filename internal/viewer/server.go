@@ -45,6 +45,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(static)))
 	mux.HandleFunc("GET /{$}", s.home)
 	mux.HandleFunc("GET /s/{key}", s.scope)
+	mux.HandleFunc("GET /s/{key}/list/{group}", s.list)
 	mux.HandleFunc("GET /d/{key}/{id}", s.doc)
 	mux.HandleFunc("GET /search", s.search)
 	mux.HandleFunc("GET /graph", s.graphPage)
@@ -185,6 +186,9 @@ type group struct {
 	Name, Note string
 	Rows       []docRow
 	Collapsed  bool
+	Slug       string // 전체 목록 주소의 마지막 칸 (list.go)
+	Total      int    // 자르기 전 개수
+	More       string // 잘렸으면 전체 목록 주소
 }
 
 type scopeView struct {
@@ -348,26 +352,20 @@ func (s *Server) showScope(w http.ResponseWriter, key string) {
 	}
 	v := scopeView{Key: sc.Key, Title: T("common (applies to every project)")}
 	if key == wiki.Common {
-		var open, draft, all []*wiki.Doc
+		var all []*wiki.Doc
 		confirmed := 0
 		for _, o := range wk.Scopes {
 			if o.Key != wiki.Common {
 				v.Projects = append(v.Projects, projectCard{navOf(o, ""), o.Meta.Get("summary")})
 			}
-			og := o.Group()
-			open = append(open, og.OpenQuestions...)
-			draft = append(draft, og.InProgress...)
-			confirmed += len(og.Confirmed)
+			confirmed += len(o.Group().Confirmed)
 			all = append(all, o.Docs...)
 		}
-		v.Attention = []group{
-			{Name: T("open questions"), Note: T("waiting for your answer"), Rows: rows(open, wiki.Common)},
-			{Name: T("in progress"), Note: T("draft, proposed"), Rows: rows(draft, wiki.Common)},
-		}
+		v.Attention = clip(attention(wk), wiki.Common)
 		v.Recent = recent(all, wiki.Common, 8)
 		v.Stats = []stat{
-			{Label: T("open questions"), N: len(open), Href: "#attention", Class: "st-open"},
-			{Label: T("in progress"), N: len(draft), Href: "#attention", Class: "st-draft"},
+			{Label: T("open questions"), N: v.Attention[0].Total, Href: "#attention", Class: "st-open"},
+			{Label: T("in progress"), N: v.Attention[1].Total, Href: "#attention", Class: "st-draft"},
 			{Label: T("confirmed"), N: confirmed, Href: "/search?status=confirmed", Class: "st-confirmed"},
 			{Label: T("projects"), N: len(v.Projects), Href: "#projects"},
 		}
@@ -384,26 +382,7 @@ func (s *Server) showScope(w http.ResponseWriter, key string) {
 	if key != wiki.Common {
 		v.Recent = recent(sc.Docs, key, 5)
 	}
-	g := sc.Group()
-	v.Groups = []group{
-		{Name: T("confirmed"), Note: T("decisions not to redesign"), Rows: rows(g.Confirmed, key)},
-		{Name: T("in progress"), Note: T("draft, proposed"), Rows: rows(g.InProgress, key)},
-		{Name: T("open questions"), Rows: rows(g.OpenQuestions, key)},
-	}
-	var logs, hidden []*wiki.Doc
-	for _, d := range sc.Docs {
-		switch {
-		case d.Folder == "sessions":
-			logs = append(logs, d)
-		case wiki.HiddenStatus[d.Status] || d.Folder == "archive":
-			hidden = append(hidden, d)
-		}
-	}
-	sort.SliceStable(logs, func(i, j int) bool { return logs[i].ID > logs[j].ID })
-	sort.SliceStable(hidden, func(i, j int) bool { return hidden[i].ID < hidden[j].ID })
-	v.Groups = append(v.Groups,
-		group{Name: T("session logs"), Note: T("newest first"), Rows: rows(logs, key), Collapsed: len(logs) > wiki.RecentLogs},
-		group{Name: T("superseded, deprecated, answered, archived"), Rows: rows(hidden, key), Collapsed: true})
+	v.Groups = clip(scopeGroups(sc, key), key)
 	p := s.base(wk, v.Title, key)
 	p.Body = v
 	s.render(w, "scope", p)

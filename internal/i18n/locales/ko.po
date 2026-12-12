@@ -758,6 +758,15 @@ msgstr "문서 %d개 · 열린 질문 %d개"
 msgid "%d item(s)"
 msgstr "%d개"
 
+msgid "see all %d"
+msgstr "%d개 모두 보기"
+
+msgid "back to %s"
+msgstr "%s(으)로 돌아가기"
+
+msgid "list "
+msgstr "목록 "
+
 msgid "project overview"
 msgstr "프로젝트 개요"
 
