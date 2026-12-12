@@ -11,6 +11,7 @@ AI 코딩 도구에게 기획과 결정의 기억을 주는 작은 CLI입니다.
 
 > **초기 공개판입니다.** 만든 사용자가 매일 쓰는 상태 그대로, 다른 사용자의 반응을 듣고 고쳐 나가려고 일찍 공개했습니다. 다듬어지지 않은 곳이 있습니다.
 > **언어:** 도움말, 메시지, 오류, 웹 뷰어는 **영어**(기본)와 **한국어**를 지원합니다. `--lang ko`, `LLMW_LANG=ko`, 또는 `~/.config/llmw/config`의 `lang: ko` 줄로 고르고, 없으면 시스템 로캘을 따릅니다 (`LANG=ko_KR.UTF-8` → 한국어, Windows는 Windows 표시 언어). 자세히는 `llmw help lang`.
+> **색:** 터미널에서는 색과 정렬된 목록으로 보여 줍니다. `--no-color`나 `NO_COLOR=1`이면 색을 끕니다. 파이프로 읽는 출력(AI 도구가 `llmw`를 부르는 방식)은 늘 색 없이 예전 그대로입니다.
 > 위키마다 자기 언어(`.llmw/config`의 `lang:`)도 있습니다. llmw가 위키에 쓰는 글과 AI가 읽는 것(템플릿, `INDEX.md`, 수정 이력, `llmw guide`, `llmw context`)이 이 언어를 따릅니다. `llmw init --wiki`는 그때의 출력 언어로 위키를 만듭니다. 예시 위키는 영어 [`example/`](example/)와 한국어 [`example-ko/`](example-ko/)가 있습니다. 다른 언어를 더하려면 [TRANSLATING.ko.md](TRANSLATING.ko.md)를 보세요.
 
 ---
@@ -154,7 +155,7 @@ llmw project add myapp "My App"
 **2. 코드 저장소를 위키 프로젝트와 연결** (코드 저장소 안에서 실행):
 
 ```sh
-llmw init                                   # 프로젝트 키와 쓰는 AI를 물어봄
+llmw init                                   # 프로젝트를 번호나 키로 고르고(새 키면 만듦) 쓰는 AI를 물어봄
 llmw link myapp --agents claude,gpt,gemini  # 같은 일을 묻지 않고 (스크립트·AI용)
 ```
 

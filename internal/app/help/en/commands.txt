@@ -2,7 +2,7 @@
 llmw init — connect a code repository to a wiki project
 
 Usage:
-  llmw init                  run inside a code repository. Asks for the project key and the AI tools you use
+  llmw init                  run inside a code repository. Asks for the project (number or key) and the AI tools you use
   llmw init --wiki [path]    create a new wiki (in the current folder when no path is given)
   llmw init --hooks          add the llmw hooks to the wiki repository itself
 
@@ -12,7 +12,8 @@ Connecting creates these in the code repository:
   - session start hooks, skill reminder hooks and memory reminder hooks for the AI tools you chose
     (Claude Code, Codex, Gemini CLI). See llmw help memory
 Existing content in those files is left alone. llmw unlink undoes it.
-If the project does not exist yet, create it first with llmw project add.
+Pick a project by its number or key. Type a new key and init offers to create the project
+(the same as llmw project add).
 
 Codex runs the hook only after you trust it once inside Codex with /hooks.
 
@@ -143,6 +144,8 @@ Usage:
 A key uses lowercase letters, digits and hyphens. common is the shared scope and cannot be used.
 add creates a folder and PROJECT.md in projects/<key>/. Afterwards, fill in the
 summary and TL;DR in PROJECT.md.
+In a terminal, list shows each project's key, name, status and counts on one line and its summary
+below. Piped, it prints the one-line format of the root INDEX.md.
 
 Examples:
   llmw project add myapp "My App"

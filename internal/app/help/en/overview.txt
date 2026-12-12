@@ -59,6 +59,7 @@ Global options (before or after the command)
   --wiki <path>         wiki folder to use. Found automatically when omitted (llmw help where)
   -p, --project <key>   project scope. Taken from .llmw-link or the current folder when omitted
   --lang <code>         output language: en, ko (llmw help lang)
+  --no-color            no colors in a terminal (NO_COLOR=1 does the same). Piped output never has colors
   -h, --help            help
   -v, --version         version
   --                    read the arguments after this as values, not options (e.g. text starting with -)

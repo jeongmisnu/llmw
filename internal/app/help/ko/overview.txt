@@ -58,6 +58,7 @@ AI용
   --wiki <경로>         쓸 위키 폴더. 없으면 자동으로 찾습니다 (llmw help where)
   -p, --project <키>    프로젝트 범위. 없으면 .llmw-link나 현재 폴더로 정합니다
   --lang <코드>         출력 언어: en, ko (llmw help lang)
+  --no-color            터미널에서도 색 없이 (NO_COLOR=1과 같음). 파이프로 보낸 출력에는 색이 없습니다
   -h, --help            도움말
   -v, --version         버전
   --                    이 뒤의 인자는 옵션이 아닌 값으로 읽습니다 (예: -로 시작하는 글)

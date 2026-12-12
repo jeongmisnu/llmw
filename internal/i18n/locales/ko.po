@@ -220,8 +220,23 @@ msgstr "연결 안 됨 (%s 없음)"
 msgid "projects:"
 msgstr "프로젝트:"
 
-msgid "key to link (for a new project, run `llmw project add` first): "
-msgstr "연결할 키 (새 프로젝트면 `llmw project add` 먼저): "
+msgid "project number or key (a new key creates a project): "
+msgstr "프로젝트 번호나 키 (새 키를 넣으면 새로 만듦): "
+
+msgid "no project number %d"
+msgstr "%d번 프로젝트는 없습니다"
+
+msgid "no project '%s'. Create it? [Y/n] "
+msgstr "'%s' 프로젝트가 없습니다. 새로 만들까요? [Y/n] "
+
+msgid "project name (Enter: %s): "
+msgstr "프로젝트 이름 (Enter면 %s): "
+
+msgid "error: no answer (input ended)"
+msgstr "오류: 답이 없습니다 (입력이 끝남)"
+
+msgid "docs %d · open questions %d"
+msgstr "문서 %d · 열린 질문 %d"
 
 msgid "AI tools in use (numbers, comma-separated): 1) Claude 2) GPT(Codex) 3) Gemini: "
 msgstr "쓰는 AI 번호 (여러 개는 쉼표): 1) Claude 2) GPT(Codex) 3) Gemini: "
