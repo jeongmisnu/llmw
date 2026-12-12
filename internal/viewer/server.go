@@ -233,20 +233,22 @@ type metaRow struct {
 }
 
 type docView struct {
-	Doc       docRow
-	Scope     scopeNav
-	Path      string
-	Meta      []metaRow
-	TOC       []Heading
-	HTML      template.HTML
-	Outgoing  []linkRow // 이 문서가 가리키는 문서
-	Incoming  []linkRow // 이 문서를 가리키는 문서
-	Banner    template.HTML
-	History   string
-	Changes   []historyRow // 끝맺은 문서의 수정 이력, 최신순
-	Versions  int          // 이 문서가 바뀐 저장 수
-	Graph     template.HTML
-	GraphHref string
+	Doc               docRow
+	Scope             scopeNav
+	Path              string
+	Meta              []metaRow
+	TOC               []Heading
+	HTML              template.HTML
+	Outgoing          []linkRow // 이 문서가 가리키는 문서
+	Incoming          []linkRow // 이 문서를 가리키는 문서
+	OutTotal, InTotal int       // 자르기 전 개수 (list.go)
+	OutRest, InRest   []linkRow // listMax를 넘은 나머지: 그 자리에서 펼친다
+	Banner            template.HTML
+	History           string
+	Changes           []historyRow // 끝맺은 문서의 수정 이력, 최신순
+	Versions          int          // 이 문서가 바뀐 저장 수
+	Graph             template.HTML
+	GraphHref         string
 }
 
 type option struct {
@@ -443,6 +445,9 @@ func (s *Server) doc(w http.ResponseWriter, r *http.Request) {
 	h, toc := Render(body, lk)
 	v := docView{Doc: rowOf(d, key), Scope: navOf(sc, key), Path: d.Path, HTML: template.HTML(h),
 		Outgoing: outgoing(wk, d, key), Incoming: incoming(wk, d, key)}
+	v.OutTotal, v.InTotal = len(v.Outgoing), len(v.Incoming)
+	v.Outgoing, v.OutRest = clipLinks(v.Outgoing)
+	v.Incoming, v.InRest = clipLinks(v.Incoming)
 	for _, t := range toc {
 		if t.Level == 2 || t.Level == 3 {
 			v.TOC = append(v.TOC, t)
