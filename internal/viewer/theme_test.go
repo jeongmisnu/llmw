@@ -375,3 +375,14 @@ func TestThemePageSaves(t *testing.T) {
 		t.Error("viewer wrote into the wiki")
 	}
 }
+
+// 브라우저는 Referrer-Policy가 no-referrer면 폼 POST의 Origin을 "null"로 보낸다. 그러면 테마를 저장할 수 없다.
+func TestReferrerPolicyKeepsOrigin(t *testing.T) {
+	root, _ := filepath.Abs("../wiki/testdata/fixture")
+	s, _ := New(root, "test")
+	rec := httptest.NewRecorder()
+	s.Handler().ServeHTTP(rec, httptest.NewRequest("GET", "/theme", nil))
+	if p := rec.Header().Get("Referrer-Policy"); p != "same-origin" {
+		t.Errorf("Referrer-Policy %q", p)
+	}
+}
