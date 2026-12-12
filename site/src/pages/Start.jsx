@@ -1,5 +1,6 @@
 import { T, useLang } from '../i18n.jsx';
 import { CopyTerm, Term, INSTALL } from '../ui.jsx';
+import { SAFETY } from '../safety.jsx';
 
 const SIDE = [
   ['ask', 'Let your AI set it up', 'AI에게 맡기기'],
@@ -68,10 +69,7 @@ const FOR_AI = [
 ];
 
 const FAQ = [
-  ['Is it free?', '무료인가요?', 'Yes. llmw is free and open source under the MIT License.', '네. llmw는 무료이며 MIT 라이선스의 오픈소스입니다.'],
-  ['Are my plans uploaded anywhere?', '내 기획이 어딘가로 올라가나요?',
-    'No. The wiki stays on your computer. llmw does not use git and never uploads anything. The viewer also runs only on your computer.',
-    '아니요. 위키는 내 컴퓨터에만 있습니다. llmw는 git을 쓰지 않고 아무것도 올리지 않습니다. 뷰어도 내 컴퓨터에서만 동작합니다.'],
+  ...SAFETY,
   ['Do I need to learn the commands?', '명령을 배워야 하나요?',
     <>No. The AI reads <code>llmw guide</code> and runs the commands. You decide; it records.</>,
     <>아니요. AI가 <code>llmw guide</code>를 읽고 명령을 실행합니다. 사용자는 정하고, AI는 기록합니다.</>],

@@ -1,6 +1,7 @@
 import { T } from '../i18n.jsx';
 import { Install, Shot } from '../ui.jsx';
 import { ContextSample } from '../samples.jsx';
+import { SAFETY } from '../safety.jsx';
 
 const IDEAS = [
   {
@@ -60,6 +61,20 @@ export default function Home() {
           }}
         />
       </div>
+
+      <section className="band">
+        <div className="in">
+          <h2><T en="What llmw does and doesn't do" ko="llmw가 하는 일과 하지 않는 일" /></h2>
+          <div className="rows">
+            {SAFETY.map(([qen, qko, aen, ako]) => (
+              <div key={qen}>
+                <h3><T en={qen} ko={qko} /></h3>
+                <p><T en={aen} ko={ako} /></p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
       <section className="band alt">
         <div className="in two">
