@@ -11,6 +11,7 @@ AI 코딩 도구에게 기획과 결정의 기억을 주는 위키 도구
   project     프로젝트 추가·목록
   link        init과 같은 일을 묻지 않고 (스크립트·AI용)
   unlink      link 되돌리기
+  upgrade     llmw를 업데이트한 뒤 AGENTS.md의 llmw 안내를 새로 쓰기 (손댄 글은 그대로)
   where       llmw가 어느 위키·프로젝트·언어를 쓰는지 확인
 
 둘러보기

@@ -1,0 +1,210 @@
+package app
+
+// upgrade: llmw가 파일로 써 넣은 안내(코드 저장소 AGENTS.md의 llmw 블록, 위키 AGENTS.md)를 새 판으로 바꾼다.
+// 지금 글이 llmw가 써 넣은 어느 판과 글자까지 같을 때만 바꾸고, 사용자나 다른 AI가 손댔으면 쓰지 않고 알린다.
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/jeongmisnu/llmw/internal/i18n"
+	"github.com/jeongmisnu/llmw/internal/locate"
+	"github.com/jeongmisnu/llmw/internal/wiki"
+)
+
+func init() {
+	register(command{name: "upgrade", usage: "upgrade [--dry-run] [--show]", summary: "update the llmw text in AGENTS.md to this version, unless someone edited it", run: cmdUpgrade})
+}
+
+// agentsState는 llmw가 써 넣은 글의 지금 상태.
+type agentsState int
+
+const (
+	stateCurrent agentsState = iota // 이 llmw의 판과 같음
+	stateOld                        // 알려진 옛 판과 같음 → 바꿔도 된다
+	stateEdited                     // 어느 판과도 다름 → 손대지 않는다
+	stateMissing                    // 블록이 없음
+	stateBroken                     // 표시가 깨짐 (짝이 안 맞거나 블록이 둘 이상)
+)
+
+// sameText는 줄바꿈 형식과 끝 빈 줄만 맞추고 글자 그대로 비교한다.
+func sameText(a, b string) bool {
+	norm := func(s string) string { return strings.TrimRight(wiki.NormalizeNewlines(s), "\n") }
+	return norm(a) == norm(b)
+}
+
+// findBlock은 text에서 llmw 블록(표시 포함)을 찾는다. 블록이 하나가 아니거나 표시 짝이 안 맞으면 stateBroken.
+func findBlock(text string) (string, agentsState) {
+	ns, ne := strings.Count(text, blockStart), strings.Count(text, blockEnd)
+	if ns == 0 && ne == 0 {
+		return "", stateMissing
+	}
+	if ns != 1 || ne != 1 {
+		return "", stateBroken
+	}
+	i, j := strings.Index(text, blockStart), strings.Index(text, blockEnd)
+	if j < i {
+		return "", stateBroken
+	}
+	return text[i : j+len(blockEnd)], stateCurrent
+}
+
+// blockFrom은 블록 글(content의 agents-block.md 한 판)에 키를 채워 표시로 감싼다. AgentsBlock과 같은 모양.
+func blockFrom(text, key string) string {
+	return blockStart + "\n" + strings.ReplaceAll(text, "{{key}}", key) + blockEnd
+}
+
+// classify는 got이 current인지, 알려진 판(known) 중 하나인지, 손댄 글인지 본다.
+func classify(got, current string, known []string) agentsState {
+	if sameText(got, current) {
+		return stateCurrent
+	}
+	for _, k := range known {
+		if sameText(got, k) {
+			return stateOld
+		}
+	}
+	return stateEdited
+}
+
+// blockState는 코드 저장소 AGENTS.md 글의 llmw 블록 상태. keys는 블록에 들어 있을 수 있는 프로젝트 키들
+// (link로 키를 바꾸는 중이면 옛 키도), 첫 키가 새 블록의 키.
+func blockState(text string, keys []string) agentsState {
+	got, st := findBlock(text)
+	if st != stateCurrent {
+		return st
+	}
+	var known []string
+	for _, k := range keys {
+		for _, v := range i18n.KnownVersions("agents-block.md") {
+			known = append(known, blockFrom(v, k))
+		}
+	}
+	return classify(got, AgentsBlock(keys[0]), known)
+}
+
+// wikiAgentsState는 위키 AGENTS.md(파일 전체)의 상태.
+func wikiAgentsState(text string) agentsState {
+	if strings.TrimSpace(text) == "" {
+		return stateMissing
+	}
+	cur, _ := i18n.ContentFile("AGENTS.md")
+	return classify(text, cur, i18n.KnownVersions("AGENTS.md"))
+}
+
+// replaceBlock은 text의 llmw 블록 하나를 block으로 바꾼다 (블록 밖은 그대로). findBlock이 stateCurrent일 때만 부른다.
+func replaceBlock(text, block string) string {
+	i, j := strings.Index(text, blockStart), strings.Index(text, blockEnd)
+	return text[:i] + block + text[j+len(blockEnd):]
+}
+
+// upgradeTarget은 upgrade가 보는 파일 하나.
+type upgradeTarget struct {
+	label   string // 사용자에게 보이는 이름
+	missing string // 글이 없을 때 할 일
+	path    string
+	state   agentsState
+	next    string // 바꾼 뒤 파일 전체 (stateOld일 때)
+	show    string // --show가 보여 줄 새 판
+}
+
+// upgradeTargets는 지금 코드 저장소(연결돼 있으면)의 블록과 위키 AGENTS.md를 본다.
+func upgradeTargets(r *locate.Result) []upgradeTarget {
+	var out []upgradeTarget
+	if r.Link != nil && r.Link.Key != "" {
+		repo := filepath.Dir(r.Link.File)
+		if abs, _ := filepath.Abs(repo); abs != r.Root {
+			p := filepath.Join(repo, "AGENTS.md")
+			text := readOrEmpty(p)
+			t := upgradeTarget{label: filepath.Join(filepath.Base(repo), "AGENTS.md") + " " + T("(llmw block)"), path: p,
+				state: blockState(text, []string{r.Link.Key}), show: AgentsBlock(r.Link.Key) + "\n",
+				missing: T("Add it with `llmw link`")}
+			if t.state == stateOld {
+				t.next = replaceBlock(text, AgentsBlock(r.Link.Key))
+			}
+			out = append(out, t)
+		}
+	}
+	p := filepath.Join(r.Root, "AGENTS.md")
+	cur, _ := i18n.ContentFile("AGENTS.md")
+	t := upgradeTarget{label: T("wiki AGENTS.md"), path: p, state: wikiAgentsState(readOrEmpty(p)), show: cur, next: cur,
+		missing: T("Write the text of `llmw upgrade --show` there")}
+	out = append(out, t)
+	return out
+}
+
+func cmdUpgrade(e *Env) int {
+	fs := newFlags(e, "upgrade")
+	dry := fs.Bool("dry-run", false, "only show what would change")
+	show := fs.Bool("show", false, "print the new text of each file instead (to merge an edited one by hand)")
+	if _, err := parse(fs, e.Args); err != nil {
+		return ExitUsage
+	}
+	r, _, err := e.open()
+	if err != nil {
+		return e.fail(err)
+	}
+	targets := upgradeTargets(r)
+	if *show {
+		for _, t := range targets {
+			fmt.Fprintf(e.Out, "==> %s (%s)\n%s\n", t.label, t.path, strings.TrimRight(t.show, "\n"))
+		}
+		return ExitOK
+	}
+	code := ExitOK
+	for _, t := range targets {
+		switch t.state {
+		case stateCurrent:
+			fmt.Fprintf(e.Out, T("  %s: up to date\n"), t.label)
+		case stateOld:
+			if *dry {
+				fmt.Fprintf(e.Out, T("~ %s: old version, would update (--dry-run)\n"), t.label)
+				continue
+			}
+			if err := os.WriteFile(t.path, []byte(t.next), 0o644); err != nil {
+				return e.fail(err)
+			}
+			fmt.Fprintf(e.Out, T("~ %s: updated from an old version\n"), t.label)
+		case stateEdited:
+			code = ExitFail
+			fmt.Fprintf(e.Out, T("! %s: edited by someone, not changed. See the new text with `llmw upgrade --show` and merge it by hand\n"), t.label)
+		case stateMissing:
+			code = ExitFail
+			fmt.Fprintf(e.Out, T("! %s: no llmw text. %s\n"), t.label, t.missing)
+		case stateBroken:
+			code = ExitFail
+			fmt.Fprintf(e.Out, T("! %s: the <!-- llmw --> and <!-- /llmw --> marks do not pair up, not changed. Fix them by hand\n"), t.label)
+		}
+	}
+	return code
+}
+
+// staleAgentsNote는 llmw가 써 넣은 글이 옛 판 그대로일 때 context 끝에 붙일 한 줄. 손댄 글은 알리지 않는다.
+func staleAgentsNote(r *locate.Result) string {
+	for _, t := range upgradeTargets(r) {
+		if t.state == stateOld {
+			return C("- The llmw text in AGENTS.md is an old version: `llmw upgrade` updates it (tell the user)") + "\n"
+		}
+	}
+	return ""
+}
+
+// linkBlock은 link가 AGENTS.md에 쓸 글. 블록이 손댄 글이거나 표시가 깨졌으면 쓰지 않는다 (err).
+func linkBlock(text, key, oldKey string) (string, error) {
+	keys := []string{key}
+	if oldKey != "" && oldKey != key {
+		keys = append(keys, oldKey)
+	}
+	switch blockState(text, keys) {
+	case stateEdited:
+		return "", errors.New(T("AGENTS.md: the llmw block was edited by someone, so it was left as is. See the new text with `llmw upgrade --show`"))
+	case stateBroken:
+		return "", errors.New(T("AGENTS.md: the <!-- llmw --> and <!-- /llmw --> marks do not pair up, so it was left as is. Fix them by hand"))
+	case stateMissing:
+		return upsertBlock(text, AgentsBlock(key)), nil
+	}
+	return replaceBlock(text, AgentsBlock(key)), nil
+}

@@ -47,6 +47,31 @@ Usage:
 Removes .llmw-link, the llmw block in AGENTS.md, and the pointers and hooks llmw added
 from the code repository. Content that llmw did not add stays. Wiki documents are not deleted.
 
+== upgrade
+llmw upgrade — after updating llmw, update the llmw text in AGENTS.md
+
+Usage:
+  llmw upgrade [--dry-run] [--show]
+
+Options:
+  --dry-run   show what would change, write nothing
+  --show      print the new text of each file (to merge an edited one by hand)
+
+A new llmw changes llmw guide and llmw context at once, but the text that init and link wrote
+into files stays as it was. upgrade updates it:
+  - in a linked code repository: the llmw block in its AGENTS.md (only the block)
+  - the wiki's own AGENTS.md (the whole file)
+llmw keeps every version of this text it has ever written. A file is updated only when its text
+is exactly one of those versions. If someone edited it, or the <!-- llmw --> marks do not pair
+up, upgrade leaves it as it is and tells you (exit code 1). Text outside the block is never
+changed. link follows the same rule for the block. Run upgrade once in each linked repository.
+When the text is an old version, llmw context says so in one line.
+
+Examples:
+  llmw upgrade --dry-run
+  llmw upgrade
+  llmw upgrade --show
+
 == where
 llmw where — show the wiki, project and language llmw uses
 

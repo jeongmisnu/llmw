@@ -367,9 +367,14 @@ func cmdContext(e *Env) int {
 	for !*full && EstTokens(out) > *budget && c.shrink() {
 		out = c.render()
 	}
+	stale := staleAgentsNote(r)
+	out += stale
 	if *asJSON {
 		j := map[string]any{"wiki": c.Wiki, "scope": c.Scope, "save": c.Save, "tokens": EstTokens(out),
 			"principles": translatedPrinciples(), "intro": c.Intro, "omitted": c.omitted}
+		if stale != "" {
+			j["agents_outdated"] = true
+		}
 		var conf, prog, qs []map[string]string
 		for _, d := range c.confirmed {
 			m := map[string]string{"id": d.ref, "title": d.d.Title}

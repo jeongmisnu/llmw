@@ -1079,6 +1079,48 @@ msgstr "저장 %d · %s · %s · %s (파일 %d개)%s\n"
 msgid "… %d more omitted (-n 0 shows all)\n"
 msgstr "… %d개 더 있음 (-n 0이면 모두)\n"
 
+msgid "upgrade [--dry-run] [--show]"
+msgstr "upgrade [--dry-run] [--show]"
+
+msgid "update the llmw text in AGENTS.md to this version, unless someone edited it"
+msgstr "AGENTS.md의 llmw 안내를 이 판으로 새로 쓰기 (누가 손댔으면 그대로 두고 알림)"
+
+msgid "(llmw block)"
+msgstr "(llmw 블록)"
+
+msgid "wiki AGENTS.md"
+msgstr "위키 AGENTS.md"
+
+msgid "Add it with `llmw link`"
+msgstr "`llmw link`로 넣으세요"
+
+msgid "Write the text of `llmw upgrade --show` there"
+msgstr "`llmw upgrade --show`의 글을 그 파일에 쓰세요"
+
+msgid "  %s: up to date\n"
+msgstr "  %s: 최신\n"
+
+msgid "~ %s: old version, would update (--dry-run)\n"
+msgstr "~ %s: 옛 판, 새로 쓸 예정 (--dry-run)\n"
+
+msgid "~ %s: updated from an old version\n"
+msgstr "~ %s: 옛 판을 새 판으로 바꿈\n"
+
+msgid "! %s: edited by someone, not changed. See the new text with `llmw upgrade --show` and merge it by hand\n"
+msgstr "! %s: 누군가 손댄 글이라 바꾸지 않음. `llmw upgrade --show`로 새 판을 보고 손으로 합치세요\n"
+
+msgid "! %s: no llmw text. %s\n"
+msgstr "! %s: llmw 안내가 없음. %s\n"
+
+msgid "! %s: the <!-- llmw --> and <!-- /llmw --> marks do not pair up, not changed. Fix them by hand\n"
+msgstr "! %s: <!-- llmw --> 와 <!-- /llmw --> 표시의 짝이 맞지 않아 바꾸지 않음. 손으로 고치세요\n"
+
+msgid "AGENTS.md: the llmw block was edited by someone, so it was left as is. See the new text with `llmw upgrade --show`"
+msgstr "AGENTS.md: llmw 블록을 누군가 손대서 그대로 두었습니다. 새 판은 `llmw upgrade --show`로 보세요"
+
+msgid "AGENTS.md: the <!-- llmw --> and <!-- /llmw --> marks do not pair up, so it was left as is. Fix them by hand"
+msgstr "AGENTS.md: <!-- llmw --> 와 <!-- /llmw --> 표시의 짝이 맞지 않아 그대로 두었습니다. 손으로 고치세요"
+
 msgid "memory [--hook]"
 msgstr "memory [--hook]"
 
