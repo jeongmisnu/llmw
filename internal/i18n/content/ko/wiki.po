@@ -219,3 +219,15 @@ msgstr "%s: 이 문서는 스킬 %s 사용. 다루기 전에 불러온다 (이�
 
 msgid "# llmw context · wiki %s · scope %s · save %s"
 msgstr "# llmw context · 위키 %s · 범위 %s · 저장 %s"
+
+msgid "- The llmw text in AGENTS.md is an old version: `llmw upgrade` updates it (tell the user)"
+msgstr "- AGENTS.md의 llmw 안내가 옛 판이다: `llmw upgrade`로 새로 쓸 수 있다 (사용자에게 알린다)"
+
+msgid "%s is an AI memory file. If this is a plan, decision, question or to-do, write it in the llmw wiki instead (`llmw note \"title\" \"body\"`, or `llmw guide`). Memory keeps only how to work and wiki IDs."
+msgstr "%s은(는) AI 메모리 파일이다. 기획·결정·질문·할 일이면 여기 말고 llmw 위키에 쓴다 (`llmw note \"제목\" \"본문\"` 또는 `llmw guide`). 메모리에는 작업 방법과 위키 ID만 남긴다."
+
+msgid "Plans, decisions, questions and to-dos go in the wiki, not in AI memory. Memory keeps only how to work (build, commands, code rules) and wiki IDs."
+msgstr "기획·결정·질문·할 일은 AI 메모리가 아니라 위키에 쓴다. 메모리에는 작업 방법(빌드·명령·코드 규칙)과 위키 ID만 남긴다."
+
+msgid "- The llmw hooks are an old version (a newer llmw adds or changes hooks): `llmw upgrade` updates them (tell the user)"
+msgstr "- llmw 훅이 옛 판이다 (새 llmw가 훅을 더하거나 바꿈): `llmw upgrade`로 새로 쓸 수 있다 (사용자에게 알린다)"

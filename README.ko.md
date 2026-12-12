@@ -26,6 +26,7 @@ AI 코딩 도구에게 기획과 결정의 기억을 주는 작은 CLI입니다.
 - [브라우저로 위키 보기](#브라우저로-위키-보기)
 - [세션 시작 훅](#세션-시작-훅)
 - [문서별 스킬](#문서별-스킬)
+- [기획을 AI 메모리 대신 위키에](#기획을-ai-메모리-대신-위키에)
 - [끝맺은 문서 안전장치](#끝맺은-문서-안전장치)
 - [git 없이 저장하고 이력 관리하기](#git-없이-저장하고-이력-관리하기)
 - [작성 규칙](#작성-규칙)
@@ -100,6 +101,26 @@ go run ./cmd/llmw help     # 설치 없이 실행
 
 테스트: `go test ./...`
 
+### llmw 업데이트
+
+새 `llmw`를 설치하면 `llmw guide`, `llmw context`, 도움말, 검사 규칙은 바로 새 내용이 됩니다. `init`과 `link`가 파일에 써 넣은 글은 저절로 바뀌지 않습니다: 연결된 저장소마다 `AGENTS.md`의 `llmw` 블록, 그리고 위키의 `AGENTS.md`입니다. 이렇게 새로 씁니다.
+
+```sh
+cd ~/code/myapp && llmw upgrade --dry-run   # 무엇이 바뀔지 보기
+llmw upgrade
+```
+
+`llmw`는 이제까지 써 넣은 그 글의 모든 판을 갖고 있어, 지금 글이 그 판 중 하나와 글자까지 같을 때만 바꿉니다. 사용자나 다른 AI가 손댔거나 `<!-- llmw -->` 표시의 짝이 맞지 않으면 파일을 그대로 두고 알립니다. `llmw upgrade --show`로 새 글을 보고 손으로 합치면 됩니다. 블록 밖의 글은 건드리지 않고, `llmw link`도 같은 규칙을 따릅니다. 글이 옛 판이면 `llmw context`가 한 줄로 알려 줍니다. 연결된 저장소마다 한 번씩 실행합니다.
+
+`upgrade`는 훅도 새 판으로 맞춥니다. 새 `llmw`는 훅을 더하거나([메모리 알림](#기획을-ai-메모리-대신-위키에) 등) 훅 명령을 바꿀 수 있는데, `link`가 써 넣은 설정 파일은 저절로 바뀌지 않습니다. `upgrade`는 llmw가 넣은 훅 항목만 새로 씁니다. 대상은 `.llmw-link`의 AI 도구와 설정에 이미 llmw 훅이 있는 도구이고, 위키에서는 이미 훅이 있는 도구만입니다. 사용자의 다른 훅과 설정은 그대로입니다. 훅이 옛 판이면 `llmw context`가 한 줄로 알려 줍니다. Codex는 바뀐 훅을 `/hooks`에서 다시 신뢰해야 합니다.
+
+`go install`로 설치했다면 업데이트는 이렇게 합니다.
+
+```sh
+go install github.com/jeongmisnu/llmw/cmd/llmw@latest
+cd ~/code/myapp && llmw upgrade   # 연결된 저장소마다 한 번
+```
+
 ### Windows
 
 `llmw`는 Windows 10·11(x64, ARM64용 빌드도 포함)의 PowerShell, 명령 프롬프트, Git Bash에서 동작합니다.
@@ -136,7 +157,7 @@ llmw init                                   # 프로젝트 키와 쓰는 AI를 �
 llmw link myapp --agents claude,gpt,gemini  # 같은 일을 묻지 않고 (스크립트·AI용)
 ```
 
-`.llmw-link`, `AGENTS.md`의 `llmw` 블록, 필요하면 `CLAUDE.md` / `GEMINI.md` 포인터, 세션 시작 훅과 [스킬 알림 훅](#문서별-스킬)을 만듭니다. 파일의 기존 내용은 건드리지 않고, `llmw unlink`로 되돌릴 수 있습니다.
+`.llmw-link`, `AGENTS.md`의 `llmw` 블록, 필요하면 `CLAUDE.md` / `GEMINI.md` 포인터, 세션 시작 훅, [스킬 알림 훅](#문서별-스킬), [메모리 알림 훅](#기획을-ai-메모리-대신-위키에)을 만듭니다. 파일의 기존 내용은 건드리지 않고, `llmw unlink`로 되돌릴 수 있습니다.
 
 **3. 평소에 사용자는 말로 정하고, 명령은 AI가 실행합니다.** 보통 세션은 이렇게 흘러갑니다.
 
@@ -225,12 +246,14 @@ my-wiki/
 | `llmw log [<ID>]` | 결정 이력. ID를 주면 대체 계보, 수정 이력, 관련 세션 |
 | `llmw path <ID>` | 문서 파일 경로 |
 | `llmw skill [<ID>...]` | 범위에 등록된 스킬, 또는 문서의 스킬 (아래) |
+| `llmw memory` | AI 메모리로 보는 파일과 메모리·위키 경계 ([아래](#기획을-ai-메모리-대신-위키에)) |
 
 **쓰기**
 
 | 명령 | 하는 일 |
 | --- | --- |
 | `llmw new adr\|q\|log "제목"` / `new spec\|plan <이름> "제목"` | 번호를 자동으로 붙여 문서 만들기 |
+| `llmw note "제목" ["본문"] [--q\|--log]` | 빠른 기록: 제목과 본문으로 초안 결정(또는 질문, 세션 기록) 만들기 |
 | `llmw set <ID> [상태] [키=값] [키+=ID]` | 상태나 머리말 바꾸기 |
 | `llmw supersede <옛> <새>` | 옛 결정을 새 결정으로 대체 |
 | `llmw answer <Q> <ADR>` | 질문에 답한 결정 연결 |
@@ -258,6 +281,7 @@ my-wiki/
 | `llmw init` | 코드 저장소를 묻기 방식으로 연결. `init --wiki [경로]`는 새 위키, `init --hooks`는 위키 저장소 자체의 훅 |
 | `llmw link <키> --agents claude,gpt,gemini` | 묻지 않는 `init` |
 | `llmw unlink` | `link` 되돌리기 |
+| `llmw upgrade [--dry-run] [--show]` | llmw 업데이트 뒤 `AGENTS.md`의 `llmw` 안내(누가 손댔으면 그대로 두고 알림)와 llmw 훅을 새로 쓰기 ([llmw 업데이트](#llmw-업데이트)) |
 | `llmw serve [--open]` | 읽기 전용 웹 뷰어 (아래) |
 
 알아 둘 종료 코드: `4`는 끝맺은 문서가 사용자의 허락 없이 바뀌려 해서 거부했다는 뜻입니다.
@@ -331,6 +355,22 @@ AI는 `llmw context`·`show`·`find`에서 문서 옆의 `(skill: frontend-desig
 | Gemini CLI | 파일·셸 도구의 `AfterTool` | 도구 실행 직후 (Gemini는 실행 전에 맥락을 넣을 수 없음) |
 
 훅은 알려 주기만 하고 도구를 막지 않습니다. `llmw check`는 등록 안 된 ID를 경고합니다.
+
+## 기획을 AI 메모리 대신 위키에
+
+AI 도구는 `CLAUDE.md`, `GEMINI.md`, `AGENTS.md`, Claude Code 메모리 폴더 같은 자기 메모리를 가집니다. 그대로 두면 AI는 습관대로 기획과 결정을 거기에 적고, 다른 AI 도구나 다음 세션은 그것을 보지 못해 위키가 점점 덜 쓰입니다. llmw는 사용자가 지적하지 않아도 둘을 나눕니다:
+
+1. **경계 규칙.** `AGENTS.md`의 `llmw` 블록과 `llmw guide`가 AI에게 알려 줍니다: 기획·결정·질문·할 일은 위키에, 메모리에는 작업 방법(빌드·명령·코드 규칙)과 위키 ID만.
+2. **메모리 알림 훅.** AI 도구가 메모리 파일을 쓰려 하면 훅이 맥락에 "기획이면 위키에 쓴다" 한 줄을 넣습니다. 빌드 명령이나 코드 규칙은 메모리에 있어야 하므로 쓰기를 막지는 않습니다. 보는 파일 목록은 `llmw memory`.
+
+   | AI | 훅 | 시점 |
+   | --- | --- | --- |
+   | Claude Code | `Write`, `Edit`, `MultiEdit`의 `PreToolUse` | 쓰기 전 |
+   | Codex (GPT) | `apply_patch`, `Bash`(`.md` 파일을 쓰는 명령만)의 `PreToolUse` | 쓰기 전 |
+   | Gemini CLI | `write_file`, `replace`의 `AfterTool` | 쓴 직후 |
+3. **메모만큼 쉬운 `llmw note`.** `llmw note "로컬 저장소는 SQLite" "파일 하나, 서버 없음."`은 초안 결정을, `--q`는 질문을 만듭니다. 나머지 템플릿 섹션은 나중에 채웁니다.
+
+한계: llmw를 설치하는 것만으로는 훅이 생기지 않습니다. `llmw link`나 `llmw init`을 실행할 때 저장소에 들어갑니다 (예전 llmw로 연결한 저장소는 `llmw upgrade` 실행). 훅은 사용자 컴퓨터의 AI 도구가 쓰는 파일만 보므로 클라우드에 있는 메모리(claude.ai 프로젝트 메모리, ChatGPT 메모리)는 닿지 않습니다. 그때는 `AGENTS.md`의 규칙만 기댑니다.
 
 ---
 

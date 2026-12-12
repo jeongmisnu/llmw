@@ -157,9 +157,12 @@ func TestLinkUnlink(t *testing.T) {
 		}
 	}
 	for f, want := range map[string][]string{
-		".claude/settings.json": {`"PreToolUse"`, `"matcher": "Read|Edit|MultiEdit|Write|Bash"`, "skill --hook"},
-		".codex/hooks.json":     {`"PreToolUse"`, `"matcher": "Bash|apply_patch"`, "skill --hook"},
-		".gemini/settings.json": {`"AfterTool"`, "skill --hook", `"name": "llmw-skill"`, `"name": "llmw-context"`}} {
+		".claude/settings.json": {`"PreToolUse"`, `"matcher": "Read|Edit|MultiEdit|Write|Bash"`, "skill --hook",
+			`"matcher": "Write|Edit|MultiEdit"`, "memory --hook"},
+		".codex/hooks.json": {`"PreToolUse"`, `"matcher": "Bash|apply_patch"`, "skill --hook",
+			`"matcher": "apply_patch|Bash"`, "memory --hook"},
+		".gemini/settings.json": {`"AfterTool"`, "skill --hook", `"name": "llmw-skill"`, `"name": "llmw-context"`,
+			`"matcher": "write_file|replace"`, `"name": "llmw-memory"`}} {
 		b, _ := os.ReadFile(filepath.Join(repo, f))
 		for _, x := range want {
 			if !strings.Contains(string(b), x) {

@@ -78,7 +78,7 @@ func TestVersions(t *testing.T) {
 	h := s.Handler()
 
 	// 저장 전: 빈 목록
-	if code, body := get(t, h, "GET", "/history"); code != 200 || !strings.Contains(body, "아직 저장 기록이 없다") {
+	if code, body := get(t, h, "GET", "/history"); code != 200 || !strings.Contains(body, "아직 저장 기록이 없어요") {
 		t.Errorf("/history (빈 기록): %d", code)
 	}
 	commit(t, root, "처음 저장")
@@ -110,19 +110,19 @@ func TestVersions(t *testing.T) {
 		{"/history?scope=nope", 404, nil},
 		{"/history/2", 200, []string{"저장 2", `<td class="mk">-</td><td class="tx">summary: 새 결정</td>`, `<tr class="add"><td class="ln"></td><td class="mk">&#43;</td><td class="tx">summary: 고친 결정</td>`, `href="/history/1"`, `href="/d/common/ADR-0003"`}},
 		{"/history/1", 200, []string{"추가", `href="/history/2"`}},
-		{"/history/now", 200, []string{"아직 저장 전이다", "아직 저장 안 한 줄"}},
+		{"/history/now", 200, []string{"아직 저장 전이에요", "아직 저장 안 한 줄"}},
 		{"/history/99", 404, nil},
 		{"/history/abc", 404, nil},
 		{"/d/common/ADR-0003", 200, []string{`href="/history?doc=common`, "변경 기록 2개", "수정 이력", "요약 오타", "확인 전", "<q>그렇게 바꿔</q>", "llmw revert ADR-0003 2"}},
-		{"/history?doc=common:ADR-0003", 200, []string{"지금 (저장 전)", "llmw restore ADR-0003 --save 1", "아직 저장 안 한 줄", "끝맺은 문서다"}},
+		{"/history?doc=common:ADR-0003", 200, []string{"지금 (저장 전)", "llmw restore ADR-0003 --save 1", "아직 저장 안 한 줄", "끝맺은 문서예요"}},
 		{"/history?doc=common:ADR-0003&from=1&to=2", 200, []string{"summary: 고친 결정"}},
-		{"/history?doc=common:ADR-0003&at=1", 200, []string{"지금 내용이 아니다", "없는 링크"}},
+		{"/history?doc=common:ADR-0003&at=1", 200, []string{"지금 내용이 아니에요", "없는 링크"}},
 		{"/history?doc=common:ADR-0003&at=99", 404, nil},
 		{"/history?doc=ADR-0003&from=x", 404, nil},
 		{"/history?doc=myapp:ADR-0001", 200, []string{"llmw restore myapp:ADR-0001 --save 1"}},
 		{"/history?doc=common:NOPE", 404, nil},
-		{"/history/2?doc=common:ADR-0003", 200, []string{"summary: 고친 결정", "ADR-0003만 보는 중이다"}},
-		{"/history/1?doc=myapp:ADR-0001", 200, []string{"myapp:ADR-0001만 보는 중이다"}},
+		{"/history/2?doc=common:ADR-0003", 200, []string{"summary: 고친 결정", "ADR-0003만 보고 있어요"}},
+		{"/history/1?doc=myapp:ADR-0001", 200, []string{"myapp:ADR-0001만 보고 있어요"}},
 		{"/history/1?doc=common:NOPE", 404, nil},
 		{"/saves", 404, nil},
 		{"/settings", 200, []string{"설정", "test", "저장 2개", "마지막 저장 뒤 바뀐 파일"}},
@@ -184,8 +184,13 @@ func TestCheckUpdate(t *testing.T) {
 
 	root, _ := filepath.Abs("../wiki/testdata/fixture")
 	s, _ := New(root, "1234567")
-	if code, body := get(t, s.Handler(), "GET", "/settings?check=1"); code != 200 || !strings.Contains(body, "커밋 3개 앞섬") {
-		t.Errorf("/settings?check=1: %d", code)
+	if code, body := get(t, s.Handler(), "GET", "/settings?check=1"); code != 200 || !strings.Contains(body, "새 llmw가 나왔어요 (2026-12-12). 지금 판에 없는 변경이 3개 있어요") || strings.Contains(body, "Add things") {
+		t.Errorf("/settings?check=1 (뒤처진 판): %d", code)
+	}
+	// 개발·시험용 판: 커밋 해시·PR 제목 없이 무엇을 하면 되는지 안내한다.
+	dev, _ := New(root, "0.0.1-test+pr14")
+	if code, body := get(t, dev.Handler(), "GET", "/settings?check=1"); code != 200 || !strings.Contains(body, "개발·시험용 판이라") || strings.Contains(body, "abcdef1") || strings.Contains(body, "Add things") {
+		t.Errorf("/settings?check=1 (시험용 판): %d", code)
 	}
 }
 

@@ -15,6 +15,7 @@ llmw new adr "Decision in one sentence" --summary "one line" --body - <<'EOF'
 ...
 EOF
 ```
+- Quick capture instead of AI memory: `llmw note "title" "body"` → draft ADR (`--q`, `--log`)
 - Kinds: `adr` `q` `log` (numbered automatically), `spec|plan <name> "title"`. Sections: `llmw guide <kind>`
 - `llmw set <ID> confirmed` only when the user decided. `llmw set <ID> summary="..." decided_by+=ADR-0010` front matter key=value, += appends to a list
 - `llmw supersede <old ADR> <new ADR> --approved "user's words"` · `llmw answer <Q> <ADR>`

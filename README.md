@@ -26,6 +26,7 @@ A small CLI that gives AI coding tools a memory of your plans and decisions.
 - [Viewing the wiki in a browser](#viewing-the-wiki-in-a-browser)
 - [Session start hooks](#session-start-hooks)
 - [Skills per document](#skills-per-document)
+- [Keeping plans out of AI memory](#keeping-plans-out-of-ai-memory)
 - [Safety for finished documents](#safety-for-finished-documents)
 - [Saving and history without git](#saving-and-history-without-git)
 - [Writing rules](#writing-rules)
@@ -103,6 +104,26 @@ go run ./cmd/llmw help     # run without installing
 
 Tests: `go test ./...`
 
+### Updating llmw
+
+A new `llmw` changes `llmw guide`, `llmw context`, help and checks at once. The text that `init` and `link` wrote into files does not change by itself: the `llmw` block in each linked repository's `AGENTS.md`, and the wiki's own `AGENTS.md`. Update it with:
+
+```sh
+cd ~/code/myapp && llmw upgrade --dry-run   # see what would change
+llmw upgrade
+```
+
+`llmw` keeps every version of that text it has ever written, so it only replaces text that is exactly one of them. If you or another AI edited it, or the `<!-- llmw -->` marks do not pair up, `upgrade` leaves the file as it is and tells you; `llmw upgrade --show` prints the new text so you can merge it by hand. Text outside the block is never touched, and `llmw link` follows the same rule. When the text is an old version, `llmw context` says so in one line. Run `upgrade` once in each linked repository.
+
+`upgrade` also brings the hooks up to date. A newer `llmw` may add a hook (such as the [memory reminder](#keeping-plans-out-of-ai-memory)) or change a hook command, and the settings files written by `link` do not change by themselves. `upgrade` rewrites only llmw's own hook entries, for the AI tools listed in `.llmw-link` and tools whose settings already have an llmw hook (in the wiki: only tools that already have one). Your other hooks and settings stay. `llmw context` mentions old hooks in one line too. Codex asks you to trust a changed hook again in `/hooks`.
+
+With `go install`, updating is:
+
+```sh
+go install github.com/jeongmisnu/llmw/cmd/llmw@latest
+cd ~/code/myapp && llmw upgrade   # once in each linked repository
+```
+
 ### Windows
 
 `llmw` runs on Windows 10 and 11 (x64; an ARM64 build is included too) in PowerShell, Command Prompt and Git Bash.
@@ -139,7 +160,7 @@ llmw init                                   # asks for the project key and which
 llmw link myapp --agents claude,gpt,gemini  # same thing, no questions (for scripts and AI)
 ```
 
-This writes `.llmw-link`, an `llmw` block in `AGENTS.md`, `CLAUDE.md` / `GEMINI.md` pointers as needed, the session start hooks and the [skill reminder hooks](#skills-per-document). `llmw unlink` removes them again. Existing content in those files is left alone.
+This writes `.llmw-link`, an `llmw` block in `AGENTS.md`, `CLAUDE.md` / `GEMINI.md` pointers as needed, the session start hooks, the [skill reminder hooks](#skills-per-document) and the [memory reminder hooks](#keeping-plans-out-of-ai-memory). `llmw unlink` removes them again. Existing content in those files is left alone.
 
 **3. Day to day you mostly talk; the AI runs the commands.** A typical session looks like:
 
@@ -228,12 +249,14 @@ my-wiki/
 | `llmw log [<ID>]` | Decision timeline; with an ID, its supersede chain, edit history and related sessions |
 | `llmw path <ID>` | File path of a document |
 | `llmw skill [<ID>...]` | Skills registered for the scope, or the skills of documents (below) |
+| `llmw memory` | Files counted as AI memory, and the memory/wiki boundary ([below](#keeping-plans-out-of-ai-memory)) |
 
 **Write**
 
 | Command | What it does |
 | --- | --- |
 | `llmw new adr\|q\|log "title"` / `new spec\|plan <name> "title"` | Create a document with an automatic number |
+| `llmw note "title" ["body"] [--q\|--log]` | Quick capture: a draft decision (or question, session note) from a title and body |
 | `llmw set <ID> [status] [key=value] [key+=ID]` | Change status or front matter |
 | `llmw supersede <old> <new>` | Replace an old decision with a new one |
 | `llmw answer <Q> <ADR>` | Mark a question as answered by a decision |
@@ -261,6 +284,7 @@ my-wiki/
 | `llmw init` | Link a code repository interactively. `init --wiki [path]` creates a new wiki; `init --hooks` adds hooks to the wiki repo itself |
 | `llmw link <key> --agents claude,gpt,gemini` | Non-interactive `init` |
 | `llmw unlink` | Undo `link` |
+| `llmw upgrade [--dry-run] [--show]` | After updating llmw, update the `llmw` text in `AGENTS.md` (unless someone edited it) and the llmw hooks ([Updating llmw](#updating-llmw)) |
 | `llmw serve [--open]` | Read-only web viewer (below) |
 
 Exit codes worth knowing: `4` means a finished document was about to change without your approval.
@@ -334,6 +358,22 @@ The AI sees `(skill: frontend-design)` next to the document in `llmw context`, `
 | Gemini CLI | `AfterTool` on file and shell tools | right after the tool runs (Gemini cannot add context before a tool) |
 
 The hook only reminds; it never blocks a tool. `llmw check` warns about IDs that are not registered.
+
+## Keeping plans out of AI memory
+
+AI tools keep their own memory: `CLAUDE.md`, `GEMINI.md`, `AGENTS.md`, Claude Code's memory folder. Left alone, an AI writes plans and decisions there out of habit, where other AI tools and later sessions never see them, and the wiki slowly goes unused. llmw keeps them apart without you having to point it out:
+
+1. **A boundary rule.** The `llmw` block in `AGENTS.md` and `llmw guide` tell the AI: plans, decisions, questions and to-dos go in the wiki; memory keeps only how to work (build, commands, code rules) and wiki IDs.
+2. **A memory reminder hook.** When an AI tool is about to write a memory file, the hook adds one line to its context: if this is a plan, write it in the wiki instead. It never blocks the write, since build commands and code rules belong in memory. `llmw memory` lists the files it watches.
+
+   | AI | Hook | When |
+   | --- | --- | --- |
+   | Claude Code | `PreToolUse` on `Write`, `Edit`, `MultiEdit` | before the write |
+   | Codex (GPT) | `PreToolUse` on `apply_patch`, `Bash` (only commands that write a `.md` file) | before the write |
+   | Gemini CLI | `AfterTool` on `write_file`, `replace` | right after the write |
+3. **`llmw note`, as easy as writing memory.** `llmw note "Use SQLite for local storage" "One file, no server."` makes a draft decision; `--q` makes a question. The other template sections stay for later.
+
+Limits: installing llmw adds no hooks; they go into a repository when you run `llmw link` or `llmw init` (in repositories linked with an older llmw, run `llmw upgrade`). Hooks only see files written by AI tools on your computer, so memory kept in the cloud (claude.ai project memory, ChatGPT memory) is out of reach; there only the rule in `AGENTS.md` helps.
 
 ---
 

@@ -1084,58 +1084,46 @@ msgid "%d file(s) changed since the last save"
 msgstr "마지막 저장 뒤 바뀐 파일 %d개"
 
 msgid "%d more changed line(s) not shown"
-msgstr "바뀐 줄 %d개는 더 보이지 않는다"
+msgstr "바뀐 줄 %d개는 더 보이지 않아요"
 
 msgid "%d save(s)"
 msgstr "저장 %d개"
 
-msgid "A newer llmw is out: %d commit(s) ahead, latest %s (%s, %s)."
-msgstr "새 llmw가 있다: 커밋 %d개 앞섬, 최신 %s (%s, %s)."
-
 msgid "Build the new llmw from its source:"
-msgstr "llmw 소스에서 새로 빌드한다:"
+msgstr "llmw 소스에서 새로 빌드해요:"
 
 msgid "Changes to this finished document, newest first."
 msgstr "끝맺은 문서의 수정 이력, 최신순."
 
 msgid "Copy the built files into the wiki:"
-msgstr "빌드한 파일을 위키에 넣는다:"
-
-msgid "Could not check for a new version: %s"
-msgstr "새 버전을 확인하지 못했다: %s"
+msgstr "빌드한 파일을 위키에 넣어요:"
 
 msgid "No saves yet. AI saves the wiki with llmw save."
-msgstr "아직 저장 기록이 없다. AI가 llmw save로 저장한다."
+msgstr "아직 저장 기록이 없어요. AI가 llmw save로 저장해요."
 
 msgid "Not saved yet. AI saves the wiki with llmw save."
-msgstr "아직 저장 전이다. AI가 llmw save로 저장한다."
+msgstr "아직 저장 전이에요. AI가 llmw save로 저장해요."
 
 msgid "Reads the latest commit of the public llmw repository from GitHub. Nothing from the wiki is sent."
-msgstr "공개 llmw 저장소의 최신 커밋을 GitHub에서 읽는다. 위키 내용은 보내지 않는다."
-
-msgid "The latest llmw is %s (%s, %s). This build's version cannot be compared with it."
-msgstr "최신 llmw는 %s (%s, %s)이다. 이 빌드의 버전은 그것과 견줄 수 없다."
+msgstr "누르면 GitHub에서 공개된 최신 llmw를 확인해요. 위키 내용은 보내지 않아요."
 
 msgid "This document is not in any save yet."
-msgstr "이 문서는 아직 저장된 적이 없다."
+msgstr "이 문서는 아직 저장된 적이 없어요."
 
 msgid "This is %s (%s), not the current text."
-msgstr "%s (%s) 시점의 내용이다. 지금 내용이 아니다."
+msgstr "%s (%s) 시점의 내용이에요. 지금 내용이 아니에요."
 
 msgid "This is a finished document: restoring changes its content, so AI needs your approval in your own words."
-msgstr "끝맺은 문서다. 되돌리면 내용이 바뀌므로 AI에게 허락을 직접 말로 줘야 한다."
-
-msgid "This is the latest llmw."
-msgstr "최신 llmw다."
+msgstr "끝맺은 문서예요. 되돌리면 내용이 바뀌므로 AI에게 허락을 직접 말로 줘야 해요."
 
 msgid "This page only shows settings. To change them, ask AI to run the commands below."
-msgstr "이 화면은 보기만 한다. 바꾸려면 아래 명령을 AI에게 맡긴다."
+msgstr "이 화면은 보기만 해요. 바꾸려면 아래 명령을 AI에게 맡겨 주세요."
 
 msgid "Update the text llmw wrote into AGENTS.md:"
-msgstr "llmw가 AGENTS.md에 쓴 안내를 새 판으로 바꾼다:"
+msgstr "llmw가 AGENTS.md에 쓴 안내를 새 판으로 바꿔요:"
 
 msgid "Versions follow this file path; a renamed file starts a new list."
-msgstr "버전은 이 파일 경로를 따른다. 이름이 바뀐 파일은 새로 시작한다."
+msgstr "버전은 이 파일 경로를 따라가요. 이름이 바뀐 파일은 새로 시작해요."
 
 msgid "added"
 msgstr "추가"
@@ -1204,7 +1192,7 @@ msgid "next save"
 msgstr "다음 저장"
 
 msgid "no change in the text"
-msgstr "글 내용은 같다"
+msgstr "글 내용은 같아요"
 
 msgid "not saved"
 msgstr "저장 안 됨"
@@ -1263,9 +1251,6 @@ msgstr "버전"
 msgid "view"
 msgstr "보기"
 
-msgid "wiki"
-msgstr "위키"
-
 msgid "history"
 msgstr "변경 기록"
 
@@ -1273,7 +1258,100 @@ msgid "history (%d)"
 msgstr "변경 기록 %d개"
 
 msgid "Only %s is shown."
-msgstr "%s만 보는 중이다."
+msgstr "%s만 보고 있어요."
 
 msgid "Every save AI made with llmw save, newest first. To see one document's versions, open the document and follow its history link."
-msgstr "AI가 llmw save로 남긴 저장을 최신순으로 보인다. 문서 하나의 버전은 그 문서의 변경 기록 링크로 본다."
+msgstr "AI가 llmw save로 남긴 저장을 최신순으로 보여 줘요. 문서 하나의 버전은 그 문서의 변경 기록 링크에서 볼 수 있어요."
+
+msgid "upgrade [--dry-run] [--show]"
+msgstr "upgrade [--dry-run] [--show]"
+
+msgid "update the llmw text in AGENTS.md and the llmw hooks to this version (never text someone edited)"
+msgstr "AGENTS.md의 llmw 안내와 llmw 훅을 이 판으로 새로 쓰기 (누가 손댄 글은 그대로 두고 알림)"
+
+msgid "(llmw block)"
+msgstr "(llmw 블록)"
+
+msgid "wiki AGENTS.md"
+msgstr "위키 AGENTS.md"
+
+msgid "Add it with `llmw link`"
+msgstr "`llmw link`로 넣으세요"
+
+msgid "Write the text of `llmw upgrade --show` there"
+msgstr "`llmw upgrade --show`의 글을 그 파일에 쓰세요"
+
+msgid "  %s: up to date\n"
+msgstr "  %s: 최신\n"
+
+msgid "~ %s: old version, would update (--dry-run)\n"
+msgstr "~ %s: 옛 판, 새로 쓸 예정 (--dry-run)\n"
+
+msgid "~ %s: updated from an old version\n"
+msgstr "~ %s: 옛 판을 새 판으로 바꿈\n"
+
+msgid "! %s: edited by someone, not changed. See the new text with `llmw upgrade --show` and merge it by hand\n"
+msgstr "! %s: 누군가 손댄 글이라 바꾸지 않음. `llmw upgrade --show`로 새 판을 보고 손으로 합치세요\n"
+
+msgid "! %s: no llmw text. %s\n"
+msgstr "! %s: llmw 안내가 없음. %s\n"
+
+msgid "! %s: the <!-- llmw --> and <!-- /llmw --> marks do not pair up, not changed. Fix them by hand\n"
+msgstr "! %s: <!-- llmw --> 와 <!-- /llmw --> 표시의 짝이 맞지 않아 바꾸지 않음. 손으로 고치세요\n"
+
+msgid "AGENTS.md: the llmw block was edited by someone, so it was left as is. See the new text with `llmw upgrade --show`"
+msgstr "AGENTS.md: llmw 블록을 누군가 손대서 그대로 두었습니다. 새 판은 `llmw upgrade --show`로 보세요"
+
+msgid "AGENTS.md: the <!-- llmw --> and <!-- /llmw --> marks do not pair up, so it was left as is. Fix them by hand"
+msgstr "AGENTS.md: <!-- llmw --> 와 <!-- /llmw --> 표시의 짝이 맞지 않아 그대로 두었습니다. 손으로 고치세요"
+
+msgid "memory [--hook]"
+msgstr "memory [--hook]"
+
+msgid "which files count as AI memory, and the memory/wiki boundary (--hook: reminder when a tool writes one)"
+msgstr "AI 메모리로 보는 파일과 메모리·위키 경계 (--hook: 도구가 메모리 파일을 쓸 때 알림)"
+
+msgid "AI memory files (the hook reminds when an AI tool writes one):"
+msgstr "AI 메모리 파일 (AI 도구가 이 파일을 쓰면 훅이 알림):"
+
+msgid "  files in a memory/ folder under .claude/ (e.g. ~/.claude/projects/*/memory/)"
+msgstr "  .claude/ 아래 memory/ 폴더의 파일 (예: ~/.claude/projects/*/memory/)"
+
+msgid "  files inside the wiki folder are not counted"
+msgstr "  위키 폴더 안의 파일은 빼고 봄"
+
+msgid "note \"title\" [\"body\" | -] [--q | --log] [--summary line]"
+msgstr "note \"제목\" [\"본문\" | -] [--q | --log] [--summary 한줄]"
+
+msgid "quick capture: a draft decision (or --q question, --log session note) from a title and body"
+msgstr "빠른 기록: 제목과 본문으로 초안 결정 만들기 (--q 질문, --log 세션 기록)"
+
+msgid "  draft: fill the other sections later (llmw guide %s). Only the user confirms it (llmw set). Then llmw save\n"
+msgstr "  초안: 나머지 섹션은 나중에 채운다 (llmw guide %s). 확정은 사용자만 (llmw set). 그다음 llmw save\n"
+
+msgid "  %s: llmw hooks up to date\n"
+msgstr "  %s: llmw 훅 최신\n"
+
+msgid "~ %s: llmw hooks are an old version, would update (--dry-run)\n"
+msgstr "~ %s: llmw 훅이 옛 판, 새로 쓸 예정 (--dry-run)\n"
+
+msgid "! %s: %v (not changed)\n"
+msgstr "! %s: %v (바꾸지 않음)\n"
+
+msgid "~ %s: llmw hooks updated\n"
+msgstr "~ %s: llmw 훅을 새 판으로 바꿈\n"
+
+msgid "wiki"
+msgstr "위키"
+
+msgid "Could not check for a new version. Check your internet connection and press the button again. (%s)"
+msgstr "새 판을 확인하지 못했어요. 인터넷 연결을 확인하고 버튼을 다시 눌러 주세요. (%s)"
+
+msgid "Your llmw is up to date. There is nothing to update."
+msgstr "지금 쓰는 llmw가 최신 판이에요. 업데이트할 필요가 없어요."
+
+msgid "Your llmw is a development or test build, so it can't be compared with the published one. The newest published llmw is from %s. To switch to it, follow the update steps below."
+msgstr "지금 쓰는 llmw는 개발·시험용 판이라 공개된 판과 비교할 수 없어요. 가장 최근에 공개된 판은 %s에 나왔어요. 그 판으로 바꾸려면 아래 업데이트 방법을 따라 주세요."
+
+msgid "A new llmw is available (%s). It has %d change(s) your llmw does not have. Update it with the steps below."
+msgstr "새 llmw가 나왔어요 (%s). 지금 판에 없는 변경이 %d개 있어요. 아래 방법으로 업데이트해 주세요."

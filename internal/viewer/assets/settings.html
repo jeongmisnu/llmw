@@ -9,10 +9,10 @@
 <tr><th>{{t "source"}}</th><td><a href="{{.Source}}">{{.Source}}</a></td></tr>
 </table>
 {{with .Update}}{{if .Checked}}<div class="notice">
-{{if .Error}}{{printf (t "Could not check for a new version: %s") .Error}}
-{{else if .Latest}}{{t "This is the latest llmw."}}
-{{else if .Unknown}}{{printf (t "The latest llmw is %s (%s, %s). This build's version cannot be compared with it.") .Head .HeadDate .HeadMsg}}
-{{else}}{{printf (t "A newer llmw is out: %d commit(s) ahead, latest %s (%s, %s).") .Behind .Head .HeadDate .HeadMsg}}{{end}}
+{{if .Error}}{{printf (t "Could not check for a new version. Check your internet connection and press the button again. (%s)") .Error}}
+{{else if .Latest}}{{t "Your llmw is up to date. There is nothing to update."}}
+{{else if .Unknown}}{{printf (t "Your llmw is a development or test build, so it can't be compared with the published one. The newest published llmw is from %s. To switch to it, follow the update steps below.") .HeadDate}}
+{{else}}{{printf (t "A new llmw is available (%s). It has %d change(s) your llmw does not have. Update it with the steps below.") .HeadDate .Behind}}{{end}}
 </div>{{end}}{{end}}
 <form class="filters" action="/settings" method="get"><input type="hidden" name="check" value="1"><button type="submit">{{t "check for a new version"}}</button>
 <span class="where">{{t "Reads the latest commit of the public llmw repository from GitHub. Nothing from the wiki is sent."}}</span></form>

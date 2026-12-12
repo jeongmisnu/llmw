@@ -4,12 +4,13 @@ llmw init — connect a code repository to a wiki project
 Usage:
   llmw init                  run inside a code repository. Asks for the project key and the AI tools you use
   llmw init --wiki [path]    create a new wiki (in the current folder when no path is given)
-  llmw init --hooks          add session start hooks to the wiki repository itself
+  llmw init --hooks          add the llmw hooks to the wiki repository itself
 
 Connecting creates these in the code repository:
   - .llmw-link: the project key this repository uses (commit it)
   - an llmw block in AGENTS.md, and an @AGENTS.md line in CLAUDE.md or GEMINI.md when needed
-  - session start hooks and skill reminder hooks for the AI tools you chose (Claude Code, Codex, Gemini CLI)
+  - session start hooks, skill reminder hooks and memory reminder hooks for the AI tools you chose
+    (Claude Code, Codex, Gemini CLI). See llmw help memory
 Existing content in those files is left alone. llmw unlink undoes it.
 If the project does not exist yet, create it first with llmw project add.
 
@@ -45,6 +46,38 @@ Usage:
 
 Removes .llmw-link, the llmw block in AGENTS.md, and the pointers and hooks llmw added
 from the code repository. Content that llmw did not add stays. Wiki documents are not deleted.
+
+== upgrade
+llmw upgrade — after updating llmw, update the llmw text in AGENTS.md and the llmw hooks
+
+Usage:
+  llmw upgrade [--dry-run] [--show]
+
+Options:
+  --dry-run   show what would change, write nothing
+  --show      print the new text of each file (to merge an edited one by hand)
+
+A new llmw changes llmw guide and llmw context at once, but the text that init and link wrote
+into files stays as it was. upgrade updates it:
+  - in a linked code repository: the llmw block in its AGENTS.md (only the block)
+  - the wiki's own AGENTS.md (the whole file)
+llmw keeps every version of this text it has ever written. A file is updated only when its text
+is exactly one of those versions. If someone edited it, or the <!-- llmw --> marks do not pair
+up, upgrade leaves it as it is and tells you (exit code 1). Text outside the block is never
+changed. link follows the same rule for the block. Run upgrade once in each linked repository.
+When the text is an old version, llmw context says so in one line.
+
+upgrade also brings the hooks up to date. A newer llmw may add a hook (such as the memory
+reminder) or change a hook command, and the settings files that link wrote do not change by
+themselves. upgrade rewrites only llmw's own hook entries, for the AI tools in .llmw-link and the
+tools whose settings file already has an llmw hook; in the wiki, only tools that already have one
+(llmw init --hooks). Other hooks and settings stay as they are. llmw context says so in one line
+when a hook is an old version. Codex asks you to trust a changed hook again in /hooks.
+
+Examples:
+  llmw upgrade --dry-run
+  llmw upgrade
+  llmw upgrade --show
 
 == where
 llmw where — show the wiki, project and language llmw uses
@@ -282,6 +315,74 @@ Examples:
   llmw skill
   llmw skill SPEC-login ADR-0003
   llmw set SPEC-login skill=ui
+
+== memory
+llmw memory — keep plans out of AI memory files
+
+Usage:
+  llmw memory                 the files counted as AI memory, and the boundary rule
+  llmw memory --hook          for AI tool hooks (reads the tool call JSON on stdin)
+
+Options:
+  --hook   used by the hooks that llmw link and llmw init --hooks add. Never fails
+
+AI tools keep their own memory: CLAUDE.md, GEMINI.md, AGENTS.md, Claude Code's memory
+folder and so on. Left alone, an AI writes plans and decisions there out of habit, where
+other AI tools and later sessions do not see them. The rule llmw gives the AI (in the
+AGENTS.md block and llmw guide):
+
+  Plans, decisions, questions and to-dos go in the wiki. Memory keeps only how to work
+  (build, commands, code rules) and wiki IDs.
+
+The memory hook backs the rule up. When an AI tool is about to write a memory file, it
+adds one line to the AI's context: if this is a plan, write it in the wiki instead
+(llmw note). It never blocks the write, because build commands and code rules belong in
+memory. It reminds on every write to a memory file.
+
+Files counted as memory:
+  - CLAUDE.md, CLAUDE.local.md, GEMINI.md, AGENTS.md, AGENTS.override.md, MEMORY.md (any folder)
+  - files in a memory/ folder under .claude/ (e.g. ~/.claude/projects/*/memory/)
+  Files inside the wiki folder are not counted; llmw manages those.
+
+When it runs:
+  Claude Code   before Write, Edit, MultiEdit
+  Codex         before apply_patch, and Bash commands that write a .md file (>, >>, tee)
+  Gemini CLI    right after write_file, replace (Gemini cannot add context before a tool)
+
+Limits:
+  - Installing llmw adds no hooks. The hooks go into a code repository's tool settings
+    when you run llmw link (or llmw init). In repositories linked with an older llmw,
+    run llmw upgrade (or llmw link again)
+  - Hooks only see files the AI tool writes on this computer. Memory kept in the cloud
+    (for example claude.ai project memory or ChatGPT memory) is out of llmw's reach; there
+    only the rule in AGENTS.md helps
+
+Examples:
+  llmw memory
+  llmw link myapp --agents claude,gemini
+
+== note
+llmw note — quick capture: a draft document from a title and body
+
+Usage:
+  llmw note "title" ["body" | -] [--q | --log] [--summary line]
+
+Options:
+  --q              make an open question (Q) instead of a decision
+  --log            make a session note (LOG) instead of a decision
+  --summary <line> the INDEX line (default: the title)
+
+Writing to the wiki should be as easy as writing to memory. note makes a draft decision
+(ADR, status proposed) by default. The body goes into the first section of the template
+(Decision, or Question with --q); the other sections stay for later. When the first
+argument has line breaks, its first line is the title and the rest is the body.
+- reads the body from stdin. Only the user confirms a decision (llmw set <ID> confirmed).
+Save with llmw save as usual.
+
+Examples:
+  llmw note "Use SQLite for local storage" "One file, no server. Revisit past 1 GB."
+  llmw note --q "Do we support offline mode?"
+  git log -1 --format=%B | llmw note "Release notes format" -
 
 == guide
 llmw guide — a short guide for AI

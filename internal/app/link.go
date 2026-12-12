@@ -68,7 +68,7 @@ func targetFor(agent string) *hookTarget {
 	return nil
 }
 
-// hookKind는 llmw가 넣는 훅 하나: 세션 시작 맥락(context) 또는 문서별 스킬 알림(skill).
+// hookKind는 llmw가 넣는 훅 하나: 세션 시작 맥락(context), 문서별 스킬 알림(skill), 메모리 파일 쓰기 알림(memory, memory.go).
 type hookKind struct {
 	marker string                    // 우리 훅인지 알아보는 명령 조각
 	name   string                    // Gemini 훅 이름
@@ -112,7 +112,7 @@ var (
 		},
 		args: func(hookTarget) string { return "skill --hook" },
 	}
-	hookKinds = []hookKind{sessionHook, skillHook}
+	hookKinds = []hookKind{sessionHook, skillHook, memoryHook}
 )
 
 // HookCommand는 훅 명령. 위키 저장소 안이면 그 저장소의 cli/bin/llmw, 코드 저장소면 PATH의 llmw → 위키 클론 순서로 찾고,
@@ -327,9 +327,16 @@ func doLink(e *Env, key string, agents []string, path string) int {
 		link += "path: " + path + "\n"
 	}
 	link += "agents: " + wiki.FormatList(agents) + "\n"
-	steps := []struct{ p, text string }{
-		{filepath.Join(repo, locate.LinkFile), link},
-		{filepath.Join(repo, "AGENTS.md"), upsertBlock(readOrEmpty(filepath.Join(repo, "AGENTS.md")), AgentsBlock(key))},
+	steps := []struct{ p, text string }{{filepath.Join(repo, locate.LinkFile), link}}
+	oldKey := ""
+	if l, err := locate.ReadLink(filepath.Join(repo, locate.LinkFile)); err == nil {
+		oldKey = l.Key
+	}
+	// 손댄 블록은 덮어쓰지 않는다 (SPEC-agents-upgrade). 나머지 연결은 그대로 한다.
+	if text, err := linkBlock(readOrEmpty(filepath.Join(repo, "AGENTS.md")), key, oldKey); err != nil {
+		fmt.Fprintln(e.Out, "  "+err.Error())
+	} else {
+		steps = append(steps, struct{ p, text string }{filepath.Join(repo, "AGENTS.md"), text})
 	}
 	for _, a := range agents {
 		if f := Agents[a]; f != "" {
