@@ -9,8 +9,8 @@ export default function Server() {
           <span className="soon"><T en="Enterprise edition · coming soon" ko="엔터프라이즈 에디션 · 공개 예정" /></span>
           <h1><T en="llmw Server" ko="llmw 서버 버전" /></h1>
           <p className="lead"><T
-            en="A self-hosted llmw that individuals and companies install on their own servers, the way many teams run their own GitLab. Your plans stay on machines you control."
-            ko="개인과 기업이 자기 서버에 설치해 쓰는 설치형 llmw입니다. 많은 팀이 GitLab을 직접 설치해 쓰듯이, 기획은 내가 관리하는 서버에만 남습니다." /></p>
+            en="A self-hosted llmw that individuals and companies install on their own servers, so the whole team shares one wiki. Your plans stay on machines you control."
+            ko="개인과 기업이 자기 서버에 설치해 쓰는 설치형 llmw입니다. 팀 전체가 위키 하나를 함께 쓰고, 기획은 내가 관리하는 서버에만 남습니다." /></p>
           <div className="btns">
             <a className="btn main" href={REPO}><T en="Watch on GitHub for news" ko="GitHub에서 소식 받기" /></a>
             <a className="btn" href="start.html"><T en="Start with llmw today" ko="지금 llmw 시작하기" /></a>
@@ -26,15 +26,15 @@ export default function Server() {
           <div>
             <h2><T en="Two editions, both free" ko="두 가지 에디션, 모두 무료" /></h2>
             <p className="mute"><T
-              en="Like GitLab, llmw comes in an open source edition and an enterprise edition. llmw Server is the enterprise edition. Both are free to use."
-              ko="GitLab처럼 llmw에도 오픈소스 에디션과 엔터프라이즈 에디션이 있습니다. llmw 서버 버전이 엔터프라이즈 에디션이고, 둘 다 무료로 쓸 수 있습니다." /></p>
+              en="llmw comes in two editions: an open source edition for your own computer, and an enterprise edition you install on a server. llmw Server is the enterprise edition. Both are free to use."
+              ko="llmw는 내 컴퓨터에서 쓰는 오픈소스 에디션과 서버에 설치해 쓰는 엔터프라이즈 에디션, 두 가지로 나옵니다. llmw 서버 버전이 엔터프라이즈 에디션이고, 둘 다 무료로 쓸 수 있습니다." /></p>
           </div>
           <div className="rows">
             <div>
               <h3>llmw</h3>
               <p><T
-                en="The llmw you install today. Free and open source under the MIT License, like GitLab's Community Edition."
-                ko="지금 설치해 쓰는 llmw입니다. GitLab Community Edition처럼 무료이며 MIT 라이선스의 오픈소스입니다." /></p>
+                en="The llmw you install today. This is the open source edition: free, with its code public under the MIT License."
+                ko="지금 설치해 쓰는 llmw입니다. 오픈소스 에디션으로, 무료이며 코드는 MIT 라이선스로 공개되어 있습니다." /></p>
             </div>
             <div>
               <h3><T en="llmw Server · enterprise edition" ko="llmw 서버 버전 · 엔터프라이즈 에디션" /></h3>
