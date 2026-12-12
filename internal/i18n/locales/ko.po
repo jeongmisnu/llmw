@@ -1880,3 +1880,21 @@ msgstr "위키 설정"
 
 msgid "your settings"
 msgstr "사용자 설정"
+
+msgid "Dark"
+msgstr "어둡게"
+
+msgid "Light or dark?"
+msgstr "밝게, 어둡게?"
+
+msgid "Light"
+msgstr "밝게"
+
+msgid "Viewer theme"
+msgstr "뷰어 테마"
+
+msgid "preset and light or dark (same as llmw theme)"
+msgstr "프리셋과 밝게·어둡게 (llmw theme과 같음)"
+
+msgid "theme: %s, %s. Reload the viewer to see it"
+msgstr "테마: %s, %s. 뷰어를 새로고침하면 보입니다"
