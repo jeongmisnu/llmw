@@ -304,6 +304,8 @@ ol.steps { padding-left: 22px; font-size: 14px; } ol.steps li { margin: 4px 0; }
   .stat span { font-size: 0.8rem; }
 }
 
+/* 긴 목록: 범위 화면은 앞부분만, "모두 보기"로 전체 목록 화면 (list.go) */
+.more { display: inline-block; margin-top: 10px; font-size: 0.9333rem; font-weight: 600; }
 /* 테마 화면 */
 .notice { background: var(--ok-bg); color: var(--ok); padding: 8px 12px; border-radius: 6px; margin: 10px 0; }
 .themeform { max-width: 640px; }

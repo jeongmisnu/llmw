@@ -16,7 +16,7 @@
 {{if .Attention}}<section id="attention" class="attention">
   <h2>{{t "needs your judgment"}}</h2>
   <div class="cols">
-  {{range .Attention}}<div><h3>{{.Name}} <small>{{printf (t "%d item(s)") (len .Rows)}} · {{.Note}}</small></h3>{{template "rows" .Rows}}</div>{{end}}
+  {{range .Attention}}<div><h3>{{.Name}} <small>{{printf (t "%d item(s)") .Total}} · {{.Note}}</small></h3>{{template "rows" .Rows}}{{template "more" .}}</div>{{end}}
   </div>
 </section>{{end}}
 
@@ -39,7 +39,9 @@
 
 {{if eq .Key "common"}}<h2 class="part">{{t "common (applies to every project)"}}</h2>{{end}}
 {{range .Groups}}<section>
-  {{if .Collapsed}}<details><summary><h2>{{.Name}} <small>{{printf (t "%d item(s)") (len .Rows)}}{{if .Note}} · {{.Note}}{{end}}</small></h2></summary>{{template "rows" .Rows}}</details>
-  {{else}}<h2>{{.Name}} <small>{{printf (t "%d item(s)") (len .Rows)}}{{if .Note}} · {{.Note}}{{end}}</small></h2>{{template "rows" .Rows}}{{end}}
+  {{if .Collapsed}}<details><summary><h2>{{.Name}} <small>{{printf (t "%d item(s)") .Total}}{{if .Note}} · {{.Note}}{{end}}</small></h2></summary>{{template "rows" .Rows}}{{template "more" .}}</details>
+  {{else}}<h2>{{.Name}} <small>{{printf (t "%d item(s)") .Total}}{{if .Note}} · {{.Note}}{{end}}</small></h2>{{template "rows" .Rows}}{{template "more" .}}{{end}}
 </section>{{end}}
 {{end}}{{template "bottom" .}}{{end}}
+
+{{define "more"}}{{if .More}}<a class="more" href="{{.More}}">{{printf (t "see all %d") .Total}}</a>{{end}}{{end}}

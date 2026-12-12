@@ -1,0 +1,8 @@
+{{define "list"}}{{template "top" .}}{{with .Body}}
+<header class="head">
+  <div class="crumb"><a href="/">{{t "common"}}</a>{{if ne .Key "common"}} / <a href="{{.Back}}">{{.Key}}</a>{{end}}</div>
+  <h1>{{.Group.Name}} <small>{{printf (t "%d item(s)") .Group.Total}}{{if .Group.Note}} · {{.Group.Note}}{{end}}</small></h1>
+  <p class="meta-line"><a href="{{.Back}}">{{printf (t "back to %s") .ScopeTitle}}</a></p>
+</header>
+<section>{{template "rows" .Group.Rows}}</section>
+{{end}}{{template "bottom" .}}{{end}}

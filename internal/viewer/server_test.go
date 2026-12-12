@@ -77,3 +77,35 @@ func TestServer(t *testing.T) {
 		t.Errorf("CSP: %q", csp)
 	}
 }
+
+func TestListMore(t *testing.T) {
+	root, _ := filepath.Abs("../wiki/testdata/fixture")
+	s, err := New(root, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := s.Handler()
+	old := listMax
+	listMax = 1
+	defer func() { listMax = old }()
+	_, home := get(t, h, "GET", "/")
+	if !strings.Contains(home, `href="/s/common/list/`) {
+		t.Errorf("home has no see-all link")
+	}
+	for _, c := range []struct {
+		url  string
+		code int
+		want string
+	}{
+		{"/s/common/list/all-open", 200, "qq:Q-0001"},
+		{"/s/myapp/list/confirmed", 200, "myapp 결정"},
+		{"/s/myapp/list/nope", 404, ""},
+		{"/s/nope/list/confirmed", 404, ""},
+	} {
+		code, body := get(t, h, "GET", c.url)
+		if code != c.code || !strings.Contains(body, c.want) {
+			t.Errorf("%s: %d, want %d with %q", c.url, code, c.code, c.want)
+		}
+	}
+}
+
