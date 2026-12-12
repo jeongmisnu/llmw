@@ -31,13 +31,32 @@ function Notice() {
   );
 }
 
+function Mark() {
+  return (
+    <svg className="mark" viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+      <rect x="4" y="3" width="24" height="26" rx="3" fill="none" stroke="currentColor" strokeWidth="2.4" />
+      <g fill="currentColor">
+        <rect x="4" y="15" width="24" height="2.4" />
+        <rect x="8" y="7" width="3.4" height="8" />
+        <rect x="17.2" y="6.4" width="3.4" height="8.6" />
+        <rect x="8" y="24" width="12" height="2.4" />
+        <rect x="9.4" y="20.6" width="10" height="2.4" />
+      </g>
+      <g fill="var(--mark)">
+        <rect x="12.6" y="9" width="3.4" height="6" />
+        <rect x="21.6" y="19.4" width="3.4" height="7" />
+      </g>
+    </svg>
+  );
+}
+
 export default function Layout({ page, children }) {
   return (
     <>
       {page !== 'server' && <Notice />}
       <header className="bar">
         <div className="in">
-          <a className="brand" href="index.html">llmw</a>
+          <a className="brand" href="index.html"><Mark />llmw</a>
           <nav className="menu" aria-label="Main">
             {MENU.map((m) => (
               <a key={m.page} href={`${m.page}.html`} aria-current={m.page === page ? 'page' : undefined}>
@@ -55,7 +74,7 @@ export default function Layout({ page, children }) {
       <footer>
         <div className="in">
           <div>
-            <a className="brand" href="index.html">llmw</a>
+            <a className="brand" href="index.html"><Mark />llmw</a>
             <div><T en="Free and open source under the MIT License." ko="무료이며 MIT 라이선스의 오픈소스입니다." /></div>
           </div>
           <div>
