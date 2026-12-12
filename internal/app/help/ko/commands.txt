@@ -119,19 +119,34 @@ summary와 TL;DR을 채웁니다.
 llmw serve — 브라우저로 위키 보기 (읽기 전용)
 
 사용법:
-  llmw serve [--addr 127.0.0.1:8070] [--open]
+  llmw serve [--addr 127.0.0.1:8070] [--open] [--theme <프리셋>]
 
 옵션:
-  --addr <주소>   들을 주소 (기본 127.0.0.1:8070, 이 컴퓨터에서만)
-  --open          브라우저를 엽니다
+  --addr <주소>       들을 주소 (기본 127.0.0.1:8070, 이 컴퓨터에서만)
+  --open              브라우저를 엽니다
+  --theme <프리셋>    이번 실행에만 테마 써 보기: default, paper, contrast, compact
 
 볼 수 있는 것: 프로젝트·상태별 문서 목록, 문서 본문과 연결된 문서, 연결 그래프(/graph),
 여러 낱말 검색. 고치는 기능은 없습니다. 쓰기는 AI가 llmw로 해야 머리말, INDEX,
 수정 이력이 어긋나지 않습니다.
 인증이 없으므로 127.0.0.1 밖으로 열지 마세요. 종료는 Ctrl+C.
 
+테마: 사용자 설정(~/.config/llmw/config)이나 위키 .llmw/config에 `theme` 줄을 넣습니다.
+사용자 설정이 위키 설정보다 먼저입니다. 새로고침하면 반영됩니다.
+  theme: paper                  프리셋: default, paper, contrast, compact
+  theme.accent: #1d6b5f         라이트 모드 색 (bg, panel, fg, muted, line, accent,
+  theme.dark.accent: #7cc4b6    code, ok, warn, info, off, bad, *-bg). dark.는 다크 모드 색
+  theme.font-body: Georgia, serif   설치된 글꼴만 (font-mono도)
+  theme.font-size: 16px         10px~32px. theme.line-height: 1.8
+  theme.density: compact        또는 comfortable
+  theme.mode: dark              auto(시스템 따라감), light, dark
+  theme.content-width: 900px    읽기 너비. theme.side-width: 280px
+  theme.css: ~/.config/llmw/viewer.css   내 CSS 파일 (@import·url() 안 됨)
+잘못된 값과 낮은 대비는 화면 맨 아래에 나옵니다.
+
 예:
   llmw serve --open
+  llmw serve --theme contrast
   llmw serve --wiki ~/my-wiki --addr 127.0.0.1:9000
 
 == status

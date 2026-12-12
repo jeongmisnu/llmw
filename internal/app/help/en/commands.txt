@@ -120,19 +120,34 @@ Examples:
 llmw serve — view the wiki in a browser (read-only)
 
 Usage:
-  llmw serve [--addr 127.0.0.1:8070] [--open]
+  llmw serve [--addr 127.0.0.1:8070] [--open] [--theme <preset>]
 
 Options:
   --addr <address>   address to listen on (default 127.0.0.1:8070, this computer only)
   --open             open a browser
+  --theme <preset>   try a theme for this run: default, paper, contrast, compact
 
 What you can see: documents by project and status, document bodies with their linked documents,
 a link graph (/graph), and multi-word search. Nothing can be edited there. Writing goes
 through llmw, by the AI, so that front matter, INDEX and change history stay consistent.
 There is no authentication, so do not open it beyond 127.0.0.1. Press Ctrl+C to stop.
 
+Themes: put `theme` lines in your user config (~/.config/llmw/config) or in the
+wiki's .llmw/config. Yours win over the wiki's. Changes show on reload.
+  theme: paper                  preset: default, paper, contrast, compact
+  theme.accent: #1d6b5f         a light-mode color (bg, panel, fg, muted, line,
+  theme.dark.accent: #7cc4b6    accent, code, ok, warn, info, off, bad, *-bg); dark. for dark mode
+  theme.font-body: Georgia, serif   installed fonts only (also font-mono)
+  theme.font-size: 16px         10px to 32px; theme.line-height: 1.8
+  theme.density: compact        or comfortable
+  theme.mode: dark              auto (follow the system), light or dark
+  theme.content-width: 900px    reading width; theme.side-width: 280px
+  theme.css: ~/.config/llmw/viewer.css   your own CSS (no @import or url())
+Bad values and low contrast are listed at the bottom of each page.
+
 Examples:
   llmw serve --open
+  llmw serve --theme contrast
   llmw serve --wiki ~/my-wiki --addr 127.0.0.1:9000
 
 == status

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{.Title}} · {{t "LLM wiki"}}</title>
 <link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/theme.css">
 </head>
 <body>
 <aside class="side">
@@ -36,6 +37,7 @@
 {{end}}
 
 {{define "bottom"}}
+{{if .ThemeWarnings}}<details class="warnings"><summary>{{printf (t "%d theme warning(s)") (len .ThemeWarnings)}}</summary><ul>{{range .ThemeWarnings}}<li>{{.}}</li>{{end}}</ul></details>{{end}}
 {{if .Warnings}}<details class="warnings"><summary>{{printf (t "%d check warning(s)") (len .Warnings)}}</summary><ul>{{range .Warnings}}<li>{{.}}</li>{{end}}</ul></details>{{end}}
 </main>
 <script src="/static/app.js" defer></script>

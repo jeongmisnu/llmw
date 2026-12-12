@@ -26,7 +26,11 @@ var assets embed.FS
 type Server struct {
 	Root    string
 	Version string
-	tmpl    *template.Template
+	// ThemeFlag는 serve --theme 값 (프리셋 이름). 비면 설정을 따른다.
+	ThemeFlag string
+	// UserConfig는 사용자 설정 파일 (theme 줄을 읽는다). 비면 읽지 않는다.
+	UserConfig string
+	tmpl       *template.Template
 }
 
 // New는 뷰어를 만든다.
@@ -35,13 +39,14 @@ func New(root, version string) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Server{Root: root, Version: version, tmpl: t}, nil
+	return &Server{Root: root, Version: version, UserConfig: i18n.ConfigFile(nil), tmpl: t}, nil
 }
 
 // Handler는 라우팅된 http.Handler. 쓰기 메서드는 모두 405.
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	static, _ := fs.Sub(assets, "assets")
+	mux.HandleFunc("GET /static/theme.css", s.themeCSS)
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(static)))
 	mux.HandleFunc("GET /{$}", s.home)
 	mux.HandleFunc("GET /s/{key}", s.scope)
@@ -84,7 +89,9 @@ type page struct {
 	Nav      []scopeNav
 	Query    string
 	Warnings []string
-	Body     any
+	// ThemeWarnings는 테마 설정 문제 (잘못된 값, 낮은 대비, 읽을 수 없는 CSS 파일).
+	ThemeWarnings []string
+	Body          any
 }
 
 // linkRow는 연결된 문서 한 줄. Via는 어디서 가리키는지 (머리말 필드 이름 또는 "본문").
@@ -289,6 +296,9 @@ func (s *Server) render(w http.ResponseWriter, name string, p page) {
 
 func (s *Server) base(wk *wiki.Wiki, title, current string) page {
 	p := page{Title: title, Version: s.Version, Root: s.Root, Warnings: wk.Warnings}
+	th := s.Theme()
+	_, cssWarns := th.CSS()
+	p.ThemeWarnings = append(th.Warnings, cssWarns...)
 	for _, sc := range wk.Scopes {
 		p.Nav = append(p.Nav, navOf(sc, current))
 	}
@@ -689,4 +699,15 @@ func (l *linker) RelLink(target string) string {
 		return "/raw/" + rel
 	}
 	return ""
+}
+
+// Theme은 지금 설정으로 만든 테마. 요청마다 설정을 다시 읽어 새로고침하면 반영된다.
+func (s *Server) Theme() *Theme {
+	return LoadTheme(ThemeConfig{Flag: s.ThemeFlag, UserConfig: s.UserConfig, WikiRoot: s.Root})
+}
+
+func (s *Server) themeCSS(w http.ResponseWriter, r *http.Request) {
+	css, _ := s.Theme().CSS()
+	w.Header().Set("Content-Type", "text/css; charset=utf-8")
+	fmt.Fprint(w, css)
 }

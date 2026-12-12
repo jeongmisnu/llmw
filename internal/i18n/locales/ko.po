@@ -879,8 +879,8 @@ msgstr "guide [adr|q|spec|plan|log|rules]"
 msgid "unlink"
 msgstr "unlink"
 
-msgid "serve [--addr 127.0.0.1:8070] [--open]"
-msgstr "serve [--addr 127.0.0.1:8070] [--open]"
+msgid "serve [--addr 127.0.0.1:8070] [--open] [--theme <preset>]"
+msgstr "serve [--addr 127.0.0.1:8070] [--open] [--theme <프리셋>]"
 
 msgid "answer <Q-ID> <ADR-ID>"
 msgstr "answer <Q-ID> <ADR-ID>"
@@ -1102,3 +1102,58 @@ msgstr "빠른 기록: 제목과 본문으로 초안 결정 만들기 (--q 질�
 
 msgid "  draft: fill the other sections later (llmw guide %s). Only the user confirms it (llmw set). Then llmw save\n"
 msgstr "  초안: 나머지 섹션은 나중에 채운다 (llmw guide %s). 확정은 사용자만 (llmw set). 그다음 llmw save\n"
+
+# viewer theme
+msgid "unknown theme %q (presets: %s)\n"
+msgstr "모르는 테마 %q (프리셋: %s)\n"
+
+msgid "%d theme warning(s)"
+msgstr "테마 경고 %d개"
+
+msgid "%q is not a color (#rrggbb, rgb() or hsl())"
+msgstr "%q는 색이 아닙니다 (#rrggbb, rgb(), hsl())"
+
+msgid "%q is not a length (px, rem, em, ch or %%)"
+msgstr "%q는 길이가 아닙니다 (px, rem, em, ch, %%)"
+
+msgid "%q is not a list of font names"
+msgstr "%q는 글꼴 이름 목록이 아닙니다"
+
+msgid "%q is not a number between 1 and 3"
+msgstr "%q는 1~3 사이 숫자가 아닙니다"
+
+msgid "%q is not a size between 10px and 32px"
+msgstr "%q는 10px~32px 사이 크기가 아닙니다"
+
+msgid "%q is not auto, light or dark"
+msgstr "%q는 auto, light, dark 중 하나가 아닙니다"
+
+msgid "%q is not comfortable or compact"
+msgstr "%q는 comfortable, compact 중 하나가 아닙니다"
+
+msgid "dark"
+msgstr "다크"
+
+msgid "light"
+msgstr "라이트"
+
+msgid "theme (%s): %s on %s has contrast %.1f:1, below %.1f:1"
+msgstr "테마(%s): 글자 %s와 배경 %s의 대비가 %.1f:1로 %.1f:1보다 낮습니다"
+
+msgid "theme: %s is larger than 256 KB, not used"
+msgstr "테마: %s가 256KB보다 커서 쓰지 않습니다"
+
+msgid "theme: %s: %s"
+msgstr "테마: %s: %s"
+
+msgid "theme: %s: removed @import, url() and escapes (outside resources are not loaded)"
+msgstr "테마: %s: @import, url(), 이스케이프를 뺐습니다 (외부 리소스는 불러오지 않습니다)"
+
+msgid "theme: cannot read %s"
+msgstr "테마: %s를 읽을 수 없습니다"
+
+msgid "theme: unknown preset %q (presets: %s)"
+msgstr "테마: 모르는 프리셋 %q (프리셋: %s)"
+
+msgid "unknown key"
+msgstr "모르는 키"
