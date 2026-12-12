@@ -1,0 +1,54 @@
+name: test
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - run: go vet ./...
+      - run: go test ./...
+      # Show which shells the hook commands were run in (Git Bash, PowerShell 5.1, pwsh, cmd on Windows).
+      - run: go test -v -count=1 -run "TestHookCommandsInShells|TestCodexWindowsCommand" ./internal/app
+  # Build every binary, put them in a new wiki with ./vendor.sh, and run the launchers.
+  launchers:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - run: go run ./cmd/llmw init --wiki "$RUNNER_TEMP/wiki"
+      - run: ./vendor.sh "$RUNNER_TEMP/wiki"
+      - run: |
+          "$RUNNER_TEMP/wiki/cli/bin/llmw" --version
+          "$RUNNER_TEMP/wiki/cli/bin/llmw" where --wiki "$RUNNER_TEMP/wiki"
+      - if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          "%RUNNER_TEMP%\wiki\cli\bin\llmw.cmd" --version || exit /b 1
+          "%RUNNER_TEMP%\wiki\cli\bin\llmw.cmd" where --wiki "%RUNNER_TEMP%\wiki" || exit /b 1
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          & "$env:RUNNER_TEMP\wiki\cli\bin\llmw-windows-amd64.exe" --version
+          if ($LASTEXITCODE -ne 0) { exit 1 }

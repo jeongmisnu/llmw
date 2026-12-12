@@ -1,0 +1,41 @@
+name: Feature request
+description: Suggest something llmw should do, or do differently.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea. You can write in any language.
+
+        Please do not paste the contents of your wiki documents or your own plans. An issue is public.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is inconvenient now
+      description: What were you trying to do, and what got in the way?
+    validations:
+      required: true
+  - type: textarea
+    id: wanted
+    attributes:
+      label: What you would like llmw to do
+      description: The behavior you want. A sample command or output helps.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you tried
+      description: Optional. Workarounds or other ways you considered.
+  - type: dropdown
+    id: ai-tool
+    attributes:
+      label: AI tool
+      description: Optional. Which AI tool does this matter for?
+      multiple: true
+      options:
+        - Claude Code
+        - Codex (GPT)
+        - Gemini CLI
+        - Not specific to one tool
+        - Other

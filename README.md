@@ -10,7 +10,7 @@ A small CLI that gives AI coding tools a memory of your plans and decisions.
 > **Changed in this version:** earlier versions ran `git pull` and `git push` in `llmw sync`, so a wiki with a remote was uploaded to it. That is gone: `llmw sync` has been removed and `llmw save` never leaves your computer. If you used an earlier version, check whether your wiki has a remote (`git -C <wiki> remote -v`), remove it or the remote copy if you did not want it there, and run `llmw import-git` once to keep your history.
 
 > **Early release.** This is the tool as its author uses it every day, opened early to hear what other users think. Expect rough edges.
-> **Language:** help, messages, errors and the web viewer come in **English** (default) and **Korean**. Pick one with `--lang ko`, `LLMW_LANG=ko`, or a `lang: ko` line in `~/.config/llmw/config`; otherwise `llmw` follows your system locale (`LANG=ko_KR.UTF-8` → Korean). See `llmw help lang`.
+> **Language:** help, messages, errors and the web viewer come in **English** (default) and **Korean**. Pick one with `--lang ko`, `LLMW_LANG=ko`, or a `lang: ko` line in `~/.config/llmw/config`; otherwise `llmw` follows your system locale (`LANG=ko_KR.UTF-8` → Korean; on Windows, the Windows display language). See `llmw help lang`.
 > Each wiki also has its own language (`lang:` in `.llmw/config`) for what llmw writes into it and what the AI reads: templates, `INDEX.md`, change history, `llmw guide` and `llmw context`. `llmw init --wiki` uses your output language. Example wikis: [`example/`](example/) in English, [`example-ko/`](example-ko/) in Korean. Want another language? See [TRANSLATING.md](TRANSLATING.md).
 
 ---
@@ -26,6 +26,7 @@ A small CLI that gives AI coding tools a memory of your plans and decisions.
 - [Viewing the wiki in a browser](#viewing-the-wiki-in-a-browser)
 - [Session start hooks](#session-start-hooks)
 - [Skills per document](#skills-per-document)
+- [Keeping plans out of AI memory](#keeping-plans-out-of-ai-memory)
 - [Safety for finished documents](#safety-for-finished-documents)
 - [Saving and history without git](#saving-and-history-without-git)
 - [Writing rules](#writing-rules)
@@ -97,8 +98,8 @@ Or build from source:
 git clone https://github.com/jeongmisnu/llmw
 cd llmw
 go run ./cmd/llmw help     # run without installing
-./build.sh                 # vet, test, and build Linux/macOS binaries into dist/
-./vendor.sh ~/my-wiki      # build, then copy the binaries and a launcher into ~/my-wiki/cli/bin
+./build.sh                 # vet, test, and build Linux, macOS and Windows binaries into dist/
+./vendor.sh ~/my-wiki      # build, then copy the binaries and launchers into ~/my-wiki/cli/bin
 ```
 
 Tests: `go test ./...`
@@ -113,6 +114,23 @@ llmw upgrade
 ```
 
 `llmw` keeps every version of that text it has ever written, so it only replaces text that is exactly one of them. If you or another AI edited it, or the `<!-- llmw -->` marks do not pair up, `upgrade` leaves the file as it is and tells you; `llmw upgrade --show` prints the new text so you can merge it by hand. Text outside the block is never touched, and `llmw link` follows the same rule. When the text is an old version, `llmw context` says so in one line. Run `upgrade` once in each linked repository.
+
+### Windows
+
+`llmw` runs on Windows 10 and 11 (x64; an ARM64 build is included too) in PowerShell, Command Prompt and Git Bash.
+
+1. Install Go from [go.dev/dl](https://go.dev/dl/), then in PowerShell:
+
+   ```powershell
+   go install github.com/jeongmisnu/llmw/cmd/llmw@latest
+   llmw --version
+   ```
+
+   `go install` puts `llmw.exe` in `%USERPROFILE%\go\bin`, which the Go installer adds to `PATH`. If `llmw` is not found, open a new terminal.
+2. Paths work either way: `llmw init --wiki C:\Users\me\my-wiki` or `llmw init --wiki ~/my-wiki` (`~` is your user folder, `C:\Users\<you>`). The settings file is `%USERPROFILE%\.config\llmw\config`.
+3. To build from source, run `./build.sh` and `./vendor.sh` in Git Bash (comes with [Git for Windows](https://gitforwindows.org/)). `vendor.sh` adds `cli\bin\llmw.cmd`, so `cli\bin\llmw` works from PowerShell and Command Prompt too.
+
+Session start hooks work on Windows as well (see [Session start hooks](#session-start-hooks)).
 
 ---
 
@@ -133,7 +151,7 @@ llmw init                                   # asks for the project key and which
 llmw link myapp --agents claude,gpt,gemini  # same thing, no questions (for scripts and AI)
 ```
 
-This writes `.llmw-link`, an `llmw` block in `AGENTS.md`, `CLAUDE.md` / `GEMINI.md` pointers as needed, the session start hooks and the [skill reminder hooks](#skills-per-document). `llmw unlink` removes them again. Existing content in those files is left alone.
+This writes `.llmw-link`, an `llmw` block in `AGENTS.md`, `CLAUDE.md` / `GEMINI.md` pointers as needed, the session start hooks, the [skill reminder hooks](#skills-per-document) and the [memory reminder hooks](#keeping-plans-out-of-ai-memory). `llmw unlink` removes them again. Existing content in those files is left alone.
 
 **3. Day to day you mostly talk; the AI runs the commands.** A typical session looks like:
 
@@ -222,12 +240,14 @@ my-wiki/
 | `llmw log [<ID>]` | Decision timeline; with an ID, its supersede chain, edit history and related sessions |
 | `llmw path <ID>` | File path of a document |
 | `llmw skill [<ID>...]` | Skills registered for the scope, or the skills of documents (below) |
+| `llmw memory` | Files counted as AI memory, and the memory/wiki boundary ([below](#keeping-plans-out-of-ai-memory)) |
 
 **Write**
 
 | Command | What it does |
 | --- | --- |
 | `llmw new adr\|q\|log "title"` / `new spec\|plan <name> "title"` | Create a document with an automatic number |
+| `llmw note "title" ["body"] [--q\|--log]` | Quick capture: a draft decision (or question, session note) from a title and body |
 | `llmw set <ID> [status] [key=value] [key+=ID]` | Change status or front matter |
 | `llmw supersede <old> <new>` | Replace an old decision with a new one |
 | `llmw answer <Q> <ADR>` | Mark a question as answered by a decision |
@@ -291,7 +311,17 @@ So that you never have to say "read the wiki first", `llmw init` installs a sess
 | Codex (GPT) | reads `AGENTS.md` directly | `.codex/hooks.json` | **Trust it once in Codex with `/hooks`**, otherwise it does not run |
 | Gemini CLI | `GEMINI.md` → `@AGENTS.md` | `.gemini/settings.json` | Uses `llmw context --hook-json` |
 
-The hook looks for `llmw` on `PATH`, then `cli/bin/llmw` inside the wiki folder (handy for cloud sessions that work on the connected wiki folder: run `./vendor.sh <wiki-folder>` from the llmw source to build the binaries and a launcher into the wiki's `cli/bin/`; run it again to update). If neither exists or anything fails, it exits quietly and never blocks the session.
+The hook looks for `llmw` on `PATH`, then `cli/bin/llmw` inside the wiki folder (handy for cloud sessions that work on the connected wiki folder: run `./vendor.sh <wiki-folder>` from the llmw source to build the binaries and launchers into the wiki's `cli/bin/`; run it again to update). If neither exists or anything fails, it exits quietly and never blocks the session.
+
+The hook files are committed, so one repository can be shared by users on macOS, Linux and Windows. Each AI runs hooks in a different shell on Windows, and the hooks are written for all of them:
+
+| AI | Shell on Windows | What llmw writes |
+| --- | --- | --- |
+| Claude Code | Git Bash, or PowerShell when Git Bash is not installed | one command that both sh and PowerShell can run |
+| Gemini CLI | PowerShell | the same command as Claude Code |
+| Codex | Command Prompt (`cmd.exe`) | a separate `commandWindows` command |
+
+On Windows, the simplest setup is to have `llmw` on `PATH` (`go install` does this). Repositories linked with an older llmw get the Windows-ready hooks when you run `llmw link` (or `llmw init`) again.
 
 ---
 
@@ -319,6 +349,22 @@ The AI sees `(skill: frontend-design)` next to the document in `llmw context`, `
 | Gemini CLI | `AfterTool` on file and shell tools | right after the tool runs (Gemini cannot add context before a tool) |
 
 The hook only reminds; it never blocks a tool. `llmw check` warns about IDs that are not registered.
+
+## Keeping plans out of AI memory
+
+AI tools keep their own memory: `CLAUDE.md`, `GEMINI.md`, `AGENTS.md`, Claude Code's memory folder. Left alone, an AI writes plans and decisions there out of habit, where other AI tools and later sessions never see them, and the wiki slowly goes unused. llmw keeps them apart without you having to point it out:
+
+1. **A boundary rule.** The `llmw` block in `AGENTS.md` and `llmw guide` tell the AI: plans, decisions, questions and to-dos go in the wiki; memory keeps only how to work (build, commands, code rules) and wiki IDs.
+2. **A memory reminder hook.** When an AI tool is about to write a memory file, the hook adds one line to its context: if this is a plan, write it in the wiki instead. It never blocks the write, since build commands and code rules belong in memory. `llmw memory` lists the files it watches.
+
+   | AI | Hook | When |
+   | --- | --- | --- |
+   | Claude Code | `PreToolUse` on `Write`, `Edit`, `MultiEdit` | before the write |
+   | Codex (GPT) | `PreToolUse` on `apply_patch`, `Bash` (only commands that write a `.md` file) | before the write |
+   | Gemini CLI | `AfterTool` on `write_file`, `replace` | right after the write |
+3. **`llmw note`, as easy as writing memory.** `llmw note "Use SQLite for local storage" "One file, no server."` makes a draft decision; `--q` makes a question. The other template sections stay for later.
+
+Limits: installing llmw adds no hooks; they go into a repository when you run `llmw link` or `llmw init` (run `llmw link` again in repositories linked with an older llmw). Hooks only see files written by AI tools on your computer, so memory kept in the cloud (claude.ai project memory, ChatGPT memory) is out of reach; there only the rule in `AGENTS.md` helps.
 
 ---
 
@@ -378,7 +424,7 @@ Documents are meant to read the same to any AI. `llmw guide rules` has the full 
 
 ## Contributing
 
-Issues and pull requests are welcome, especially reports of how it went with your own AI tool and wiki. Please run `go vet ./... && go test ./...` before sending a change. Translations are welcome too: [TRANSLATING.md](TRANSLATING.md) explains how to fix one or add a language. `llmw` uses only the Go standard library; please keep it that way.
+Issues and pull requests are welcome, especially reports of how it went with your own AI tool and wiki. Please use the [bug report or feature request form](https://github.com/jeongmisnu/llmw/issues/new/choose), and open an issue before a large change so we can agree on it first. Do not paste your wiki documents or plans into an issue: issues are public. Please run `go vet ./... && go test ./...` before sending a change. Translations are welcome too: [TRANSLATING.md](TRANSLATING.md) explains how to fix one or add a language. `llmw` uses only the Go standard library; please keep it that way.
 
 ## License
 

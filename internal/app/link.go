@@ -29,17 +29,31 @@ var Agents = map[string]string{"claude": "CLAUDE.md", "gemini": "GEMINI.md", "gp
 
 // hookTarget은 AI 도구별 SessionStart 훅 설정 파일.
 // Claude·Codex는 stdout 글을 맥락으로 넣고, Gemini는 stdout이 JSON이어야 한다 (hookSpecificOutput.additionalContext).
+//
+// 훅 명령을 돌리는 셸은 도구와 운영체제마다 다르다:
+//   - Claude Code: macOS·Linux는 sh, Windows는 Git Bash (없으면 PowerShell)
+//   - Gemini CLI: macOS·Linux는 bash, Windows는 PowerShell
+//   - Codex: macOS·Linux는 $SHELL, Windows는 commandWindows를 cmd.exe로
+//
+// 훅 파일은 저장소에 커밋되어 여러 운영체제가 함께 쓰므로, Claude·Gemini 명령은 sh와 PowerShell이
+// 모두 읽을 수 있는 한 글(polyglot)로 쓰고, Codex는 commandWindows를 따로 넣는다.
 type hookTarget struct {
 	agent, file string
-	root        string // 저장소 루트를 가리키는 셸 식
+	root        string // 저장소 루트를 R에 넣는 sh 식 (R=<root>)
+	psRoot      string // 같은 일을 하는 PowerShell 식 ("" = PowerShell 부분 없음)
 	json        bool
+	cmdWindows  bool           // Codex: Windows용 commandWindows (cmd.exe)
 	extra       map[string]any // 훅 항목에 더할 필드 (timeout 단위가 도구마다 다름)
 }
 
 var hookTargets = []hookTarget{
-	{"claude", ".claude/settings.json", `$CLAUDE_PROJECT_DIR`, false, map[string]any{"timeout": 10}},
-	{"gpt", ".codex/hooks.json", `$(git rev-parse --show-toplevel 2>/dev/null || pwd)`, false, map[string]any{"timeout": 10}},
-	{"gemini", ".gemini/settings.json", `$GEMINI_PROJECT_DIR`, true, map[string]any{"name": "", "timeout": 10000}},
+	{agent: "claude", file: ".claude/settings.json", root: `"$CLAUDE_PROJECT_DIR"`, psRoot: `$env:CLAUDE_PROJECT_DIR`,
+		extra: map[string]any{"timeout": 10}},
+	{agent: "gpt", file: ".codex/hooks.json", root: `"$(git rev-parse --show-toplevel 2>/dev/null || pwd)"`, cmdWindows: true,
+		extra: map[string]any{"timeout": 10}},
+	// Gemini는 명령 글의 $GEMINI_PROJECT_DIR를 셸에 맞게 따옴표 친 경로로 바꿔 넣으므로 sh 쪽은 따옴표 없이 받는다.
+	{agent: "gemini", file: ".gemini/settings.json", root: `$GEMINI_PROJECT_DIR`, psRoot: `$env:GEMINI_PROJECT_DIR`, json: true,
+		extra: map[string]any{"name": "", "timeout": 10000}},
 }
 
 func targetFor(agent string) *hookTarget {
@@ -54,7 +68,7 @@ func targetFor(agent string) *hookTarget {
 	return nil
 }
 
-// hookKind는 llmw가 넣는 훅 하나: 세션 시작 맥락(context) 또는 문서별 스킬 알림(skill).
+// hookKind는 llmw가 넣는 훅 하나: 세션 시작 맥락(context), 문서별 스킬 알림(skill), 메모리 파일 쓰기 알림(memory, memory.go).
 type hookKind struct {
 	marker string                    // 우리 훅인지 알아보는 명령 조각
 	name   string                    // Gemini 훅 이름
@@ -98,14 +112,28 @@ var (
 		},
 		args: func(hookTarget) string { return "skill --hook" },
 	}
-	hookKinds = []hookKind{sessionHook, skillHook}
+	hookKinds = []hookKind{sessionHook, skillHook, memoryHook}
 )
 
 // HookCommand는 훅 명령. 위키 저장소 안이면 그 저장소의 cli/bin/llmw, 코드 저장소면 PATH의 llmw → 위키 클론 순서로 찾고,
 // 없으면 조용히 끝난다 (세션을 막지 않음).
 func HookCommand(t hookTarget, inWiki bool) string { return hookCommand(t, sessionHook, inWiki) }
 
+// hookCommand는 훅 명령 글. PowerShell 부분이 있는 도구는 sh와 PowerShell이 모두 읽는 한 글을 만든다:
+//
+//	set x `# <#`      sh: `...`는 주석만 든 명령 치환이라 `set x`. PowerShell: `#는 글자 #, <#부터 블록 주석
+//	<sh 명령>; exit 0  sh는 여기서 끝난다 (PowerShell에겐 주석)
+//	#>                sh에겐 주석, PowerShell에겐 블록 주석 끝
+//	<PowerShell 명령>
 func hookCommand(t hookTarget, k hookKind, inWiki bool) string {
+	sh := shHookCommand(t, k, inWiki)
+	if t.psRoot == "" {
+		return sh
+	}
+	return "set x `# <#`\n" + sh + "; exit 0\n#>\n" + psHookCommand(t, k, inWiki)
+}
+
+func shHookCommand(t hookTarget, k hookKind, inWiki bool) string {
 	cands := `llmw "$R/../llm-wiki/cli/bin/llmw" "$HOME/llm-wiki/cli/bin/llmw" /home/user/llm-wiki/cli/bin/llmw /home/claude/llm-wiki/cli/bin/llmw`
 	if inWiki {
 		cands = `"$R/cli/bin/llmw" llmw`
@@ -114,17 +142,57 @@ func hookCommand(t hookTarget, k hookKind, inWiki bool) string {
 	if t.json {
 		tail = "echo '{}'"
 	}
-	return fmt.Sprintf(`R="%s"; for c in %s; do command -v "$c" >/dev/null 2>&1 && exec "$c" %s; done; %s`, t.root, cands, k.args(t), tail)
+	return fmt.Sprintf(`R=%s; for c in %s; do command -v "$c" >/dev/null 2>&1 && exec "$c" %s; done; %s`, t.root, cands, k.args(t), tail)
+}
+
+// psHookCommand는 Windows PowerShell(5.1)과 pwsh에서 같은 일을 한다. 위키 클론의 cli/bin에서는 이 컴퓨터에 맞는 .exe를 고른다.
+func psHookCommand(t hookTarget, k hookKind, inWiki bool) string {
+	exe := `cli\bin\llmw-windows-$a.exe`
+	cands := `'llmw', "$R\..\llm-wiki\` + exe + `", "$HOME\llm-wiki\` + exe + `"`
+	if inWiki {
+		cands = `"$R\` + exe + `", 'llmw'`
+	}
+	tail := "exit 0"
+	if t.json {
+		tail = "'{}'; exit 0"
+	}
+	return fmt.Sprintf("$R = %s; $a = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'amd64' }\n"+
+		"foreach ($c in @(%s)) { if (Get-Command $c -ErrorAction SilentlyContinue) { & $c %s; exit $LASTEXITCODE } }\n%s",
+		t.psRoot, cands, k.args(t), tail)
+}
+
+// cmdHookCommand는 Codex가 Windows에서 cmd.exe로 돌리는 commandWindows. 위키 저장소면 cli\bin\llmw.cmd를 먼저 쓴다.
+func cmdHookCommand(t hookTarget, k hookKind, inWiki bool) string {
+	run := fmt.Sprintf(`where llmw >nul 2>nul && llmw %s || exit /b 0`, k.args(t))
+	if inWiki {
+		return fmt.Sprintf(`if exist "cli\bin\llmw.cmd" (call "cli\bin\llmw.cmd" %s) else (%s)`, k.args(t), run)
+	}
+	return run
+}
+
+// hookEntry는 설정 파일에 넣는 훅 항목 하나.
+func hookEntry(t hookTarget, k hookKind, inWiki bool) map[string]any {
+	h := map[string]any{"type": "command", "command": hookCommand(t, k, inWiki)}
+	if t.cmdWindows {
+		h["commandWindows"] = cmdHookCommand(t, k, inWiki)
+	}
+	for key, v := range t.extra {
+		h[key] = v
+	}
+	if _, ok := h["name"]; ok {
+		h["name"] = k.name
+	}
+	return h
 }
 
 // setHooks는 도구 하나에 llmw 훅을 모두 넣거나(on) 뺀다.
 func setHooks(e *Env, repo string, t hookTarget, inWiki, on bool) error {
 	for _, k := range hookKinds {
-		cmd := ""
+		var entry map[string]any
 		if on {
-			cmd = hookCommand(t, k, inWiki)
+			entry = hookEntry(t, k, inWiki)
 		}
-		if err := setHook(e, repo, t, k, cmd, on); err != nil {
+		if err := setHook(e, repo, t, k, entry, on); err != nil {
 			return err
 		}
 	}
@@ -311,7 +379,7 @@ func doLink(e *Env, key string, agents []string, path string) int {
 }
 
 // setHook은 도구 설정 파일의 k 이벤트에 llmw 훅을 넣거나(on) 뺀다. 명령이 바뀌었으면 새것으로 바꾼다.
-func setHook(e *Env, repo string, t hookTarget, k hookKind, command string, on bool) error {
+func setHook(e *Env, repo string, t hookTarget, k hookKind, entry map[string]any, on bool) error {
 	event, matcher := k.event(t), k.match(t)
 	p := filepath.Join(repo, filepath.FromSlash(t.file))
 	raw := readOrEmpty(p)
@@ -339,7 +407,7 @@ func setHook(e *Env, repo string, t hookTarget, k hookKind, command string, on b
 		for _, h := range hs {
 			if hm, _ := h.(map[string]any); hm != nil {
 				if c, _ := hm["command"].(string); strings.Contains(c, k.marker) {
-					isOurs, same = true, c == command && gm == matcher
+					isOurs, same = true, sameJSON(hm, entry) && gm == matcher
 				}
 			}
 		}
@@ -368,14 +436,7 @@ func setHook(e *Env, repo string, t hookTarget, k hookKind, command string, on b
 		return os.Remove(p)
 	}
 	if on && !found {
-		h := map[string]any{"type": "command", "command": command}
-		for k, v := range t.extra {
-			h[k] = v
-		}
-		if _, ok := h["name"]; ok {
-			h["name"] = k.name
-		}
-		g := map[string]any{"hooks": []any{h}}
+		g := map[string]any{"hooks": []any{entry}}
 		if matcher != "" {
 			g["matcher"] = matcher
 		}
@@ -399,6 +460,13 @@ func setHook(e *Env, repo string, t hookTarget, k hookKind, command string, on b
 		return err
 	}
 	return writeIfChanged(e, repo, p, buf.String())
+}
+
+// sameJSON은 두 값이 JSON으로 같은지 (설정 파일에서 읽은 숫자는 float64라 그대로는 비교할 수 없다).
+func sameJSON(a, b any) bool {
+	x, err1 := json.Marshal(a)
+	y, err2 := json.Marshal(b)
+	return err1 == nil && err2 == nil && string(x) == string(y)
 }
 
 func cmdUnlink(e *Env) int {

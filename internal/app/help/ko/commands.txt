@@ -4,12 +4,13 @@ llmw init — 코드 저장소를 위키 프로젝트와 연결
 사용법:
   llmw init                  코드 저장소 안에서 실행. 프로젝트 키와 쓰는 AI를 묻습니다
   llmw init --wiki [경로]     새 위키 만들기 (경로가 없으면 현재 폴더)
-  llmw init --hooks          위키 저장소 자체에 세션 시작 훅 넣기
+  llmw init --hooks          위키 저장소 자체에 llmw 훅 넣기
 
 연결하면 코드 저장소에 다음을 만듭니다.
   - .llmw-link: 이 저장소가 쓰는 프로젝트 키 (커밋합니다)
   - AGENTS.md 안의 llmw 블록, 필요하면 CLAUDE.md·GEMINI.md의 @AGENTS.md 한 줄
-  - 고른 AI의 세션 시작 훅과 스킬 알림 훅 (Claude Code, Codex, Gemini CLI)
+  - 고른 AI의 세션 시작 훅, 스킬 알림 훅, 메모리 알림 훅 (Claude Code, Codex, Gemini CLI).
+    llmw help memory를 보세요
 파일의 기존 내용은 건드리지 않습니다. llmw unlink로 되돌릴 수 있습니다.
 연결할 프로젝트가 아직 없으면 llmw project add로 먼저 만듭니다.
 
@@ -81,7 +82,7 @@ llmw where — llmw가 쓰는 위키·프로젝트·언어 확인
   1. --wiki <경로> 또는 환경 변수 LLMW_ROOT
   2. 현재 폴더나 상위 폴더의 .llmw/ (위키 루트)
   3. 상위 폴더의 .llmw-link (연결된 코드 저장소)
-  4. ~/.config/llmw/config의 기본 경로
+  4. ~/.config/llmw/config의 기본 경로 (Windows: %USERPROFILE%\.config\llmw\config)
   5. 연결된 저장소 옆, 홈 폴더, ~/mnt(클라우드 세션에서 사용자 컴퓨터의 연결된 폴더가 보이는 곳)의
      llm-wiki 폴더
 프로젝트가 위키에 없으면 경고하고 종료 코드 1로 끝납니다.
@@ -102,7 +103,8 @@ llmw --lang — 출력 언어
   1. --lang <코드>
   2. 환경 변수 LLMW_LANG
   3. ~/.config/llmw/config (또는 $XDG_CONFIG_HOME/llmw/config)의 `lang: <코드>` 줄
-  4. 시스템 로캘: LC_ALL, LC_MESSAGES, LANG (ko_KR.UTF-8 → ko)
+  4. 시스템 로캘: LC_ALL, LC_MESSAGES, LANG (ko_KR.UTF-8 → ko).
+     Windows에서 이 값들이 없으면 Windows 표시 언어
   5. 영어
 llmw where가 지금 쓰는 언어와 그 근거를 보여줍니다.
 
@@ -302,6 +304,71 @@ Gemini CLI: 도구 실행 직후. Gemini는 실행 전에 맥락을 넣을 수 �
   llmw skill
   llmw skill SPEC-login ADR-0003
   llmw set SPEC-login skill=ui
+
+== memory
+llmw memory — 기획이 AI 메모리 파일로 새지 않게
+
+사용법:
+  llmw memory                 AI 메모리로 보는 파일과 경계 규칙
+  llmw memory --hook          AI 도구 훅용 (stdin으로 도구 호출 JSON을 읽음)
+
+옵션:
+  --hook   llmw link와 llmw init --hooks가 넣는 훅이 씁니다. 실패하지 않습니다
+
+AI 도구는 CLAUDE.md, GEMINI.md, AGENTS.md, Claude Code 메모리 폴더 같은 자기 메모리를
+가집니다. 그대로 두면 AI는 습관대로 기획과 결정을 거기에 적고, 다른 AI 도구나 다음
+세션은 그것을 보지 못합니다. llmw가 AI에게 주는 규칙 (AGENTS.md 블록과 llmw guide):
+
+  기획·결정·질문·할 일은 위키에 쓴다. 메모리에는 작업 방법(빌드·명령·코드 규칙)과
+  위키 ID만 남긴다.
+
+메모리 알림 훅이 이 규칙을 거듭니다. AI 도구가 메모리 파일을 쓰려 할 때 AI의 맥락에
+"기획이면 위키에 쓴다 (llmw note)" 한 줄을 넣습니다. 빌드 명령이나 코드 규칙은 메모리에
+있어야 하므로 쓰기를 막지는 않습니다. 메모리 파일을 쓸 때마다 알립니다.
+
+메모리로 보는 파일:
+  - CLAUDE.md, CLAUDE.local.md, GEMINI.md, AGENTS.md, AGENTS.override.md, MEMORY.md (어느 폴더든)
+  - .claude/ 아래 memory/ 폴더의 파일 (예: ~/.claude/projects/*/memory/)
+  위키 폴더 안의 파일은 빼고 봅니다. 그 파일은 llmw가 관리합니다.
+
+언제 동작하나:
+  Claude Code   Write, Edit, MultiEdit 전
+  Codex         apply_patch 전, .md 파일을 쓰는 Bash 명령(>, >>, tee) 전
+  Gemini CLI    write_file, replace 바로 뒤 (Gemini는 도구 전에 맥락을 넣지 못함)
+
+한계:
+  - llmw를 설치하는 것만으로는 훅이 생기지 않습니다. llmw link(또는 llmw init)를 실행할 때
+    코드 저장소의 도구 설정에 들어갑니다. 이 버전 전에 연결한 저장소는 llmw link를
+    다시 실행하면 훅이 생깁니다
+  - 훅은 이 컴퓨터의 AI 도구가 쓰는 파일만 봅니다. 클라우드에 있는 메모리(claude.ai
+    프로젝트 메모리, ChatGPT 메모리 등)는 llmw가 닿지 않습니다. 그때는 AGENTS.md의
+    규칙만 기댑니다
+
+예:
+  llmw memory
+  llmw link myapp --agents claude,gemini
+
+== note
+llmw note — 빠른 기록: 제목과 본문으로 초안 문서 만들기
+
+사용법:
+  llmw note "제목" ["본문" | -] [--q | --log] [--summary <한 줄>]
+
+옵션:
+  --q              결정 대신 열린 질문(Q)으로
+  --log            결정 대신 세션 기록(LOG)으로
+  --summary <한 줄> INDEX에 들어갈 한 줄 (없으면 제목)
+
+위키에 쓰는 일이 메모리에 쓰는 일만큼 쉬워야 합니다. note는 기본으로 초안 결정(ADR,
+상태 proposed)을 만듭니다. 본문은 템플릿 첫 섹션(결정, --q면 질문)에 들어가고 나머지
+섹션은 나중에 채우도록 남습니다. 첫 인자에 줄바꿈이 있으면 첫 줄이 제목, 나머지가
+본문입니다. -는 본문을 stdin에서 읽습니다. 결정을 확정하는 것은 사용자뿐입니다
+(llmw set <ID> confirmed). 저장은 평소처럼 llmw save.
+
+예:
+  llmw note "로컬 저장소는 SQLite" "파일 하나, 서버 없음. 1 GB를 넘으면 다시 본다."
+  llmw note --q "오프라인 모드를 지원하나?"
+  git log -1 --format=%B | llmw note "릴리스 노트 형식" -
 
 == guide
 llmw guide — AI용 짧은 사용법
