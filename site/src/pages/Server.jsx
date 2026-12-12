@@ -6,7 +6,7 @@ export default function Server() {
     <>
       <div className="in hero" style={{ gridTemplateColumns: 'minmax(0,1fr)' }}>
         <div style={{ maxWidth: 760 }}>
-          <span className="soon"><T en="Coming soon" ko="공개 예정" /></span>
+          <span className="soon"><T en="Enterprise edition · coming soon" ko="엔터프라이즈 에디션 · 공개 예정" /></span>
           <h1><T en="llmw Server" ko="llmw 서버 버전" /></h1>
           <p className="lead"><T
             en="A self-hosted llmw that individuals and companies install on their own servers, the way many teams run their own GitLab. Your plans stay on machines you control."
@@ -26,21 +26,21 @@ export default function Server() {
           <div>
             <h2><T en="Licensing, the GitLab way" ko="라이선스는 GitLab 방식으로" /></h2>
             <p className="mute"><T
-              en="llmw Server will follow the open core model that GitLab uses."
-              ko="llmw 서버 버전은 GitLab이 쓰는 오픈 코어 방식을 따릅니다." /></p>
+              en="Like GitLab, llmw has a free open source edition and an enterprise edition. llmw Server is the enterprise edition."
+              ko="GitLab처럼 llmw에도 무료 오픈소스 에디션과 엔터프라이즈 에디션이 있습니다. llmw 서버 버전이 엔터프라이즈 에디션입니다." /></p>
           </div>
           <div className="rows">
             <div>
-              <h3><T en="Community edition" ko="커뮤니티 에디션" /></h3>
+              <h3>llmw</h3>
               <p><T
-                en="The core of llmw Server, free and open source under the MIT License, like GitLab's Community Edition. Install it on your own server and use it as you like."
-                ko="llmw 서버 버전의 핵심 기능입니다. GitLab Community Edition처럼 무료이며 MIT 라이선스의 오픈소스입니다. 자기 서버에 설치해 자유롭게 쓸 수 있습니다." /></p>
+                en="The llmw you install today. Free and open source under the MIT License, like GitLab's Community Edition."
+                ko="지금 설치해 쓰는 llmw입니다. GitLab Community Edition처럼 무료이며 MIT 라이선스의 오픈소스입니다." /></p>
             </div>
             <div>
-              <h3><T en="Enterprise edition" ko="엔터프라이즈 에디션" /></h3>
+              <h3><T en="llmw Server · enterprise edition" ko="llmw 서버 버전 · 엔터프라이즈 에디션" /></h3>
               <p><T
-                en="Additional features for companies, under a separate commercial license, like GitLab's Enterprise Edition."
-                ko="기업을 위한 추가 기능입니다. GitLab Enterprise Edition처럼 별도의 상용 라이선스로 제공합니다." /></p>
+                en="The self-hosted edition for individuals and companies, under a separate commercial license, like GitLab's Enterprise Edition."
+                ko="개인과 기업이 자기 서버에 설치해 쓰는 에디션입니다. GitLab Enterprise Edition처럼 별도의 상용 라이선스로 제공합니다." /></p>
             </div>
           </div>
         </div>

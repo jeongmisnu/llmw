@@ -16,6 +16,10 @@ const IDEAS = [
     ko: ['규칙보다 이유', '결정마다 왜 정했는지, 무엇을 왜 버렸는지, 언제 다시 볼지 남깁니다. AI는 엄격한 하네스 대신 그 이유로 판단합니다.'],
   },
   {
+    en: ['Plans go in the wiki, not AI memory', 'AI tools keep their own memory files. llmw reminds the AI to put plans in the wiki instead, where every AI tool and every later session can find them.'],
+    ko: ['기획은 AI 메모리가 아니라 위키에', 'AI 도구는 자기 메모리 파일을 따로 둡니다. llmw는 AI가 기획을 그곳 대신 위키에 쓰도록 알려 줘서, 어떤 AI 도구든 다음 세션이든 찾을 수 있게 합니다.'],
+  },
+  {
     en: ["You approve what's finished", 'The AI cannot change the meaning of a confirmed document without your approval. Every edit is kept in a history you can review and undo.'],
     ko: ['끝맺은 문서는 사용자 허락으로만', '확정된 문서의 내용은 사용자 허락 없이 바꿀 수 없습니다. 모든 수정은 이력으로 남아 확인하고 되돌릴 수 있습니다.'],
   },
@@ -41,7 +45,7 @@ export default function Home() {
           </p>
           <Install />
           <p className="free">
-            <T en="Free and open source under the MIT License. Linux and macOS, Go 1.22+." ko="무료이며 MIT 라이선스의 오픈소스입니다. Linux·macOS, Go 1.22 이상." />
+            <T en="Free and open source under the MIT License. macOS, Linux and Windows, Go 1.22+." ko="무료이며 MIT 라이선스의 오픈소스입니다. macOS·Linux·Windows, Go 1.22 이상." />
           </p>
           <div className="btns">
             <a className="btn main" href="start.html"><T en="Get started" ko="시작하기" /></a>

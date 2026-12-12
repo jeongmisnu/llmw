@@ -8,6 +8,7 @@ const SIDE = [
   ['connect', '3. Connect a project', '3. 프로젝트 연결'],
   ['talk', '4. Talk as usual', '4. 평소처럼 대화'],
   ['view', '5. Read your wiki', '5. 위키 읽기'],
+  ['update', 'Updating llmw', 'llmw 업데이트'],
   ['words', 'What goes in the wiki', '위키에 남는 것'],
   ['commands', 'Commands', '명령 모음'],
   ['faq', 'Questions', '자주 묻는 질문'],
@@ -53,11 +54,13 @@ const FOR_YOU = [
   ['llmw ack <ID> all', 'Acknowledge wording fixes the AI made', 'AI가 한 표기 수정을 확인했다고 표시'],
   ['llmw log --saves', 'List past saves', '지난 저장 목록'],
   ['llmw restore <ID> --save N', 'Bring a document back as it was in save N', '문서를 N번째 저장 때로 되돌리기'],
+  ['llmw upgrade', 'After updating llmw, bring a linked project up to date', 'llmw 업데이트 뒤 연결한 프로젝트를 최신으로 맞추기'],
 ];
 
 const FOR_AI = [
   [['llmw guide'], 'A short usage guide written for AI', 'AI용 짧은 사용 안내'],
   [['llmw context'], 'The session start summary', '세션 시작 요약'],
+  [['llmw note'], 'Quickly record a draft decision or question', '결정이나 질문 초안을 빠르게 기록'],
   [['llmw new', 'set', 'supersede', 'answer'], 'Create documents, change status, replace a decision, answer a question', '문서 만들기, 상태 바꾸기, 결정 대체, 질문에 답하기'],
   [['llmw fix', 'revert'], 'Fix wording with history, undo an edit', '이력을 남기며 표기 수정, 수정 되돌리기'],
   [['llmw save', 'diff'], 'Check and save the wiki, show what changed', '위키 검사 후 저장, 바뀐 내용 보기'],
@@ -72,10 +75,12 @@ const FAQ = [
   ['Do I need to learn the commands?', '명령을 배워야 하나요?',
     <>No. The AI reads <code>llmw guide</code> and runs the commands. You decide; it records.</>,
     <>아니요. AI가 <code>llmw guide</code>를 읽고 명령을 실행합니다. 사용자는 정하고, AI는 기록합니다.</>],
-  ['Does it work on Windows?', 'Windows에서도 되나요?', 'llmw is built and tested for macOS and Linux today.', '지금은 macOS와 Linux용으로 만들고 테스트하고 있습니다.'],
+  ['Does it work on Windows?', 'Windows에서도 되나요?',
+    'Yes. llmw runs on macOS, Linux and Windows 10 and 11, in PowerShell, Command Prompt and Git Bash. Session start hooks work on Windows too.',
+    '네. llmw는 macOS, Linux, Windows 10·11에서 동작하고, Windows에서는 PowerShell, 명령 프롬프트, Git Bash 모두 됩니다. 세션 시작 훅도 Windows에서 동작합니다.'],
   ['Can my team share one wiki on a server?', '팀이 서버에서 위키를 함께 쓸 수 있나요?',
-    <>A self-hosted server edition is coming soon. Like GitLab, its core will be free and MIT licensed, with extra features for companies in a paid edition. See <a href="server.html">Server</a>.</>,
-    <>자기 서버에 설치해 쓰는 서버 버전이 곧 공개됩니다. GitLab처럼 핵심 기능은 무료·MIT이고, 기업용 추가 기능은 유료 에디션으로 제공합니다. <a href="server.html">서버 버전</a>을 보세요.</>],
+    <>A self-hosted server edition is coming soon. Like GitLab's Enterprise Edition, it comes under a separate commercial license; llmw itself stays free and MIT licensed. See <a href="server.html">Server</a>.</>,
+    <>자기 서버에 설치해 쓰는 서버 버전이 곧 공개됩니다. GitLab Enterprise Edition처럼 별도의 상용 라이선스로 제공하고, llmw 자체는 계속 무료·MIT입니다. <a href="server.html">서버 버전</a>을 보세요.</>],
 ];
 
 function Table({ rows }) {
@@ -111,21 +116,21 @@ export default function Start() {
           <p><T
             en="If you already use an AI tool that can run commands, such as Claude Code, Codex or Gemini CLI, the easiest way is to ask it. Open it in your project folder and paste this:"
             ko="Claude Code, Codex, Gemini CLI처럼 명령을 실행할 수 있는 AI 도구를 이미 쓰고 있다면, 그냥 맡기는 게 가장 쉽습니다. 프로젝트 폴더에서 도구를 열고 아래 글을 붙여 넣으세요." /></p>
-          <CopyTerm label={<T en="Copy this request" ko="요청 글 복사" />}>{REQUEST[lang]}</CopyTerm>
+          <CopyTerm label={<T en="Copy this request" ko="요청 글 복사" />}>{REQUEST[lang] ?? REQUEST.en}</CopyTerm>
           <p className="mute"><T en="Prefer to do it yourself? Follow the steps below." ko="직접 해 보고 싶다면 아래 단계를 따라 하세요." /></p>
 
           <h2 id="install"><T en="1. Install" ko="1. 설치" /></h2>
-          <p><T en="llmw runs on macOS and Linux and is installed with Go, a free programming tool." ko="llmw는 macOS와 Linux에서 동작하고, 무료 개발 도구인 Go로 설치합니다." /></p>
+          <p><T en="llmw runs on macOS, Linux and Windows and is installed with Go, a free programming tool." ko="llmw는 macOS, Linux, Windows에서 동작하고, 무료 개발 도구인 Go로 설치합니다." /></p>
           <ol>
             <li><T en={<>Install Go 1.22 or later from <a href="https://go.dev/dl/">go.dev/dl</a>, if you don't have it.</>} ko={<>Go가 없다면 <a href="https://go.dev/dl/">go.dev/dl</a>에서 1.22 이상을 설치합니다.</>} /></li>
-            <li><T en="Open the Terminal app and run:" ko="터미널 앱을 열고 다음을 실행합니다." /></li>
+            <li><T en="Open the Terminal app (PowerShell on Windows) and run:" ko="터미널 앱(Windows에서는 PowerShell)을 열고 다음을 실행합니다." /></li>
           </ol>
           <Term>{INSTALL}{'\n'}llmw --version</Term>
           <p className="mute"><T
             en={<>If the terminal says <code>command not found</code>, Go's install folder is not on your path yet. Run this, then open a new terminal:</>}
             ko={<>터미널에 <code>command not found</code>가 나오면 Go가 설치한 폴더가 아직 경로에 없는 것입니다. 아래를 실행하고 터미널을 새로 여세요.</>} /></p>
           <Term>{`echo 'export PATH="$PATH:$(go env GOPATH)/bin"' >> ~/.zshrc`}</Term>
-          <p className="mute small"><T en={<>On Linux with bash, use <code>~/.bashrc</code> instead of <code>~/.zshrc</code>.</>} ko={<>Linux에서 bash를 쓴다면 <code>~/.zshrc</code> 대신 <code>~/.bashrc</code>를 쓰세요.</>} /></p>
+          <p className="mute small"><T en={<>On Linux with bash, use <code>~/.bashrc</code> instead of <code>~/.zshrc</code>. On Windows, the Go installer already adds the folder to your path, so just open a new terminal.</>} ko={<>Linux에서 bash를 쓴다면 <code>~/.zshrc</code> 대신 <code>~/.bashrc</code>를 쓰세요. Windows에서는 Go 설치 프로그램이 이미 경로에 넣어 주므로 터미널만 새로 열면 됩니다.</>} /></p>
 
           <h2 id="wiki"><T en="2. Create your wiki" ko="2. 위키 만들기" /></h2>
           <p><T
@@ -157,6 +162,12 @@ export default function Start() {
             en="Run this anywhere inside your wiki folder. Your browser opens the viewer, which runs only on your computer."
             ko="위키 폴더 안 어디서든 실행하세요. 브라우저에 뷰어가 열리고, 이 뷰어는 내 컴퓨터에서만 동작합니다." /></p>
           <Term>llmw serve --open</Term>
+
+          <h2 id="update"><T en="Updating llmw" ko="llmw 업데이트" /></h2>
+          <p><T
+            en="Install the latest version the same way, then run llmw upgrade once in each project folder you connected. It updates the text and hooks llmw wrote there, and leaves anything you edited alone."
+            ko="같은 방법으로 최신 버전을 설치한 뒤, 연결한 프로젝트 폴더마다 llmw upgrade를 한 번 실행하세요. llmw가 써 둔 글과 훅을 최신으로 맞추고, 사용자가 고친 부분은 건드리지 않습니다." /></p>
+          <Term>{INSTALL}{'\n'}cd ~/projects/my-app{'\n'}llmw upgrade</Term>
 
           <h2 id="words"><T en="What goes in the wiki" ko="위키에 남는 것" /></h2>
           <div className="tbl"><table>

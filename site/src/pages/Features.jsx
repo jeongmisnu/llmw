@@ -5,10 +5,12 @@ import { ContextSample } from '../samples.jsx';
 const JUMP = [
   ['local', 'Stays on your computer', '내 컴퓨터에만 저장'],
   ['context', 'Session start summary', '세션 시작 요약'],
+  ['memory', 'Out of AI memory', 'AI 메모리와 분리'],
   ['safe', 'Finished documents', '끝맺은 문서 안전장치'],
   ['viewer', 'Viewer', '뷰어'],
   ['tools', 'AI tools', 'AI 도구'],
   ['skills', 'Skills per document', '문서별 스킬'],
+  ['upgrade', 'Updating', '업데이트'],
   ['lang', 'Languages', '언어'],
 ];
 
@@ -39,6 +41,7 @@ export default function Features() {
             <li><T en={<><code>llmw save</code> checks the wiki and records the changes as one save.</>} ko={<><code>llmw save</code>는 위키를 검사하고 바뀐 내용을 저장 한 번으로 기록합니다.</>} /></li>
             <li><T en={<><code>llmw diff</code> shows the changed lines; <code>llmw log --saves</code> lists past saves.</>} ko={<><code>llmw diff</code>는 바뀐 줄을, <code>llmw log --saves</code>는 지난 저장 목록을 보여 줍니다.</>} /></li>
             <li><T en={<><code>llmw restore</code> brings a document back as it was in any save.</>} ko={<><code>llmw restore</code>는 어떤 저장 시점의 문서로든 되돌립니다.</>} /></li>
+            <li><T en={<>Kept your wiki in git before? <code>llmw import-git</code> copies its history into saves once, and only reads git.</>} ko={<>전에 위키를 git으로 관리했다면 <code>llmw import-git</code>이 그 이력을 한 번 저장 기록으로 옮깁니다. git은 읽기만 합니다.</>} /></li>
           </ul>
           <p className="mute small"><T en="Your AI runs these for you. You can also run them yourself." ko="이 명령은 AI가 대신 실행합니다. 직접 실행해도 됩니다." /></p>
         </div>
@@ -69,6 +72,35 @@ export default function Features() {
             ko="토큰 예산(기본 1,500) 안에 맞춰 주기 때문에, AI는 폴더를 통째로 읽지 않고도 맥락을 알고 시작합니다. 버린 대안도 함께 넘겨서 같은 제안을 다시 하지 않게 합니다." /></p>
         </div>
         <ContextSample />
+      </div></Feat>
+
+      <Feat id="memory"><div className="in two">
+        <div>
+          <h2><T en="Plans go in the wiki, not in AI memory" ko="기획은 AI 메모리가 아니라 위키에" /></h2>
+          <p><T
+            en={<>AI tools keep their own memory files, such as <code>CLAUDE.md</code> or <code>GEMINI.md</code>. Left alone, an AI writes plans there out of habit, where other AI tools and later sessions never see them. llmw keeps the two apart without you having to point it out.</>}
+            ko={<>AI 도구는 <code>CLAUDE.md</code>, <code>GEMINI.md</code> 같은 자기 메모리 파일을 따로 둡니다. 그냥 두면 AI는 습관처럼 기획을 그곳에 적고, 다른 AI 도구나 다음 세션은 그 기록을 보지 못합니다. llmw는 사용자가 매번 짚어 주지 않아도 둘을 나눠 둡니다.</>} /></p>
+          <ul>
+            <li><T en="A boundary rule: plans, decisions, questions and to-dos go in the wiki; memory keeps only how to work and wiki IDs." ko="경계 규칙: 기획, 결정, 질문, 할 일은 위키에 쓰고, 메모리에는 일하는 방법과 위키 ID만 남깁니다." /></li>
+            <li><T en="A reminder hook: when an AI is about to write a memory file, it gets one line saying that a plan belongs in the wiki. It never blocks the write." ko="알림 훅: AI가 메모리 파일을 쓰려고 할 때 “기획이라면 위키에 쓰라”는 한 줄을 넣어 줍니다. 쓰기를 막지는 않습니다." /></li>
+            <li><T en={<><code>llmw note</code> makes recording a decision as quick as writing memory.</>} ko={<><code>llmw note</code>로 결정을 메모리에 적는 것만큼 빠르게 기록합니다.</>} /></li>
+          </ul>
+          <p className="mute small"><T en="Memory kept in the cloud, such as ChatGPT memory, is out of the hook's reach; there only the rule helps." ko="ChatGPT 메모리처럼 클라우드에 있는 메모리는 훅이 닿지 않아서, 그곳에서는 규칙만 도움이 됩니다." /></p>
+        </div>
+        <Term>
+          <C>$</C> llmw note "Use SQLite for local storage" "One file, no server."{'\n'}
+          + myapp:ADR-0002 projects/myapp/decisions/ADR-0002.md{'\n'}
+          {'  '}draft: fill the other sections later (llmw guide adr).{'\n'}
+          {'  '}Only the user confirms it (llmw set). Then llmw save{'\n\n'}
+          <C>$</C> llmw memory{'\n'}
+          AI memory files (the hook reminds when an AI tool writes one):{'\n'}
+          {'  '}CLAUDE.md, CLAUDE.local.md, GEMINI.md, AGENTS.md,{'\n'}
+          {'  '}AGENTS.override.md, MEMORY.md{'\n'}
+          ...{'\n'}
+          Plans, decisions, questions and to-dos go in the wiki, not in AI{'\n'}
+          memory. Memory keeps only how to work (build, commands, code{'\n'}
+          rules) and wiki IDs.
+        </Term>
       </div></Feat>
 
       <Feat id="safe"><div className="in two">
@@ -122,8 +154,8 @@ export default function Features() {
         <div>
           <h2><T en="Works with Claude, GPT and Gemini" ko="Claude, GPT, Gemini에서 동작" /></h2>
           <p><T
-            en={<>Connect a project folder once with <code>llmw init</code>. It asks which AI tools you use and sets up the files each one needs, so the summary is read automatically at every session start. <code>llmw unlink</code> removes them again, and existing content in those files is left alone.</>}
-            ko={<>프로젝트 폴더를 <code>llmw init</code>으로 한 번 연결합니다. 어떤 AI 도구를 쓰는지 물어본 뒤 도구마다 필요한 파일을 만들어서, 세션이 시작될 때마다 요약을 자동으로 읽게 합니다. <code>llmw unlink</code>로 다시 지울 수 있고, 파일에 원래 있던 내용은 건드리지 않습니다.</>} /></p>
+            en={<>Connect a project folder once with <code>llmw init</code>. It asks which AI tools you use and sets up the files each one needs, so the summary is read automatically at every session start. <code>llmw unlink</code> removes them again, and existing content in those files is left alone. The hooks work on macOS, Linux and Windows.</>}
+            ko={<>프로젝트 폴더를 <code>llmw init</code>으로 한 번 연결합니다. 어떤 AI 도구를 쓰는지 물어본 뒤 도구마다 필요한 파일을 만들어서, 세션이 시작될 때마다 요약을 자동으로 읽게 합니다. <code>llmw unlink</code>로 다시 지울 수 있고, 파일에 원래 있던 내용은 건드리지 않습니다. 훅은 macOS, Linux, Windows에서 모두 동작합니다.</>} /></p>
         </div>
         <div className="tbl"><table>
           <thead><tr><th><T en="AI tool" ko="AI 도구" /></th><th><T en="How it gets the summary" ko="요약을 받는 방법" /></th></tr></thead>
@@ -151,12 +183,30 @@ export default function Features() {
         </Term>
       </div></Feat>
 
+      <Feat id="upgrade"><div className="in two">
+        <div>
+          <h2><T en="Stays current when llmw updates" ko="llmw를 업데이트해도 그대로 최신" /></h2>
+          <p><T
+            en={<>A new llmw can change the text it wrote into your project's <code>AGENTS.md</code> and its hooks. <code>llmw upgrade</code> brings them up to date, once in each linked project. It only replaces text llmw wrote itself: if you or an AI edited it, llmw leaves it alone and tells you.</>}
+            ko={<>새 llmw는 프로젝트의 <code>AGENTS.md</code>에 써 둔 글과 훅을 바꿀 수 있습니다. 연결한 프로젝트마다 <code>llmw upgrade</code>를 한 번 실행하면 최신으로 맞춥니다. llmw가 직접 쓴 글만 바꾸고, 사용자나 AI가 고친 글은 그대로 두고 알려 줍니다.</>} /></p>
+          <p className="mute"><T en={<><code>--dry-run</code> shows what would change first. Your other hooks and settings stay as they are.</>} ko={<><code>--dry-run</code>으로 무엇이 바뀔지 먼저 볼 수 있습니다. 사용자의 다른 훅과 설정은 그대로 둡니다.</>} /></p>
+        </div>
+        <Term>
+          <C>$</C> llmw upgrade --dry-run{'\n'}
+          {'  '}repo/AGENTS.md (llmw block): up to date{'\n'}
+          {'  '}repo/.claude/settings.json: llmw hooks up to date{'\n'}
+          {'  '}repo/.codex/hooks.json: llmw hooks up to date{'\n'}
+          {'  '}repo/.gemini/settings.json: llmw hooks up to date{'\n'}
+          <Y>~ wiki .claude/settings.json: llmw hooks are an old version,{'\n'}  would update (--dry-run)</Y>
+        </Term>
+      </div></Feat>
+
       <Feat id="lang" last><div className="in two">
         <div>
           <h2><T en="English and Korean" ko="영어와 한국어" /></h2>
           <p><T
-            en="Help, messages and the viewer come in English and Korean, following your system language. Each wiki also has its own language for what llmw writes into it. More languages can be added by translators."
-            ko="도움말, 메시지, 뷰어가 영어와 한국어를 지원하고 시스템 언어를 따릅니다. 위키마다 llmw가 위키에 쓰는 글의 언어도 따로 정할 수 있습니다. 다른 언어는 번역으로 더할 수 있습니다." /></p>
+            en={<>Help, messages and the viewer come in English and Korean, following your system language. Each wiki also has its own language for what llmw writes into it. More languages can be added by translators: <a href="translate.html">help translate</a>.</>}
+            ko={<>도움말, 메시지, 뷰어가 영어와 한국어를 지원하고 시스템 언어를 따릅니다. 위키마다 llmw가 위키에 쓰는 글의 언어도 따로 정할 수 있습니다. 다른 언어는 번역으로 더할 수 있습니다: <a href="translate.html">번역 참여하기</a>.</>} /></p>
         </div>
         <div>
           <h3><T en="Ready to try it?" ko="써 보고 싶다면" /></h3>
