@@ -74,8 +74,8 @@ const FAQ = [
     <>아니요. AI가 <code>llmw guide</code>를 읽고 명령을 실행합니다. 사용자는 정하고, AI는 기록합니다.</>],
   ['Does it work on Windows?', 'Windows에서도 되나요?', 'llmw is built and tested for macOS and Linux today.', '지금은 macOS와 Linux용으로 만들고 테스트하고 있습니다.'],
   ['Can my team share one wiki on a server?', '팀이 서버에서 위키를 함께 쓸 수 있나요?',
-    <>A self-hosted server edition is coming soon. See <a href="server.html">Server</a>.</>,
-    <>자기 서버에 설치해 쓰는 서버 버전이 곧 공개됩니다. <a href="server.html">서버 버전</a>을 보세요.</>],
+    <>A self-hosted server edition is coming soon. Like GitLab, its core will be free and MIT licensed, with extra features for companies in a paid edition. See <a href="server.html">Server</a>.</>,
+    <>자기 서버에 설치해 쓰는 서버 버전이 곧 공개됩니다. GitLab처럼 핵심 기능은 무료·MIT이고, 기업용 추가 기능은 유료 에디션으로 제공합니다. <a href="server.html">서버 버전</a>을 보세요.</>],
 ];
 
 function Table({ rows }) {

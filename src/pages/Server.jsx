@@ -21,6 +21,31 @@ export default function Server() {
         </div>
       </div>
 
+      <section className="band">
+        <div className="in two">
+          <div>
+            <h2><T en="Licensing, the GitLab way" ko="라이선스는 GitLab 방식으로" /></h2>
+            <p className="mute"><T
+              en="llmw Server will follow the open core model that GitLab uses."
+              ko="llmw 서버 버전은 GitLab이 쓰는 오픈 코어 방식을 따릅니다." /></p>
+          </div>
+          <div className="rows">
+            <div>
+              <h3><T en="Community edition" ko="커뮤니티 에디션" /></h3>
+              <p><T
+                en="The core of llmw Server, free and open source under the MIT License, like GitLab's Community Edition. Install it on your own server and use it as you like."
+                ko="llmw 서버 버전의 핵심 기능입니다. GitLab Community Edition처럼 무료이며 MIT 라이선스의 오픈소스입니다. 자기 서버에 설치해 자유롭게 쓸 수 있습니다." /></p>
+            </div>
+            <div>
+              <h3><T en="Enterprise edition" ko="엔터프라이즈 에디션" /></h3>
+              <p><T
+                en="Additional features for companies, under a separate commercial license, like GitLab's Enterprise Edition."
+                ko="기업을 위한 추가 기능입니다. GitLab Enterprise Edition처럼 별도의 상용 라이선스로 제공합니다." /></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section className="band alt">
         <div className="in two">
           <div><h2><T en="llmw is free and open source" ko="llmw는 무료이며 오픈소스입니다" /></h2></div>
