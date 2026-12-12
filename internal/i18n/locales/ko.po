@@ -686,8 +686,26 @@ msgstr "열린 질문"
 msgid "done, superseded"
 msgstr "끝남·대체"
 
-msgid "border = scope, fill = status, arrow = link direction. Wheel to zoom, drag to move, click a document to open it"
-msgstr "테두리 색 = 범위, 채움 = 상태, 화살표 = 가리키는 방향. 휠로 확대, 끌어서 이동, 문서를 누르면 열림"
+msgid "border = scope, fill = status, arrow = link direction. Wheel to zoom, drag to move. Click a document to see its links, double-click to open it. Click a project name to zoom to it"
+msgstr "테두리 색 = 범위, 채움 = 상태, 화살표 = 가리키는 방향. 휠로 확대, 끌어서 이동. 문서를 누르면 연결된 문서만 보이고, 두 번 누르면 열림. 프로젝트 이름을 누르면 그 묶음으로 확대"
+
+msgid "find in graph: ID or title"
+msgstr "그래프에서 찾기: ID나 제목"
+
+msgid "node spacing"
+msgstr "노드 간격"
+
+msgid "fit to screen"
+msgstr "전체 맞춤"
+
+msgid "%d linked document(s)"
+msgstr "연결된 문서 %d개"
+
+msgid "open document"
+msgstr "문서 열기"
+
+msgid "graph around this document"
+msgstr "이 문서 중심 그래프"
 
 msgid "%d found"
 msgstr "%d개"

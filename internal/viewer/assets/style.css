@@ -138,9 +138,34 @@ table.meta td { padding: 2px 0; }
 mark { background: var(--warn-bg); color: var(--fg); padding: 0 1px; border-radius: 2px; }
 .graphbox { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); overflow: hidden; }
 svg.graph { display: block; width: 100%; height: auto; cursor: grab; user-select: none; }
+.graphwrap { position: relative; }
+.graphwrap svg.graph { height: 72vh; min-height: 420px; touch-action: none; }
+.gtools { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; font-size: 13px; }
+.gfind { flex: 1 1 auto; display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.gfind input { flex: 0 1 300px; padding: 5px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); font: inherit; }
+.gspread { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.gspread[hidden] { display: none; }
+.gspread input { width: 140px; accent-color: var(--accent); }
+.gtools button { font: inherit; padding: 5px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); cursor: pointer; }
+.graphinfo { position: absolute; top: 50px; right: 10px; width: 260px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); font-size: 13px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+.graphinfo p { margin: 0 0 4px; }
+.graphinfo .k { color: var(--muted); font-size: 12px; }
+.graphinfo .t { font-weight: 600; }
+.graphinfo .s, .graphinfo .n { color: var(--muted); }
+.graphinfo .acts { margin: 8px 0 0; display: flex; gap: 12px; flex-wrap: wrap; }
 svg.graph.small { cursor: default; }
 svg.graph:active { cursor: grabbing; }
-svg.graph .edges line { stroke: var(--muted); stroke-opacity: 0.45; stroke-width: 1.2; }
+svg.graph .edges line { stroke: var(--muted); stroke-opacity: 0.45; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+svg.graph .edges line.cross { stroke-dasharray: 3 4; stroke-opacity: 0.18; }
+svg.graph.js .edges line.cross { display: none; }
+svg.graph.js .edges line.cross.hl { display: inline; }
+svg.graph.js .node circle { vector-effect: non-scaling-stroke; }
+svg.graph.js .node text.off { display: none; }
+svg.graph.js .node text { vector-effect: non-scaling-stroke; }
+svg.graph.js .node.match circle { stroke-width: 4; }
+svg.graph:not(.js) text.cluster { font-size: 15px; }
+svg.graph text.cluster { font-weight: 600; fill: var(--fg); cursor: zoom-in; stroke: none; paint-order: stroke; }
+svg.graph text.cluster:hover { text-decoration: underline; }
 svg.graph .arrowhead { fill: var(--muted); fill-opacity: 0.6; }
 svg.graph .node circle { fill: var(--off-bg); stroke-width: 2.5; }
 svg.graph .node.st-confirmed circle { fill: var(--ok-bg); }
@@ -148,7 +173,8 @@ svg.graph .node.st-draft circle, svg.graph .node.st-proposed circle { fill: var(
 svg.graph .node.st-open circle { fill: var(--info-bg); }
 svg.graph .node.st-superseded, svg.graph .node.st-deprecated, svg.graph .node.archived { opacity: 0.55; }
 svg.graph .node.focus circle { stroke-width: 4; }
-svg.graph .node text { font-size: 11px; fill: var(--fg); text-anchor: middle; font-family: ui-monospace, Menlo, monospace; paint-order: stroke; stroke: var(--panel); stroke-width: 3px; }
+svg.graph:not(.js) .node text { font-size: 11px; }
+svg.graph .node text { fill: var(--fg); text-anchor: middle; font-family: ui-monospace, Menlo, monospace; paint-order: stroke; stroke: var(--panel); stroke-width: 3px; }
 svg.graph.small .node text { font-size: 10px; }
 svg.graph .node:hover circle { stroke-width: 4; }
 svg.graph.dim .node { opacity: 0.2; }
