@@ -67,10 +67,15 @@ func TestImageWarnings(t *testing.T) {
 		"image path leaves the wiki",
 		"outside image is not loaded",
 		"image path uses \\",
-		"letter case (one file on Windows and macOS): assets/Unused.webp, assets/unused.webp",
 	} {
 		if !strings.Contains(all, want) {
 			t.Errorf("경고 없음: %q\n%s", want, all)
+		}
+	}
+	// 대소문자만 다른 두 파일은 대소문자를 가리는 파일 시스템(Linux)에서만 함께 있을 수 있다.
+	if ents, _ := os.ReadDir(filepath.Join(root, "assets")); len(ents) == 6 {
+		if !strings.Contains(all, "letter case (one file on Windows and macOS): assets/Unused.webp, assets/unused.webp") {
+			t.Errorf("대소문자 충돌 경고 없음\n%s", all)
 		}
 	}
 	for _, no := range []string{"code.png", "block.png", "ok.png →"} {
