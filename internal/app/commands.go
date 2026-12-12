@@ -40,7 +40,7 @@ func init() {
 	register(command{name: "index", usage: "index", summary: "rebuild every INDEX.md", v1: true, run: cmdIndex})
 	register(command{name: "check", usage: "check [--strict]", summary: "check links, IDs, required fields and writing rules (changes no files)", v1: true, run: cmdCheck})
 	register(command{name: "ls", usage: "ls [--all]", summary: "show the INDEX of the current scope", v1: true, run: cmdLs})
-	register(command{name: "find", usage: "find <word>... [--limit N] [--meta]", summary: "search IDs, titles and summaries in every scope, then body lines", v1: true, run: cmdFind})
+	register(command{name: "find", usage: "find <word>... [--limit N] [--meta] [--all]", summary: "search IDs, titles, summaries and body lines of the current project and common", v1: true, run: cmdFind})
 	register(command{name: "show", usage: "show <ID> [--full | --images]", summary: "front matter + first section", v1: true, run: cmdShow})
 	register(command{name: "path", usage: "path <ID>", summary: "document file path", v1: true, run: cmdPath})
 
@@ -136,11 +136,19 @@ func cmdFind(e *Env) int {
 	fs := newFlags(e, "find")
 	limit := fs.Int("limit", findLimit, "most body lines to print (0 = all)")
 	metaOnly := fs.Bool("meta", false, "search IDs, titles and summaries only (no body lines)")
+	all := fs.Bool("all", false, "search every project, not only the current one and common")
 	args, err := parse(fs, e.Args)
 	if err != nil {
 		return ExitUsage
 	}
-	if len(args) == 0 {
+	// "날씨 시뮬레이션"처럼 따옴표로 묶어 준 말도 낱말로 나눈다 (낱말은 모두 들어 있어야 맞음).
+	var terms []string
+	for _, a := range args {
+		for _, f := range strings.Fields(a) {
+			terms = append(terms, strings.ToLower(f))
+		}
+	}
+	if len(terms) == 0 {
 		fmt.Fprintln(e.Err, T("usage: llmw find <query>"))
 		return ExitUsage
 	}
@@ -148,12 +156,9 @@ func cmdFind(e *Env) int {
 	if err != nil {
 		return e.fail(err)
 	}
-	terms := make([]string, len(args))
-	for i, a := range args {
-		terms[i] = strings.ToLower(a)
-	}
+	scopes := findScopes(w, r.Key, *all)
 	hits := 0
-	for _, s := range w.Scopes {
+	for _, s := range scopes {
 		for _, d := range s.Docs {
 			if matchAll(d.ID+" "+d.Title+" "+d.Summary, terms) {
 				fmt.Fprintf(e.Out, "%s [%s] %s — %s%s\n", wiki.Ref(d, wiki.Common), d.Status, d.Title, d.Summary, w.SkillNote(d))
@@ -167,28 +172,47 @@ func cmdFind(e *Env) int {
 		}
 		return ExitOK
 	}
-	lines := findBodyLines(w, r.Key, terms)
-	shown := lines
-	if *limit > 0 && len(shown) > *limit {
-		shown = shown[:*limit]
+	notes, groups := findBodyLines(w, scopes, r.Key, terms)
+	total := 0
+	for _, g := range groups {
+		total += len(g.lines)
 	}
-	if len(lines) > 0 && hits > 0 {
+	if (len(notes) > 0 || total > 0) && hits > 0 {
 		fmt.Fprintln(e.Out)
 	}
-	for _, l := range shown {
-		fmt.Fprintln(e.Out, l)
+	for _, n := range notes {
+		fmt.Fprintln(e.Out, n)
 	}
-	if more := len(lines) - len(shown); more > 0 {
+	shown := printGroups(e, groups, *limit)
+	if more := total - shown; more > 0 {
 		fmt.Fprintf(e.Out, T("… %d more body lines (--limit 0 for all, or add a word)\n"), more)
 	}
-	if hits == 0 && len(lines) == 0 {
+	if hits == 0 && total == 0 {
 		fmt.Fprintln(e.Out, T("no matches in front matter or bodies"))
 	}
 	return ExitOK
 }
 
+// findScopes는 find가 찾는 범위: 현재 프로젝트 → 공용. 공용 세션이거나 --all이면 모든 범위.
+func findScopes(w *wiki.Wiki, here string, all bool) []*wiki.Scope {
+	if here == wiki.Common || all {
+		return w.Scopes
+	}
+	var out []*wiki.Scope
+	for _, k := range []string{here, wiki.Common} {
+		if s := w.Scope(k); s != nil {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
 // findLimit은 find가 기본으로 보여주는 본문 줄 수.
 const findLimit = 20
+
+// findPerDoc은 한 문서에서 먼저 보여주는 줄 수. 나머지는 "이 문서에 N줄 더"로 센다.
+// 한 문서가 줄을 다 차지해 다른 문서의 답이 밀려나지 않게 한다.
+const findPerDoc = 3
 
 // findHeadingMax는 줄 앞에 붙이는 제목을 자를 글자 수.
 const findHeadingMax = 40
@@ -206,21 +230,66 @@ func matchAll(text string, terms []string) bool {
 	return true
 }
 
-// findBodyLines는 본문에서 검색어가 모두 든 줄을 찾는다.
-// 범위: 현재 프로젝트 → 공용 순서 (현재가 공용이면 모든 범위).
-// 한 줄 형식: <ID>:<파일 줄 번호> [<가장 가까운 ## 제목>] <줄>. 줄 번호는 머리말을 포함한 파일 기준이라 sed -n으로 바로 열 수 있다.
-func findBodyLines(w *wiki.Wiki, here string, terms []string) []string {
-	var scopes []*wiki.Scope
-	if here == wiki.Common {
-		scopes = w.Scopes
-	} else {
-		if s := w.Scope(here); s != nil {
-			scopes = append(scopes, s)
-		}
-		if s := w.Scope(wiki.Common); s != nil {
-			scopes = append(scopes, s)
+type findLine struct {
+	n, score int
+	text     string
+}
+
+type findGroup struct {
+	ref   string
+	best  int
+	lines []findLine // 점수 높은 순 (같으면 줄 순서)
+}
+
+// printGroups는 문서별로 묶어 찍는다. 먼저 문서마다 앞 findPerDoc줄, 줄이 남으면 둘째 바퀴에서 나머지.
+// 문서 안에서는 줄 번호 순서로 보인다. 찍은 줄 수를 돌려준다.
+func printGroups(e *Env, groups []findGroup, limit int) int {
+	if limit <= 0 {
+		limit = int(^uint(0) >> 1)
+	}
+	take := make([]int, len(groups))
+	left := limit
+	for pass := 0; pass < 2 && left > 0; pass++ {
+		for i, g := range groups {
+			want := len(g.lines)
+			if pass == 0 && want > findPerDoc {
+				want = findPerDoc
+			}
+			add := want - take[i]
+			if add > left {
+				add = left
+			}
+			if add > 0 {
+				take[i] += add
+				left -= add
+			}
+			if left == 0 {
+				break
+			}
 		}
 	}
+	shown := 0
+	for i, g := range groups {
+		if take[i] == 0 {
+			continue
+		}
+		ls := append([]findLine{}, g.lines[:take[i]]...)
+		sort.Slice(ls, func(a, b int) bool { return ls[a].n < ls[b].n })
+		for _, l := range ls {
+			fmt.Fprintf(e.Out, "%s:%d %s\n", g.ref, l.n, l.text)
+		}
+		if rest := len(g.lines) - take[i]; rest > 0 {
+			fmt.Fprintf(e.Out, T("  … %d more lines in %s\n"), rest, g.ref)
+		}
+		shown += take[i]
+	}
+	return shown
+}
+
+// findBodyLines는 본문에서 검색어가 모두 든 줄을 문서별로 묶어 찾는다.
+// 한 줄: <줄 번호> [<가장 가까운 제목>] <줄>. 줄 번호는 머리말을 포함한 파일 기준이라 sed -n으로 바로 열 수 있다.
+// 문서는 가장 잘 맞은 줄의 점수 순 (같으면 범위·문서 순서).
+func findBodyLines(w *wiki.Wiki, scopes []*wiki.Scope, here string, terms []string) ([]string, []findGroup) {
 	type doc struct {
 		d     *wiki.Doc
 		lines []string
@@ -240,55 +309,52 @@ func findBodyLines(w *wiki.Wiki, here string, terms []string) []string {
 		texts[i] = dc.lines
 	}
 	alias := itemAliases(texts, terms)
-	var out []string
+	var notes []string
 	for _, t := range terms {
 		if ids := alias[t]; len(ids) > 0 {
-			out = append(out, fmt.Sprintf(T("(item: %s = %s)"), t, strings.Join(ids, ", ")))
+			notes = append(notes, fmt.Sprintf(T("(item: %s = %s)"), t, strings.Join(ids, ", ")))
 		}
 	}
-	type hit struct {
-		score int
-		text  string
-	}
-	var hits []hit
+	var groups []findGroup
 	for _, dc := range docs {
-		d := dc.d
-		{
-			all := dc.lines
-			i := 0
-			if len(all) > 0 && strings.TrimSpace(all[0]) == "---" {
-				for i = 1; i < len(all) && strings.TrimSpace(all[i]) != "---"; i++ {
-				}
-				i++
+		d, all := dc.d, dc.lines
+		i := 0
+		if len(all) > 0 && strings.TrimSpace(all[0]) == "---" {
+			for i = 1; i < len(all) && strings.TrimSpace(all[i]) != "---"; i++ {
 			}
-			heading := ""
-			docText := strings.ToLower(d.ID + " " + d.Title)
-			for ; i < len(all); i++ {
-				line := strings.TrimSpace(all[i])
-				if h := strings.TrimLeft(line, "#"); h != line && strings.HasPrefix(h, " ") {
-					heading = strings.TrimSpace(h)
-				}
-				if line == "" {
-					continue
-				}
-				score := matchTerms(line, docText, terms, alias)
-				if score == 0 {
-					continue
-				}
-				tag := ""
-				if heading != "" && !strings.HasPrefix(line, "#") {
-					tag = "[" + clipRunes(heading, findHeadingMax) + "] "
-				}
-				hits = append(hits, hit{score, fmt.Sprintf("%s:%d %s%s", wiki.Ref(d, here), i+1, tag, clipRunes(line, findLineMax))})
+			i++
+		}
+		heading := ""
+		docText := strings.ToLower(d.ID + " " + d.Title)
+		g := findGroup{ref: wiki.Ref(d, here)}
+		for ; i < len(all); i++ {
+			line := strings.TrimSpace(all[i])
+			if h := strings.TrimLeft(line, "#"); h != line && strings.HasPrefix(h, " ") {
+				heading = strings.TrimSpace(h)
+			}
+			if line == "" {
+				continue
+			}
+			score := matchTerms(line, docText, terms, alias)
+			if score == 0 {
+				continue
+			}
+			tag := ""
+			if heading != "" && !strings.HasPrefix(line, "#") {
+				tag = "[" + clipRunes(heading, findHeadingMax) + "] "
+			}
+			g.lines = append(g.lines, findLine{i + 1, score, tag + clipRunes(line, findLineMax)})
+			if score > g.best {
+				g.best = score
 			}
 		}
+		if len(g.lines) > 0 {
+			sort.SliceStable(g.lines, func(a, b int) bool { return g.lines[a].score > g.lines[b].score })
+			groups = append(groups, g)
+		}
 	}
-	// 줄 안에서 직접 맞은 검색어가 많은 줄 먼저 (같으면 문서 순서 그대로)
-	sort.SliceStable(hits, func(a, b int) bool { return hits[a].score > hits[b].score })
-	for _, h := range hits {
-		out = append(out, h.text)
-	}
-	return out
+	sort.SliceStable(groups, func(a, b int) bool { return groups[a].best > groups[b].best })
+	return notes, groups
 }
 
 // itemIDRE는 본문의 항목 정의 "race.dwarf 드워프" · "aq.kelp: 다시마" 꼴을 찾는다 (점 있는 소문자 ID 뒤의 이름).

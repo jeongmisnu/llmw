@@ -230,18 +230,21 @@ Examples:
 llmw find — search IDs, titles, summaries and body lines
 
 Usage:
-  llmw find <word>... [--limit N] [--meta]
+  llmw find <word>... [--limit N] [--meta] [--all]
 
 Options:
   --limit N   most body lines to print (default 20, 0 = all)
   --meta      search IDs, titles and summaries only, not bodies
+  --all       search every project, not only the current one and common
 
-With several words, only places that contain every word match.
-First searches IDs, titles and one-line summaries in every scope (common and every project).
-Then prints the body lines of the current project and common documents that contain
-every word, as "<ID>:<line> [<## heading>] <line>" (every scope when the current scope is common).
-Line numbers count from the top of the file, front matter included, so llmw path and sed -n
-open them directly. Use it to get the line that answers a question without reading whole documents.
+Only places that contain every word match. Quoted words are split into words too.
+Searches the current project and common (every scope when the current scope is common, or with --all).
+First IDs, titles and one-line summaries, then body lines that contain every word, as
+"<ID>:<line> [<heading>] <line>". A word in the document's ID or title need not be on the line.
+Item IDs defined with a name, like "race.dwarf Dwarf", also match that name.
+Lines are grouped by document, best documents first; each document shows 3 lines first and
+says how many more it has. Line numbers count from the top of the file, front matter included,
+so llmw path and sed -n open them directly.
 
 Examples:
   llmw find login

@@ -84,6 +84,7 @@ type ctxData struct {
 	questionCount       bool
 	logRef, logNext     string
 	omitted             map[string]int
+	commonFolded        int // 프로젝트 세션에서 한 줄로 접은 공용 확정 결정 수
 }
 
 // notChosen은 ADR의 "검토한 대안" 표, SPEC·PLAN의 "하지 않기로 한 것" 목록을 한 줄씩 뽑는다.
@@ -172,7 +173,38 @@ func buildContext(r *locate.Result, w *wiki.Wiki) *ctxData {
 			}
 		}
 	}
+	c.notChosen = dropBoilerplateAlts(c.notChosen)
 	return c
+}
+
+// boilerplateMin: 같은 대안 글이 이만큼 많은 문서에 똑같이 있으면 자리 채움 글로 보고 context에서 뺀다
+// (예: 옮겨 온 문서마다 붙은 "따로 적지 않음"). 정보가 없는 줄이 예산을 먹지 않게 한다.
+const boilerplateMin = 3
+
+func dropBoilerplateAlts(in []*ctxAlt) []*ctxAlt {
+	count := map[string]int{}
+	for _, a := range in {
+		seen := map[string]bool{}
+		for _, alt := range a.alts {
+			if !seen[alt] {
+				seen[alt] = true
+				count[alt]++
+			}
+		}
+	}
+	var out []*ctxAlt
+	for _, a := range in {
+		var keep []string
+		for _, alt := range a.alts {
+			if count[alt] < boilerplateMin {
+				keep = append(keep, alt)
+			}
+		}
+		if len(keep) > 0 {
+			out = append(out, &ctxAlt{ref: a.ref, alts: keep})
+		}
+	}
+	return out
 }
 
 func wikiReadProject(root, key string) (string, error) {
@@ -191,8 +223,11 @@ func (c *ctxData) render() string {
 		b = append(b, c.Intro...)
 	}
 	b = append(b, "", C("## confirmed decisions (do not redesign)"))
-	if len(c.confirmed) == 0 {
+	if len(c.confirmed) == 0 && c.commonFolded == 0 {
 		b = append(b, C("- (none)"))
+	}
+	if c.commonFolded > 0 {
+		b = append(b, fmt.Sprintf(C("- common: %d more confirmed decisions (llmw ls -p common)"), c.commonFolded))
 	}
 	for _, d := range c.confirmed {
 		if d.titleOnly {
@@ -277,7 +312,7 @@ func (c *ctxData) shrink() bool {
 		c.omitted[omitNext]++
 		return true
 	}
-	if c.Scope != wiki.Common && (c.dropAlt(true) || c.titleOnly(true)) {
+	if c.Scope != wiki.Common && (c.dropAlt(true) || c.titleOnly(true) || c.foldCommon()) {
 		return true
 	}
 	if len(c.questions) > 0 && !c.questionCount {
@@ -291,6 +326,26 @@ func (c *ctxData) shrink() bool {
 		return true
 	}
 	return c.dropAlt(false) || c.titleOnly(false)
+}
+
+// foldCommon은 프로젝트 세션에서 공용 확정 결정(제목만 남은 것)을 개수 한 줄로 접는다.
+// 공용 결정의 핵심(허락·재설계 금지)은 원칙 줄에 이미 있다.
+func (c *ctxData) foldCommon() bool {
+	var keep []*ctxDoc
+	n := 0
+	for _, d := range c.confirmed {
+		if isCommonRef(d.ref) {
+			n++
+			continue
+		}
+		keep = append(keep, d)
+	}
+	if n == 0 {
+		return false
+	}
+	c.confirmed = keep
+	c.commonFolded += n
+	return true
 }
 
 func isCommonRef(ref string) bool { return strings.HasPrefix(ref, wiki.Common+":") }

@@ -47,3 +47,70 @@ func TestFindBodyLinesAndItemAliases(t *testing.T) {
 		t.Fatalf("--meta가 본문을 찾음: %q", out)
 	}
 }
+
+// find는 현재 프로젝트와 공용만 찾고 (--all이면 모두), 따옴표 말을 낱말로 나누고, 문서별로 묶는다.
+func TestFindScopeSplitAndGroups(t *testing.T) {
+	w := t.TempDir()
+	run("--wiki", w, "project", "add", "aa", "에이")
+	run("--wiki", w, "project", "add", "bb", "비")
+	var many strings.Builder
+	many.WriteString("## 많음\n")
+	for i := 0; i < 25; i++ {
+		many.WriteString("- 바람 줄 하나\n")
+	}
+	runIn(t, many.String(), "--wiki", w, "-p", "aa", "new", "adr", "바람 많은 문서", "--summary", "요약", "--body", "-")
+	runIn(t, "## 결정\n- 바람 시간 걸음은 1시간\n", "--wiki", w, "-p", "aa", "new", "adr", "날씨", "--summary", "요약", "--body", "-")
+	runIn(t, "## 결정\n- 바람 다른 프로젝트\n", "--wiki", w, "-p", "bb", "new", "adr", "비 바람", "--summary", "요약", "--body", "-")
+
+	_, out, _ := run("--wiki", w, "-p", "aa", "find", "바람 시간")
+	if !strings.Contains(out, "ADR-0002:") || strings.Contains(out, "ADR-0001:") {
+		t.Fatalf("따옴표 말 나누기: %q", out)
+	}
+	_, out, _ = run("--wiki", w, "-p", "aa", "find", "바람")
+	if strings.Contains(out, "bb:") {
+		t.Fatalf("다른 프로젝트가 섞임: %q", out)
+	}
+	// 25줄 문서가 20줄을 다 차지하지 않고, 1줄짜리 문서도 보인다
+	if strings.Count(out, "ADR-0001:") != 19 || !strings.Contains(out, "6줄 더 (ADR-0001)") || !strings.Contains(out, "ADR-0002:") {
+		t.Fatalf("문서별 묶기: %q", out)
+	}
+	_, out, _ = run("--wiki", w, "-p", "aa", "find", "--all", "바람")
+	if !strings.Contains(out, "bb:ADR-0001") {
+		t.Fatalf("--all: %q", out)
+	}
+	_, out, _ = run("--wiki", w, "-p", "aa", "find", "--limit", "0", "바람")
+	if strings.Count(out, "ADR-0001:") != 25 {
+		t.Fatalf("--limit 0: %q", out)
+	}
+}
+
+// context: 여러 문서에 똑같이 붙은 자리 채움 대안은 빼고, 예산이 모자라면 공용 확정 결정을 한 줄로 접는다.
+func TestContextBoilerplateAndCommonFold(t *testing.T) {
+	w := newWiki(t)
+	plan := "## 목표\n- 무엇\n\n## 하지 않기로 한 것\n- 따로 적지 않음: 본문에 있음\n"
+	for i := 0; i < 3; i++ {
+		runIn(t, plan, "--wiki", w, "-p", "aa", "new", "spec", "s"+strconv.Itoa(i), "설계 "+strconv.Itoa(i), "--body", "-")
+	}
+	runIn(t, "## 목표\n- 무엇\n\n## 하지 않기로 한 것\n- 진짜 버린 길: 느리다\n", "--wiki", w, "-p", "aa", "new", "spec", "real", "진짜", "--body", "-")
+	for i := 0; i < 15; i++ {
+		W := func(args ...string) { run(append([]string{"--wiki", w}, args...)...) }
+		W("new", "adr", "공용 결정 "+strconv.Itoa(i), "--summary", strings.Repeat("공용 요약 ", 8))
+		W("set", "ADR-"+pad4(i+1), "confirmed")
+	}
+	_, out, _ := run("--wiki", w, "-p", "aa", "context", "--full")
+	if strings.Contains(out, "따로 적지 않음") || !strings.Contains(out, "진짜 버린 길") {
+		t.Fatalf("자리 채움 대안: %s", out)
+	}
+	_, out, _ = run("--wiki", w, "-p", "aa", "context", "--budget", "300")
+	if !strings.Contains(out, "공용: 확정 결정 15개 더") || strings.Contains(out, "common:ADR-0001") {
+		t.Fatalf("공용 접기: %s", out)
+	}
+}
+
+func pad4(n int) string {
+	s := strconv.Itoa(n)
+	for len(s) < 4 {
+		s = "0" + s
+	}
+	return s
+}
