@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Read the documentation
+    url: https://github.com/jeongmisnu/llmw#readme
+    about: Install, commands and how llmw works with each AI tool.
+  - name: Fix or add a translation
+    url: https://github.com/jeongmisnu/llmw/blob/main/TRANSLATING.md
+    about: How to correct a translation or add a new language.

@@ -12,6 +12,7 @@ First setup
   project     add and list projects
   link        same as init, without questions (for scripts and AI)
   unlink      undo link
+  upgrade     after updating llmw, update the llmw text in AGENTS.md and the hooks (keeps edited text)
   where       show which wiki, project and language llmw uses
 
 Browsing
@@ -24,6 +25,7 @@ Browsing
   path        a document's file path
   context     the summary an AI gets when a session starts
   skill       skills registered for the project, or a document's skills
+  memory      which files count as AI memory (the memory reminder hook)
 
 Writing (usually run by the AI)
   new         create a document (ADR, Q, SPEC, PLAN, LOG)
@@ -31,6 +33,7 @@ Writing (usually run by the AI)
   supersede   replace an old decision with a new one
   answer      link the decision that answers a question
   fix         change part of a body (recorded in history for finished documents)
+  note        quick capture: a draft decision or question from a title and body
 
 Change history of finished documents
   history     show the change history

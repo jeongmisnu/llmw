@@ -77,7 +77,7 @@ func TestWriteFlow(t *testing.T) {
 	if code, out, _ := W("check"); code != ExitFail || !strings.Contains(out, "이력 없는 변경") {
 		t.Fatalf("check: %d %q", code, out)
 	}
-	if code, out, _ := W("history", "ADR-0001", "--record", "손으로 고침", "--approved", "민뚜: 좋아"); code != ExitOK || !strings.Contains(out, "(내용)") {
+	if code, out, _ := W("history", "ADR-0001", "--record", "손으로 고침", "--approved", "에코: 좋아"); code != ExitOK || !strings.Contains(out, "(내용)") {
 		t.Fatalf("record: %d %q", code, out)
 	}
 	if code, out, _ := W("check"); code != ExitOK {
@@ -87,7 +87,7 @@ func TestWriteFlow(t *testing.T) {
 	if code, _, _ := W("supersede", "ADR-0001", "ADR-0002"); code != ExitNeedsApproval {
 		t.Fatalf("supersede 허락 없음: %d", code)
 	}
-	if code, out, _ := W("supersede", "ADR-0001", "ADR-0002", "--approved", "민뚜: 바꿔"); code != ExitOK || !strings.Contains(out, "superseded") {
+	if code, out, _ := W("supersede", "ADR-0001", "ADR-0002", "--approved", "에코: 바꿔"); code != ExitOK || !strings.Contains(out, "superseded") {
 		t.Fatalf("supersede: %d %q", code, out)
 	}
 	W("new", "q", "물음", "--summary", "q")
@@ -97,7 +97,7 @@ func TestWriteFlow(t *testing.T) {
 	if code, out, _ := W("set", "ADR-0002", "affects+=Q-0001"); code != ExitOK || !strings.Contains(out, "affects []→[Q-0001]") {
 		t.Fatalf("set +=: %d %q", code, out)
 	}
-	if code, out, _ := W("history", "ADR-0001"); code != ExitOK || !strings.Contains(out, `허락: "민뚜: 바꿔"`) {
+	if code, out, _ := W("history", "ADR-0001"); code != ExitOK || !strings.Contains(out, `허락: "에코: 바꿔"`) {
 		t.Fatalf("history: %q", out)
 	}
 	if code, out, errw := W("fix", "ADR-0002", "## 결정", "## 결정 ", "--note", "x"); code != ExitOK {
@@ -157,9 +157,12 @@ func TestLinkUnlink(t *testing.T) {
 		}
 	}
 	for f, want := range map[string][]string{
-		".claude/settings.json": {`"PreToolUse"`, `"matcher": "Read|Edit|MultiEdit|Write|Bash"`, "skill --hook"},
-		".codex/hooks.json":     {`"PreToolUse"`, `"matcher": "Bash|apply_patch"`, "skill --hook"},
-		".gemini/settings.json": {`"AfterTool"`, "skill --hook", `"name": "llmw-skill"`, `"name": "llmw-context"`}} {
+		".claude/settings.json": {`"PreToolUse"`, `"matcher": "Read|Edit|MultiEdit|Write|Bash"`, "skill --hook",
+			`"matcher": "Write|Edit|MultiEdit"`, "memory --hook"},
+		".codex/hooks.json": {`"PreToolUse"`, `"matcher": "Bash|apply_patch"`, "skill --hook",
+			`"matcher": "apply_patch|Bash"`, "memory --hook"},
+		".gemini/settings.json": {`"AfterTool"`, "skill --hook", `"name": "llmw-skill"`, `"name": "llmw-context"`,
+			`"matcher": "write_file|replace"`, `"name": "llmw-memory"`}} {
 		b, _ := os.ReadFile(filepath.Join(repo, f))
 		for _, x := range want {
 			if !strings.Contains(string(b), x) {

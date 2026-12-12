@@ -61,12 +61,17 @@ internal/i18n/
     agents-block.md    llmw link가 코드 저장소 AGENTS.md에 넣는 블록 ({{key}} = 프로젝트 키)
   content/ko/          한국어 위키 묶음: 같은 파일들과
     wiki.po            짧은 위키 글 (영어 msgid → 한국어)
+  past/<언어>/          llmw가 써 넣은 AGENTS.md·agents-block.md의 모든 판, 오래된 것부터
+    AGENTS/<n>.md      (llmw upgrade는 이 판 중 하나와 글자까지 같은 글만 바꾼다)
+    agents-block/<n>.md
 internal/app/help/
   en/overview.txt      llmw help
   en/commands.txt      llmw help <명령>, 명령마다 한 부분
   ko/overview.txt
   ko/commands.txt
 ```
+
+`content/<언어>/AGENTS.md`나 `agents-block.md`를 고치거나 새 언어를 더하면, 고친 글을 `past/<언어>/AGENTS/` 또는 `past/<언어>/agents-block/`에 다음 번호로 복사합니다. 이미 써 넣은 사용자의 글을 `llmw upgrade`가 알아보게 하려는 것이고, 빠뜨리면 테스트가 알려 줍니다. 옛 판은 지우지 않습니다.
 
 ### 메시지 파일 (`locales/<언어>.po`)
 

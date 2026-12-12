@@ -123,3 +123,24 @@ func TestNotFound(t *testing.T) {
 		t.Fatalf("%v", err)
 	}
 }
+
+func TestExpandHome(t *testing.T) {
+	home := filepath.Join(t.TempDir(), "me")
+	cases := map[string]string{
+		"~":           home,
+		"~/wiki":      filepath.Join(home, "wiki"),
+		"~/a/b":       filepath.Join(home, "a", "b"),
+		"/abs/wiki":   "/abs/wiki",
+		"rel/wiki":    "rel/wiki",
+		"~other/wiki": "~other/wiki",
+	}
+	if filepath.Separator == '\\' {
+		cases[`~\wiki`] = filepath.Join(home, "wiki")
+		cases[`C:\Users\me\wiki`] = `C:\Users\me\wiki`
+	}
+	for in, want := range cases {
+		if got := expandHome(in, home); got != want {
+			t.Errorf("expandHome(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

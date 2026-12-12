@@ -241,7 +241,7 @@ func cmdRenumber(e *Env) int {
 	idChange := wiki.FieldChange{Key: "id", Old: old, New: newID, HadOld: true}
 	var hist *wiki.History
 	if wiki.Finished[status] {
-		// 번호만 바뀌고 뜻은 같다: 표기 수정으로 새 ID 이력에 남기고 사람에게 알린다 (ADR-0006)
+		// 번호만 바뀌고 뜻은 같다: 표기 수정으로 새 ID 이력에 남기고 사용자에게 알린다 (ADR-0006)
 		hist, err = w.LoadHistory(&wiki.Doc{ID: newID, Scope: scopeKey})
 		if err != nil {
 			return e.fail(err)

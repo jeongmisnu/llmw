@@ -116,7 +116,7 @@ msgid "new"
 msgstr "새"
 
 msgid "proposed → confirmed (decided by the user) → superseded"
-msgstr "proposed → confirmed(사람이 정함) → superseded"
+msgstr "proposed → confirmed(사용자가 정함) → superseded"
 
 msgid "name"
 msgstr "이름"
@@ -149,10 +149,10 @@ msgid "number clash: two %s, renumbered to %s"
 msgstr "번호 충돌 해결: %s가 둘이라 %s로"
 
 msgid "- Wiki = memory through which AI carries on the user's plans. Do not redesign confirmed decisions; when there is a reason to change one, cite the ID and ask the user"
-msgstr "- 위키 = 사람의 기획을 AI가 이어받는 기억. 확정 결정은 다시 설계하지 않고, 바꿀 근거가 생기면 ID를 들어 사람에게 묻는다"
+msgstr "- 위키 = 사용자의 기획을 AI가 이어받는 기억. 확정 결정은 다시 설계하지 않고, 바꿀 근거가 생기면 ID를 들어 사용자에게 묻는다"
 
 msgid "- Changes to content or status of finished documents (confirmed·done·answered·superseded) need the user's approval first (`--approved \"exact words\"`); fix wording with `llmw fix`, then tell the user"
-msgstr "- 끝맺은 문서(confirmed·done·answered·superseded)의 내용·상태 변경은 사람 허락 먼저 (`--approved \"원문\"`), 표기 수정은 `llmw fix` 후 알린다"
+msgstr "- 끝맺은 문서(confirmed·done·answered·superseded)의 내용·상태 변경은 사용자 허락 먼저 (`--approved \"원문\"`), 표기 수정은 `llmw fix` 후 알린다"
 
 msgid "- More: `llmw show <ID>` (TL;DR only) · `llmw find <words>`. Writing and rules: `llmw guide`"
 msgstr "- 더 보기: `llmw show <ID>` (TL;DR만) · `llmw find <말>`. 쓰기·규칙: `llmw guide`"
@@ -219,3 +219,15 @@ msgstr "%s: 이 문서는 스킬 %s 사용. 다루기 전에 불러온다 (이�
 
 msgid "# llmw context · wiki %s · scope %s · save %s"
 msgstr "# llmw context · 위키 %s · 범위 %s · 저장 %s"
+
+msgid "- The llmw text in AGENTS.md is an old version: `llmw upgrade` updates it (tell the user)"
+msgstr "- AGENTS.md의 llmw 안내가 옛 판이다: `llmw upgrade`로 새로 쓸 수 있다 (사용자에게 알린다)"
+
+msgid "%s is an AI memory file. If this is a plan, decision, question or to-do, write it in the llmw wiki instead (`llmw note \"title\" \"body\"`, or `llmw guide`). Memory keeps only how to work and wiki IDs."
+msgstr "%s은(는) AI 메모리 파일이다. 기획·결정·질문·할 일이면 여기 말고 llmw 위키에 쓴다 (`llmw note \"제목\" \"본문\"` 또는 `llmw guide`). 메모리에는 작업 방법과 위키 ID만 남긴다."
+
+msgid "Plans, decisions, questions and to-dos go in the wiki, not in AI memory. Memory keeps only how to work (build, commands, code rules) and wiki IDs."
+msgstr "기획·결정·질문·할 일은 AI 메모리가 아니라 위키에 쓴다. 메모리에는 작업 방법(빌드·명령·코드 규칙)과 위키 ID만 남긴다."
+
+msgid "- The llmw hooks are an old version (a newer llmw adds or changes hooks): `llmw upgrade` updates them (tell the user)"
+msgstr "- llmw 훅이 옛 판이다 (새 llmw가 훅을 더하거나 바꿈): `llmw upgrade`로 새로 쓸 수 있다 (사용자에게 알린다)"
