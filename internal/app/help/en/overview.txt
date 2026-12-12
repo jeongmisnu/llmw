@@ -12,7 +12,7 @@ First setup
   project     add and list projects
   link        same as init, without questions (for scripts and AI)
   unlink      undo link
-  upgrade     after updating llmw, update the llmw text in AGENTS.md (keeps edited text)
+  upgrade     after updating llmw, update the llmw text in AGENTS.md and the hooks (keeps edited text)
   where       show which wiki, project and language llmw uses
 
 Browsing

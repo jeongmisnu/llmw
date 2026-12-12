@@ -2,6 +2,8 @@ package app
 
 import (
 	"bytes"
+	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -185,5 +187,63 @@ func TestFindBlock(t *testing.T) {
 		if _, got := findBlock(c.text); got != c.want {
 			t.Errorf("findBlock(%q) = %v, want %v", c.text, got, c.want)
 		}
+	}
+}
+
+// 옛 llmw로 연결한 저장소: 새 훅(메모리 알림)이 빠져 있으면 context가 알리고, upgrade가 채운다.
+// 사용자가 넣은 다른 훅과 설정은 그대로 둔다.
+func TestUpgradeHooks(t *testing.T) {
+	w := newWiki(t)
+	repo, g := linkedRepo(t, w)
+	sp := filepath.Join(repo, ".claude", "settings.json")
+	cur := readFile(t, sp)
+	// 옛 판 흉내: 메모리 훅을 빼고, 사용자 훅과 설정을 더한다
+	var s map[string]any
+	if err := json.Unmarshal([]byte(cur), &s); err != nil {
+		t.Fatal(err)
+	}
+	hooks := s["hooks"].(map[string]any)
+	var kept []any
+	for _, gr := range hooks["PreToolUse"].([]any) {
+		if !strings.Contains(fmt.Sprint(gr), "memory --hook") {
+			kept = append(kept, gr)
+		}
+	}
+	kept = append(kept, map[string]any{"matcher": "Bash", "hooks": []any{map[string]any{"type": "command", "command": "echo mine"}}})
+	hooks["PreToolUse"] = kept
+	s["permissions"] = map[string]any{"allow": []any{"Bash(ls)"}}
+	b, _ := json.MarshalIndent(s, "", "  ")
+	os.WriteFile(sp, b, 0o644)
+
+	if _, out, _ := g("context"); !strings.Contains(out, "훅이 옛 판") {
+		t.Errorf("context does not mention old hooks: %q", out)
+	}
+	if code, out, _ := g("upgrade", "--dry-run"); code != ExitOK || !strings.Contains(out, ".claude/settings.json") || !strings.Contains(out, "--dry-run") {
+		t.Fatalf("dry-run: %d %q", code, out)
+	}
+	if readFile(t, sp) != string(b) {
+		t.Fatal("--dry-run wrote the file")
+	}
+	if code, out, errw := g("upgrade"); code != ExitOK || !strings.Contains(out, "훅을 새 판으로") {
+		t.Fatalf("upgrade: %d %q %q", code, out, errw)
+	}
+	got := readFile(t, sp)
+	for _, x := range []string{"memory --hook", "skill --hook", "context --hook", "echo mine", "Bash(ls)"} {
+		if !strings.Contains(got, x) {
+			t.Errorf("settings.json에 %q 없음:\n%s", x, got)
+		}
+	}
+	if !hooksCurrent(repo, *targetFor("claude"), false) {
+		t.Error("hooks not current after upgrade")
+	}
+	if _, out, _ := g("upgrade"); strings.Contains(out, "~ ") || strings.Contains(out, "! ") {
+		t.Errorf("second upgrade changed something: %q", out)
+	}
+	if _, out, _ := g("context"); strings.Contains(out, "llmw upgrade") {
+		t.Errorf("context still mentions upgrade: %q", out)
+	}
+	// 고르지 않은 도구의 훅 파일은 만들지 않는다
+	if _, err := os.Stat(filepath.Join(repo, ".gemini", "settings.json")); err == nil {
+		t.Error("upgrade made .gemini/settings.json")
 	}
 }
