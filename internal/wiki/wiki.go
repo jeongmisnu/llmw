@@ -116,6 +116,9 @@ func (w *Wiki) addScope(s *Scope) {
 	w.byKey[s.Key] = s
 }
 
+// Doc은 범위 안에서 ID로 문서를 찾는다.
+func (s *Scope) Doc(id string) *Doc { return s.byID[id] }
+
 // Scope는 키로 범위를 찾는다.
 func (w *Wiki) Scope(key string) *Scope { return w.byKey[key] }
 

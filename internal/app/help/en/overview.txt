@@ -48,6 +48,7 @@ Checking and saving (no git; nothing leaves this computer)
   restore     bring a document back as it was in a save
   import-git  one time: copy a git wiki's history into llmw saves
   renumber    resolve duplicate numbers
+  move        move a document to another project or common
 
 For AI
   guide       a short guide the AI reads once

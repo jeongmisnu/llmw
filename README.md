@@ -263,6 +263,7 @@ my-wiki/
 | `llmw fix <ID> "old" "new" --note why` | Replace text in a body, with history |
 | `llmw history <ID>` / `revert <ID> <n>` / `ack <ID> all` | View, undo, or acknowledge edits |
 | `llmw renumber <ID> [--refs ...]` | Resolve duplicate numbers after a merge |
+| `llmw move <ID> --to <key> --approved "..."` | Move a document to another project or common (fixes references and history; never `mv` files) |
 | `llmw project add <key> "name"` | Add a project |
 
 **Check and publish**

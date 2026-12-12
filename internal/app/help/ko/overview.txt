@@ -47,6 +47,7 @@ AI 코딩 도구에게 기획과 결정의 기억을 주는 위키 도구
   restore     문서를 어느 저장 때 상태로 되돌리기
   import-git  한 번만: git으로 관리하던 위키 이력을 llmw 저장으로 옮기기
   renumber    중복 번호 해결
+  move        문서를 다른 프로젝트·common으로 옮기기
 
 AI용
   guide       AI가 처음 한 번 읽는 짧은 사용법
