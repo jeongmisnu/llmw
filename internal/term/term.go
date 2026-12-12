@@ -88,6 +88,17 @@ func (p Painter) Yellow(s string) string { return p.wrap("33", s) }
 func (p Painter) Cyan(s string) string   { return p.wrap("36", s) }
 func (p Painter) Key(s string) string    { return p.wrap("1;36", s) }
 
+// Accent is the orange of the llmw icon (24-bit where the terminal says it can, else the 256-color palette).
+func (p Painter) Accent(s string) string {
+	if c := Getenv("COLORTERM"); c == "truecolor" || c == "24bit" {
+		return p.wrap("38;2;222;104;60", s)
+	}
+	return p.wrap("38;5;209", s)
+}
+
+// Reverse swaps foreground and background (the selected menu row).
+func (p Painter) Reverse(s string) string { return p.wrap("7", s) }
+
 // Status colors a document or project status: active and confirmed green, finished and
 // archived states dim, the rest (draft, paused, ...) yellow.
 func (p Painter) Status(s string) string {

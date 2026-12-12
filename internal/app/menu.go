@@ -26,6 +26,7 @@ func menuWanted(out io.Writer) bool {
 
 type menuItem struct {
 	label, note string
+	group       int                // 묶음이 바뀌면 빈 줄
 	run         func(m *menu) bool // false면 메뉴를 끝낸다
 }
 
@@ -116,25 +117,44 @@ func (m *menu) header() {
 	nl := m.nl()
 	m.clear()
 	root, repo, link, inWiki := m.where()
-	fmt.Fprint(m.out, p.Bold("llmw "+Version)+nl)
-	if root == "" {
-		fmt.Fprint(m.out, p.Yellow(T("wiki: not found (llmw init --wiki <path> makes one)"))+nl)
+	if logoFits(p.Width(), term.Rows(os.Stdout)) {
+		fmt.Fprint(m.out, nl)
+		for _, l := range logoLines(p) {
+			fmt.Fprint(m.out, l+nl)
+		}
+		fmt.Fprint(m.out, nl)
 	} else {
-		fmt.Fprint(m.out, p.Dim(T("wiki: "))+root+nl)
+		fmt.Fprint(m.out, " "+p.Accent("▌")+p.Bold("llmw")+nl)
+	}
+	label := func(s string) string { return " " + p.Dim(term.Pad(s, 10)) }
+	if root == "" {
+		fmt.Fprint(m.out, label(T("wiki"))+p.Yellow(T("not found (llmw init --wiki <path> makes one)"))+nl)
+	} else {
+		fmt.Fprint(m.out, label(T("wiki"))+root+nl)
 	}
 	switch {
 	case inWiki:
-		fmt.Fprint(m.out, p.Dim(T("this folder: inside the wiki"))+nl)
+		fmt.Fprint(m.out, label(T("this folder"))+T("inside the wiki")+nl)
 	case link != nil:
-		fmt.Fprint(m.out, p.Dim(T("this folder: "))+filepath.Base(repo)+" → "+p.Key(link.Key)+p.Dim(" ("+strings.Join(link.Agents, ",")+")")+nl)
+		fmt.Fprint(m.out, label(T("this folder"))+filepath.Base(repo)+p.Dim(" → ")+p.Key(link.Key)+p.Dim("  "+strings.Join(link.Agents, " · "))+nl)
 	default:
-		fmt.Fprint(m.out, p.Dim(T("this folder: "))+filepath.Base(repo)+p.Dim(T(" (not linked)"))+nl)
+		fmt.Fprint(m.out, label(T("this folder"))+filepath.Base(repo)+p.Dim("  "+T("not linked"))+nl)
 	}
+	fmt.Fprint(m.out, label(T("version"))+p.Dim(Version)+nl)
 	if m.status != "" {
-		fmt.Fprint(m.out, nl+m.status+nl)
+		fmt.Fprint(m.out, nl+" "+m.status+nl)
 		m.status = ""
 	}
-	fmt.Fprint(m.out, nl)
+	fmt.Fprint(m.out, " "+rule(p)+nl+nl)
+}
+
+// keyHelp는 화면 아래 키 안내: 키는 굵게, 설명은 흐리게.
+func (m *menu) keyHelp(pairs ...string) string {
+	var b []string
+	for i := 0; i+1 < len(pairs); i += 2 {
+		b = append(b, m.p.Bold(pairs[i])+" "+m.p.Dim(pairs[i+1]))
+	}
+	return " " + strings.Join(b, m.p.Dim("   "))
 }
 
 // choose는 방향키로 하나를 고른다. Esc·q면 false.
@@ -147,26 +167,34 @@ func (m *menu) choose(title string, items []menuItem, sel int) (int, bool) {
 		m.status = status
 		m.header()
 		p, nl := m.p, m.nl()
-		fmt.Fprint(m.out, p.Bold(title)+nl)
+		fmt.Fprint(m.out, " "+p.Bold(title)+nl+nl)
 		lw := 0
 		for _, it := range items {
 			lw = max(lw, term.Width(it.label))
 		}
 		for i, it := range items {
-			mark, label := "  ", it.label
+			if i > 0 && it.group != items[i-1].group {
+				fmt.Fprint(m.out, nl)
+			}
+			mark, label := "   ", it.label
 			if i == sel {
-				mark, label = p.Cyan("› "), p.Bold(p.Cyan(label))
+				mark, label = " "+p.Accent("▌")+" ", p.Bold(label)
 				if !p.Color() {
-					mark = "> "
+					mark = " > "
 				}
 			}
-			line := fmt.Sprintf(" %s%s", mark, term.Pad(label, lw))
+			line := mark + term.Pad(label, lw)
 			if it.note != "" {
-				line += "  " + p.Dim(term.Truncate(it.note, p.Width()-lw-8))
+				note := term.Truncate(it.note, p.Width()-lw-8)
+				if i == sel {
+					line += "   " + note
+				} else {
+					line += "   " + p.Dim(note)
+				}
 			}
 			fmt.Fprint(m.out, line+nl)
 		}
-		fmt.Fprint(m.out, nl+p.Dim(T("↑↓ move · Enter choose · Esc back · q quit"))+nl)
+		fmt.Fprint(m.out, nl+m.keyHelp("↑↓", T("move"), "enter", T("choose"), "esc", T("back"), "q", T("quit"))+nl)
 		k, r, err := term.ReadKey(m.in)
 		if err != nil {
 			return 0, false
@@ -199,22 +227,28 @@ func (m *menu) pick(title string, labels []string, on []bool) ([]bool, bool) {
 	for {
 		m.header()
 		p, nl := m.p, m.nl()
-		fmt.Fprint(m.out, p.Bold(title)+nl)
+		fmt.Fprint(m.out, " "+p.Bold(title)+nl+nl)
 		for i, l := range labels {
-			box := "[ ]"
+			box := p.Dim("○")
 			if on[i] {
-				box = p.Green("[x]")
+				box = p.Accent("●")
 			}
-			mark := "  "
+			mark := "   "
 			if i == sel {
-				mark, l = p.Cyan("› "), p.Bold(p.Cyan(l))
+				mark, l = " "+p.Accent("▌")+" ", p.Bold(l)
 				if !p.Color() {
-					mark = "> "
+					mark = " > "
 				}
 			}
-			fmt.Fprint(m.out, " "+mark+box+" "+l+nl)
+			if !p.Color() {
+				box = "[ ]"
+				if on[i] {
+					box = "[x]"
+				}
+			}
+			fmt.Fprint(m.out, mark+box+" "+l+nl)
 		}
-		fmt.Fprint(m.out, nl+p.Dim(T("↑↓ move · Space on/off · Enter save · Esc cancel"))+nl)
+		fmt.Fprint(m.out, nl+m.keyHelp("↑↓", T("move"), "space", T("on/off"), "enter", T("save"), "esc", T("cancel"))+nl)
 		k, _, err := term.ReadKey(m.in)
 		if err != nil {
 			return nil, false
@@ -289,38 +323,37 @@ func (m *menu) done(code int, ok string) {
 func (m *menu) mainItems() []menuItem {
 	root, _, link, inWiki := m.where()
 	var items []menuItem
+	add := func(g int, label, note string, run func(*menu) bool) {
+		items = append(items, menuItem{label: label, note: note, group: g, run: run})
+	}
 	if root != "" {
-		items = append(items,
-			menuItem{T("Projects"), T("list the wiki's projects"), (*menu).showProjects},
-			menuItem{T("New project"), T("same as llmw project add"), (*menu).newProject})
+		add(0, T("Projects"), T("list the wiki's projects"), (*menu).showProjects)
+		add(0, T("New project"), T("same as llmw project add"), (*menu).newProject)
 		if !inWiki {
 			if link == nil {
-				items = append(items, menuItem{T("Link this folder"), T("connect this code repository to a project (llmw link)"), (*menu).linkFolder})
+				add(1, T("Link this folder"), T("connect this code repository to a project (llmw link)"), (*menu).linkFolder)
 			} else {
-				items = append(items,
-					menuItem{T("AI tool hooks"), T("turn Claude Code, Codex and Gemini CLI hooks on or off"), (*menu).hooks},
-					menuItem{T("Link to another project"), fmt.Sprintf(T("now: %s"), link.Key), (*menu).linkFolder},
-					menuItem{T("Unlink this folder"), T("llmw unlink"), (*menu).unlink})
+				add(1, T("AI tool hooks"), T("turn Claude Code, Codex and Gemini CLI hooks on or off"), (*menu).hooks)
+				add(1, T("Link to another project"), fmt.Sprintf(T("now: %s"), link.Key), (*menu).linkFolder)
+				add(1, T("Unlink this folder"), T("llmw unlink"), (*menu).unlink)
 			}
 		}
-		items = append(items,
-			menuItem{T("Update llmw text and hooks"), T("llmw upgrade (keeps text you edited)"), func(m *menu) bool {
-				m.done(m.run("upgrade"), T("upgraded"))
-				return true
-			}},
-			menuItem{T("Save history"), T("recent saves (read only)"), func(m *menu) bool {
-				m.run("log", "--saves", "-n", "20")
-				return true
-			}},
-			menuItem{T("Open the viewer"), T("llmw serve --open. Ctrl-C stops it"), func(m *menu) bool {
-				m.run("serve", "--open")
-				return true
-			}})
+		add(2, T("Update llmw text and hooks"), T("llmw upgrade (keeps text you edited)"), func(m *menu) bool {
+			m.done(m.run("upgrade"), T("upgraded"))
+			return true
+		})
+		add(2, T("Save history"), T("recent saves (read only)"), func(m *menu) bool {
+			m.run("log", "--saves", "-n", "20")
+			return true
+		})
+		add(2, T("Open the viewer"), T("llmw serve --open. Ctrl-C stops it"), func(m *menu) bool {
+			m.run("serve", "--open")
+			return true
+		})
 	}
-	items = append(items,
-		menuItem{T("Language"), fmt.Sprintf(T("screen language: %s"), i18n.Lang()), (*menu).language},
-		menuItem{T("Help"), T("llmw help"), func(m *menu) bool { m.run("help"); return true }},
-		menuItem{T("Quit"), "", func(*menu) bool { return false }})
+	add(3, T("Language"), fmt.Sprintf(T("screen language: %s"), i18n.Lang()), (*menu).language)
+	add(3, T("Help"), T("llmw help"), func(m *menu) bool { m.run("help"); return true })
+	add(3, T("Quit"), "", func(*menu) bool { return false })
 	return items
 }
 

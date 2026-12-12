@@ -1175,8 +1175,6 @@ msgstr "~ %s: llmw 훅을 새 판으로 바꿈\n"
 msgid "wiki"
 msgstr "위키"
 
-msgid " (not linked)"
-msgstr " (연결 안 됨)"
 
 msgid "! the last action failed (see the output above)"
 msgstr "! 방금 작업이 실패했습니다 (위 출력을 보세요)"
@@ -1298,11 +1296,7 @@ msgstr "%s에 저장함"
 msgid "screen language: %s"
 msgstr "지금 화면 언어: %s"
 
-msgid "this folder: "
-msgstr "이 폴더: "
 
-msgid "this folder: inside the wiki"
-msgstr "이 폴더: 위키 안"
 
 msgid "turn Claude Code, Codex and Gemini CLI hooks on or off"
 msgstr "Claude Code·Codex·Gemini CLI 훅 켜기·끄기"
@@ -1316,11 +1310,41 @@ msgstr "갱신했습니다"
 msgid "wiki: "
 msgstr "위키: "
 
-msgid "wiki: not found (llmw init --wiki <path> makes one)"
-msgstr "위키: 못 찾음 (llmw init --wiki <경로>로 만듦)"
+msgid "plans and decisions your AI remembers"
+msgstr "AI가 이어받는 기획과 결정"
 
-msgid "↑↓ move · Enter choose · Esc back · q quit"
-msgstr "↑↓ 이동 · Enter 고르기 · Esc 뒤로 · q 나가기"
+msgid "back"
+msgstr "뒤로"
 
-msgid "↑↓ move · Space on/off · Enter save · Esc cancel"
-msgstr "↑↓ 이동 · Space 켜기·끄기 · Enter 저장 · Esc 취소"
+msgid "cancel"
+msgstr "취소"
+
+msgid "choose"
+msgstr "고르기"
+
+msgid "inside the wiki"
+msgstr "위키 안"
+
+msgid "move"
+msgstr "이동"
+
+msgid "not found (llmw init --wiki <path> makes one)"
+msgstr "못 찾음 (llmw init --wiki <경로>로 만듦)"
+
+msgid "not linked"
+msgstr "연결 안 됨"
+
+msgid "on/off"
+msgstr "켜기·끄기"
+
+msgid "quit"
+msgstr "나가기"
+
+msgid "save"
+msgstr "저장"
+
+msgid "this folder"
+msgstr "이 폴더"
+
+msgid "version"
+msgstr "버전"

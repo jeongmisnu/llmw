@@ -10,3 +10,5 @@ func terminal(f *os.File) (int, bool) {
 }
 
 func enableVT(*os.File) bool { return true }
+
+func Rows(*os.File) int { return 0 }

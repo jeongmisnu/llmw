@@ -19,3 +19,12 @@ func terminal(f *os.File) (int, bool) {
 }
 
 func enableVT(*os.File) bool { return true }
+
+// Rows is the terminal height in lines (0 when unknown).
+func Rows(f *os.File) int {
+	var ws struct{ Row, Col, X, Y uint16 }
+	if _, _, e := syscall.Syscall(syscall.SYS_IOCTL, f.Fd(), uintptr(syscall.TIOCGWINSZ), uintptr(unsafe.Pointer(&ws))); e != 0 {
+		return 0
+	}
+	return int(ws.Row)
+}
