@@ -13,9 +13,11 @@ import (
 	"path"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/jeongmisnu/llmw/internal/i18n"
+	"github.com/jeongmisnu/llmw/internal/store"
 	"github.com/jeongmisnu/llmw/internal/wiki"
 )
 
@@ -26,7 +28,14 @@ var assets embed.FS
 type Server struct {
 	Root    string
 	Version string
-	tmpl    *template.Template
+	// ThemeFlag는 serve --theme 값 (프리셋 이름). 비면 설정을 따른다.
+	ThemeFlag string
+	// UserConfig는 사용자 설정 파일 (theme 줄을 읽고, 테마 화면이 저장한다). 비면 읽지 않는다.
+	UserConfig string
+	// Local은 이 컴퓨터에서만 열린 뷰어인지 (serve가 정한다). 아니면 테마 화면이 저장하지 않는다.
+	Local bool
+	token string
+	tmpl  *template.Template
 }
 
 // New는 뷰어를 만든다.
@@ -35,32 +44,37 @@ func New(root, version string) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Server{Root: root, Version: version, tmpl: t}, nil
+	return &Server{Root: root, Version: version, UserConfig: i18n.ConfigFile(nil), token: newToken(), tmpl: t}, nil
 }
 
 // Handler는 라우팅된 http.Handler. 쓰기 메서드는 모두 405.
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	static, _ := fs.Sub(assets, "assets")
+	mux.HandleFunc("GET /static/theme.css", s.themeCSS)
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(static)))
 	mux.HandleFunc("GET /{$}", s.home)
 	mux.HandleFunc("GET /s/{key}", s.scope)
 	mux.HandleFunc("GET /d/{key}/{id}", s.doc)
 	mux.HandleFunc("GET /search", s.search)
 	mux.HandleFunc("GET /graph", s.graphPage)
+	mux.HandleFunc("GET /theme", s.themePage)
+	mux.HandleFunc("POST /theme", s.saveTheme)
 	mux.HandleFunc("GET /raw/{path...}", s.raw)
+	mux.HandleFunc("GET /a/{path...}", s.image)
 	return readOnly(mux)
 }
 
-// readOnly는 GET·HEAD 외의 요청을 막고 보안 헤더를 붙인다. 스크립트는 내장 파일(graph.js)만, 폼은 GET 검색만 있다.
+// readOnly는 GET·HEAD 외의 요청을 막고 보안 헤더를 붙인다. 스크립트는 내장 파일만 있다.
+// 예외는 POST /theme 하나: 사용자 설정 파일의 theme 줄만 쓰고 위키는 바꾸지 않는다 (themepage.go).
 func readOnly(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
 		h.Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
 		h.Set("X-Content-Type-Options", "nosniff")
-		h.Set("Referrer-Policy", "no-referrer")
+		h.Set("Referrer-Policy", "same-origin") // no-referrer면 브라우저가 폼 POST의 Origin을 "null"로 보내 테마 저장이 거부된다
 		h.Set("Cache-Control", "no-store")
-		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead && !(r.Method == http.MethodPost && r.URL.Path == "/theme") {
 			h.Set("Allow", "GET, HEAD")
 			http.Error(w, T("read-only viewer: only AI changes the wiki, through llmw"), http.StatusMethodNotAllowed)
 			return
@@ -84,7 +98,9 @@ type page struct {
 	Nav      []scopeNav
 	Query    string
 	Warnings []string
-	Body     any
+	// ThemeWarnings는 테마 설정 문제 (잘못된 값, 낮은 대비, 읽을 수 없는 CSS 파일).
+	ThemeWarnings []string
+	Body          any
 }
 
 // linkRow는 연결된 문서 한 줄. Via는 어디서 가리키는지 (머리말 필드 이름 또는 "본문").
@@ -289,6 +305,9 @@ func (s *Server) render(w http.ResponseWriter, name string, p page) {
 
 func (s *Server) base(wk *wiki.Wiki, title, current string) page {
 	p := page{Title: title, Version: s.Version, Root: s.Root, Warnings: wk.Warnings}
+	th := s.Theme()
+	_, cssWarns := th.CSS()
+	p.ThemeWarnings = append(th.Warnings, cssWarns...)
 	for _, sc := range wk.Scopes {
 		p.Nav = append(p.Nav, navOf(sc, current))
 	}
@@ -647,6 +666,62 @@ func (s *Server) raw(w http.ResponseWriter, r *http.Request) {
 	w.Write(b)
 }
 
+// image는 위키 안의 이미지 파일을 보낸다 (SPEC-doc-images). ?save=N이면 그 저장 때의 내용.
+// 허용한 확장자, 점으로 시작하는 경로 조각 없음, 심볼릭 링크를 푼 실제 경로가 위키 안, 크기 한도 안일 때만.
+func (s *Server) image(w http.ResponseWriter, r *http.Request) {
+	rel := path.Clean("/" + r.PathValue("path"))[1:]
+	ctype := store.ImageType(rel)
+	if rel == "" || ctype == "" {
+		notFound(w, rel)
+		return
+	}
+	for _, part := range strings.Split(rel, "/") {
+		if strings.HasPrefix(part, ".") {
+			notFound(w, rel)
+			return
+		}
+	}
+	var b []byte
+	if q := r.URL.Query().Get("save"); q != "" {
+		n, err := strconv.Atoi(q)
+		st, err2 := store.Open(s.Root)
+		if err != nil || err2 != nil {
+			notFound(w, rel)
+			return
+		}
+		h, ok := st.Tree(n)[rel]
+		if !ok || n <= 0 || st.Get(n) == nil {
+			notFound(w, rel)
+			return
+		}
+		if b, err = st.Read(h); err != nil {
+			notFound(w, rel)
+			return
+		}
+	} else {
+		full := filepath.Join(s.Root, filepath.FromSlash(rel))
+		root, err1 := filepath.EvalSymlinks(s.Root)
+		real, err2 := filepath.EvalSymlinks(full)
+		if err1 != nil || err2 != nil || !strings.HasPrefix(real, root+string(filepath.Separator)) {
+			notFound(w, rel)
+			return
+		}
+		st, err := os.Stat(real)
+		if err != nil || !st.Mode().IsRegular() || st.Size() > store.ImageMaxBytes(s.Root) {
+			notFound(w, rel)
+			return
+		}
+		if b, err = os.ReadFile(real); err != nil {
+			notFound(w, rel)
+			return
+		}
+	}
+	h := w.Header()
+	h.Set("Content-Type", ctype)
+	h.Set("Content-Security-Policy", "default-src 'none'; sandbox")
+	w.Write(b)
+}
+
 // ---- 링크 ----
 
 type linker struct {
@@ -661,6 +736,21 @@ func (l *linker) WikiLink(target string) (string, string, bool) {
 		return "", "", false
 	}
 	return docHref(d), d.Title + " — " + d.Summary, true
+}
+
+func (l *linker) Image(target string) (string, bool, bool) {
+	rel, remote, bad := wiki.ResolveImage(path.Join(l.dir, "_"), target)
+	if remote || bad != "" || store.ImageType(rel) == "" {
+		return "", remote, false
+	}
+	if st, err := os.Stat(filepath.Join(l.wk.Root, filepath.FromSlash(rel))); err != nil || !st.Mode().IsRegular() {
+		return "", false, false
+	}
+	parts := strings.Split(rel, "/")
+	for i := range parts {
+		parts[i] = url.PathEscape(parts[i])
+	}
+	return "/a/" + strings.Join(parts, "/"), false, true
 }
 
 func (l *linker) RelLink(target string) string {
@@ -689,4 +779,15 @@ func (l *linker) RelLink(target string) string {
 		return "/raw/" + rel
 	}
 	return ""
+}
+
+// Theme은 지금 설정으로 만든 테마. 요청마다 설정을 다시 읽어 새로고침하면 반영된다.
+func (s *Server) Theme() *Theme {
+	return LoadTheme(ThemeConfig{Flag: s.ThemeFlag, UserConfig: s.UserConfig, WikiRoot: s.Root})
+}
+
+func (s *Server) themeCSS(w http.ResponseWriter, r *http.Request) {
+	css, _ := s.Theme().CSS()
+	w.Header().Set("Content-Type", "text/css; charset=utf-8")
+	fmt.Fprint(w, css)
 }
