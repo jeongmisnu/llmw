@@ -48,7 +48,7 @@ func helpOverview() string {
 }
 
 // helpTopics는 명령이 아닌 도움말 항목.
-var helpTopics = map[string]bool{"lang": true}
+var helpTopics = map[string]bool{"lang": true, "hooks": true}
 
 // helpTopic은 명령이나 주제(lang 등) 하나의 도움말.
 func helpTopic(name string) (string, bool) {

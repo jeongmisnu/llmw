@@ -164,3 +164,12 @@ func TestCLIConventions(t *testing.T) {
 		t.Errorf("parse: %v %q %q", err, *note, pos)
 	}
 }
+
+func TestVersionString(t *testing.T) {
+	old := Version
+	defer func() { Version = old }()
+	Version = "v0.1.0-beta.1"
+	if code, out, _ := run("-v"); code != ExitOK || out != "llmw 0.1.0-beta.1\n" {
+		t.Fatalf("-v: %d %q", code, out)
+	}
+}

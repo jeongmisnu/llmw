@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"regexp"
+	"runtime/debug"
 	"strings"
 
 	"github.com/jeongmisnu/llmw/internal/i18n"
@@ -16,8 +17,20 @@ import (
 	"github.com/jeongmisnu/llmw/internal/wiki"
 )
 
-// Version은 빌드 때 -ldflags "-X .../app.Version=..."로 바꿀 수 있다.
+// Version은 빌드 때 -ldflags "-X .../app.Version=..."로 바꿀 수 있다 (build.sh, 릴리스 워크플로는 git 태그를 넣는다).
 var Version = "0.0.1-dev"
+
+// versionString은 llmw -v가 보여 주는 버전. ldflags가 없으면 go install이 기록한 모듈 버전(태그)을 쓴다.
+// 앞의 v는 뗀다 (v0.1.0-beta.1 → 0.1.0-beta.1).
+func versionString() string {
+	v := Version
+	if v == "0.0.1-dev" {
+		if bi, ok := debug.ReadBuildInfo(); ok && bi.Main.Version != "" && bi.Main.Version != "(devel)" {
+			v = bi.Main.Version
+		}
+	}
+	return strings.TrimPrefix(v, "v")
+}
 
 // 종료 코드
 const (
@@ -100,7 +113,7 @@ func Run(args []string, out, errw io.Writer) int {
 	}
 	switch rest[0] {
 	case "--version", "-v", "-V", "version":
-		fmt.Fprintf(out, "llmw %s\n", Version)
+		fmt.Fprintf(out, "llmw %s\n", versionString())
 		return ExitOK
 	}
 	c := lookup(rest[0])

@@ -69,3 +69,4 @@ Exit codes: 0 success, 1 failure or warnings, 2 usage error,
             4 refused to change a finished document without the user's approval
 
 Details and examples for each command: llmw help <command> or llmw <command> --help
+The hooks that llmw installs for AI tools: llmw help hooks

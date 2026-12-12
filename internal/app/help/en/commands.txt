@@ -15,7 +15,8 @@ Existing content in those files is left alone. llmw unlink undoes it.
 Pick a project by its number or key. Type a new key and init offers to create the project
 (the same as llmw project add).
 
-Codex runs the hook only after you trust it once inside Codex with /hooks.
+Codex runs the hooks only after you trust them inside Codex with /hooks (again after they change).
+What the hooks do, how to check them and what they cannot reach: llmw help hooks
 
 Examples:
   llmw init --wiki ~/my-wiki
@@ -777,3 +778,37 @@ Examples:
   llmw move ADR-0003 --to web --dry-run
   llmw move ADR-0003 --to web --approved "move it to web"
   llmw move myapp:SPEC-auth --to common --id SPEC-auth-flow --approved "yes, make it common"
+
+== hooks
+llmw help hooks — what the hooks that llmw installs do
+
+Hooks are commands an AI tool runs by itself. llmw's hooks only add text for the AI;
+they never block the AI, stop a tool or change files.
+  session start     when a session starts or resumes: runs llmw context and gives the summary to the AI
+  skill reminder    right before the AI reads or edits a wiki document with a skill (Gemini CLI: right
+                    after): tells it to load the skill. Once per document per session
+  memory reminder   right before the AI writes a memory file such as CLAUDE.md (Gemini CLI: right after):
+                    plans and decisions go in the wiki (llmw help memory)
+
+Installed by llmw link / llmw init (code repository), llmw init --wiki and llmw init --hooks (wiki):
+  Claude Code   .claude/settings.json   SessionStart, PreToolUse
+  Codex         .codex/hooks.json       SessionStart, PreToolUse. Trust the project and the hooks in /hooks
+  Gemini CLI    .gemini/settings.json   SessionStart, AfterTool (llmw-context, llmw-skill, llmw-memory).
+                                        Allow them when Gemini warns
+Other entries in those files, including your own hooks, are kept.
+
+The hook must find llmw: llmw on PATH first, then llm-wiki/cli/bin/llmw next to the repository
+and in your home folder. Codex on Windows looks only on PATH. Putting llmw on PATH works everywhere.
+If anything fails the hook ends quietly, so check it once:
+  1. llmw where, then llmw context (the text the AI gets)
+  2. /hooks in Claude Code or Codex, /hooks panel in Gemini CLI
+  3. start a new session and ask what has been decided
+
+Hooks cannot reach chat apps that do not run on your files (claude.ai or ChatGPT chat) or their
+memory, such as claude.ai project memory.
+
+After updating llmw, existing hook files stay as they were. Run llmw upgrade once in each linked
+repository and once in the wiki (llmw help upgrade), start a new session, trust the changed hooks
+again in Codex /hooks, and commit the changed files. A wiki made before hooks existed: llmw init --hooks.
+
+Remove: llmw unlink in a code repository. In the wiki, delete the entries whose command contains llmw.

@@ -26,7 +26,7 @@ A small CLI that gives AI coding tools a memory of your plans and decisions.
 - [Command reference](#command-reference)
 - [Viewing the wiki in a browser](#viewing-the-wiki-in-a-browser)
 - [Images in documents](#images-in-documents)
-- [Session start hooks](#session-start-hooks)
+- [Hooks](#hooks)
 - [Skills per document](#skills-per-document)
 - [Keeping plans out of AI memory](#keeping-plans-out-of-ai-memory)
 - [Safety for finished documents](#safety-for-finished-documents)
@@ -88,10 +88,20 @@ One wiki can serve many projects: the root holds shared documents, and each proj
 
 ## Install
 
-`llmw` is a single Go binary with no dependencies outside the standard library (Go 1.22+).
+`llmw` is a single program file with nothing else to install.
+
+**Download a build.** Each release on the [Releases page](https://github.com/jeongmisnu/llmw/releases) has ready-made files for macOS, Linux and Windows, and `SHA256SUMS` to check them. Releases marked **Pre-release** are betas.
+
+1. Pick the file for your computer: `llmw-darwin-arm64` (Mac with Apple silicon), `llmw-darwin-amd64` (Intel Mac), `llmw-linux-amd64`, `llmw-linux-arm64`, `llmw-windows-amd64.exe` (most Windows PCs), `llmw-windows-arm64.exe`.
+2. Rename it to `llmw` (Windows: `llmw.exe`) and put it in a folder on your `PATH`, so that the [hooks](#hooks) can find it.
+3. On macOS and Linux, make it runnable: `chmod +x llmw`. On macOS, a file downloaded with a browser is blocked the first time; allow it with `xattr -d com.apple.quarantine llmw`.
+4. Check: `llmw --version` shows the release, for example `llmw 0.1.0-beta.1`.
+
+**With Go** (1.22+):
 
 ```sh
-go install github.com/jeongmisnu/llmw/cmd/llmw@latest
+go install github.com/jeongmisnu/llmw/cmd/llmw@latest           # newest release
+go install github.com/jeongmisnu/llmw/cmd/llmw@v0.1.0-beta.1    # one release
 ```
 
 Or build from source:
@@ -141,7 +151,7 @@ cd ~/code/myapp && llmw upgrade   # once in each linked repository
 2. Paths work either way: `llmw init --wiki C:\Users\me\my-wiki` or `llmw init --wiki ~/my-wiki` (`~` is your user folder, `C:\Users\<you>`). The settings file is `%USERPROFILE%\.config\llmw\config`.
 3. To build from source, run `./build.sh` and `./vendor.sh` in Git Bash (comes with [Git for Windows](https://gitforwindows.org/)). `vendor.sh` adds `cli\bin\llmw.cmd`, so `cli\bin\llmw` works from PowerShell and Command Prompt too.
 
-Session start hooks work on Windows as well (see [Session start hooks](#session-start-hooks)).
+Session start hooks work on Windows as well (see [Hooks](#hooks)).
 
 ---
 
@@ -353,19 +363,69 @@ Documents point to images with plain Markdown, relative to the document:
 
 ---
 
-## Session start hooks
+## Hooks
 
-So that you never have to say "read the wiki first", `llmw init` installs a session start hook for each AI you pick. The hook runs `llmw context` and hands the output to the AI.
+Hooks are small commands that an AI tool runs by itself at certain moments. llmw uses them so that you never have to say "read the wiki first" or "use the skill for this document". The llmw hooks only add text to what the AI reads. They never block the AI, never stop a tool, and never change files.
 
-| AI | Entry file | Hook file | Notes |
-| --- | --- | --- | --- |
-| Claude Code | `CLAUDE.md` → `@AGENTS.md` | `.claude/settings.json` | Works as soon as the file exists |
-| Codex (GPT) | reads `AGENTS.md` directly | `.codex/hooks.json` | **Trust it once in Codex with `/hooks`**, otherwise it does not run |
-| Gemini CLI | `GEMINI.md` → `@AGENTS.md` | `.gemini/settings.json` | Uses `llmw context --hook-json` |
+### What llmw installs
 
-The hook looks for `llmw` on `PATH`, then `cli/bin/llmw` inside the wiki folder (handy for cloud sessions that work on the connected wiki folder: run `./vendor.sh <wiki-folder>` from the llmw source to build the binaries and launchers into the wiki's `cli/bin/`; run it again to update). If neither exists or anything fails, it exits quietly and never blocks the session.
+| Hook | When it runs | What it does |
+| --- | --- | --- |
+| Session start | when a session starts or resumes | runs `llmw context` and hands its summary (confirmed decisions, work in progress, open questions) to the AI |
+| Skill reminder | right before the AI reads or edits a file (Gemini CLI: right after) | if the file is a wiki document with a [registered skill](#skills-per-document), tells the AI to load that skill. Once per document per session |
+| Memory reminder | right before the AI writes an AI memory file such as `CLAUDE.md` or `GEMINI.md` (Gemini CLI: right after) | reminds the AI that plans and decisions go in the wiki, not in memory. See [Keeping plans out of AI memory](#keeping-plans-out-of-ai-memory) |
 
-The hook files are committed, so one repository can be shared by users on macOS, Linux and Windows. Each AI runs hooks in a different shell on Windows, and the hooks are written for all of them:
+`llmw link` and `llmw init` write these hooks into the code repository, for the AI tools you pick. A new wiki made with `llmw init --wiki` gets them too, so sessions opened in the wiki folder itself also start with the wiki summary. For a wiki made earlier, run `llmw init --hooks` inside the wiki.
+
+| AI tool | Hook file | Session start | Skill and memory reminders | Before the first run |
+| --- | --- | --- | --- | --- |
+| Claude Code | `.claude/settings.json` | `SessionStart` | `PreToolUse` on `Read`, `Edit`, `MultiEdit`, `Write`, `Bash` (memory: `Write`, `Edit`, `MultiEdit`) | nothing to do |
+| Codex | `.codex/hooks.json` | `SessionStart` | `PreToolUse` on `Bash`, `apply_patch` (memory too) | **trust the project, then review and trust the hooks with `/hooks`**. Until then Codex skips them |
+| Gemini CLI | `.gemini/settings.json` | `SessionStart` (as `llmw-context`, JSON output) | `AfterTool` on `read_file`, `read_many_files`, `write_file`, `replace`, `run_shell_command` (as `llmw-skill`; memory: `write_file`, `replace`) | Gemini warns before it runs a new or changed project hook. Allow it |
+
+Each hook may take at most 10 seconds. Anything else in those files, including your own hooks, is kept: llmw only adds or replaces its own entries (the ones whose command contains `context --hook`, `skill --hook` or `memory --hook`).
+
+### The hook has to find llmw
+
+The hook files contain no path to llmw, so the same files work on every computer. Each hook looks for llmw in this order and runs the first one it finds:
+
+| Where the hook runs | Looks for |
+| --- | --- |
+| macOS, Linux, and Claude Code on Windows with Git Bash | `llmw` on `PATH` → `llm-wiki/cli/bin/llmw` in the folder next to the repository → `~/llm-wiki/cli/bin/llmw` → `/home/user/llm-wiki/cli/bin/llmw` and `/home/claude/llm-wiki/cli/bin/llmw` (cloud sessions) |
+| Windows PowerShell (Gemini CLI, and Claude Code without Git Bash) | `llmw` on `PATH` → `llmw-windows-amd64.exe` (or `-arm64`) in `..\llm-wiki\cli\bin` and `~\llm-wiki\cli\bin` |
+| Codex on Windows (Command Prompt) | `llmw` on `PATH` only |
+| Inside the wiki folder itself | the wiki's own `cli/bin/llmw` (Codex on Windows: `cli\bin\llmw.cmd`), then `llmw` on `PATH` |
+
+**The simplest setup that works everywhere is to have `llmw` on `PATH`.** If your wiki lives somewhere else (an external drive, say) and llmw is not on `PATH`, the hook in a code repository finds nothing. The `cli/bin` places are for computers without Go, such as cloud sessions: run `./vendor.sh <wiki-folder>` from the llmw source to put the binaries there.
+
+Once llmw runs, it finds the wiki the usual way (see [How llmw finds the wiki](#how-llmw-finds-the-wiki)). In a code repository without `.llmw-link`, the session start hook adds nothing.
+
+If llmw is not found, the wiki is not found, or anything else goes wrong, the hook ends quietly. That keeps your sessions safe, but it also means a hook that cannot run looks exactly like no hook. So check it once after setup.
+
+### Check that it works
+
+1. In the code repository, run `llmw where`: it should show your wiki and project. Then run `llmw context`: this exact text is what the AI gets at session start.
+2. Check that the AI tool sees the hooks: `/hooks` in Claude Code, `/hooks` in Codex (trust them there), `/hooks panel` in Gemini CLI.
+3. Start a **new** session and ask "What has been decided for this project?" The AI should answer from the summary without running any command first.
+4. To try the skill reminder by hand, give it a document that has a skill:
+
+   ```sh
+   echo '{"tool_input":{"file_path":"<path to the document>"}}' | llmw skill --hook
+   ```
+
+   It prints a line of JSON with the reminder, or nothing if the document has no skill.
+
+### What hooks cannot reach
+
+Hooks run only inside the AI tools above, on a computer (yours or a cloud session) that has the repository and can run llmw. They do nothing for:
+
+- chat apps that do not run on your files, such as the claude.ai or ChatGPT chat, and their own memory (for example claude.ai project memory or ChatGPT memory). llmw cannot see or change that memory
+- other AI tools. Tools that read `AGENTS.md` still get the rules in the llmw block, but no hook
+- a cloud session where llmw is not in one of the places listed above
+
+### Sharing a repository
+
+The hook files are meant to be committed. Others who pull the repository get them, and one file works on macOS, Linux and Windows. Each user still needs llmw installed (on `PATH` is easiest), and each Codex user trusts the hooks once in `/hooks`. On Windows each AI tool uses a different shell, and the commands are written for all of them:
 
 | AI | Shell on Windows | What llmw writes |
 | --- | --- | --- |
@@ -373,7 +433,31 @@ The hook files are committed, so one repository can be shared by users on macOS,
 | Gemini CLI | PowerShell | the same command as Claude Code |
 | Codex | Command Prompt (`cmd.exe`) | a separate `commandWindows` command |
 
-On Windows, the simplest setup is to have `llmw` on `PATH` (`go install` does this). Repositories linked with an older llmw get the Windows-ready hooks when you run `llmw link` (or `llmw init`) again.
+### After updating llmw (existing users)
+
+Updating llmw does **not** change hook files that are already in your repositories, so a repository linked earlier may lack a newer hook (such as the memory reminder) or the Windows-ready commands. `llmw context` tells the AI in one line when the hooks are an old version. After each update, run this once in each linked code repository and once inside the wiki folder:
+
+```sh
+llmw upgrade --dry-run   # see what would change
+llmw upgrade
+```
+
+It rewrites only llmw's own hook entries (see [Updating llmw](#updating-llmw)); your other hooks and settings stay. Then:
+
+- start a new session (AI tools read hook files when a session starts)
+- Codex: trust the changed hooks again in `/hooks`. Codex skips a changed hook until you do
+- Gemini CLI: allow the changed hook when it warns
+- commit the changed hook files so others get them too
+
+A wiki made before hooks existed has no hook files for `upgrade` to update: run `llmw init --hooks` inside it once.
+
+### Removing hooks
+
+In a code repository, `llmw unlink` removes `.llmw-link`, the llmw block in `AGENTS.md`, the pointers llmw added, and llmw's entries in all three hook files. A hook file that llmw created and that holds nothing else is deleted. Your own hooks stay.
+
+There is no command for the wiki folder: open the three hook files and delete the entries whose command contains `llmw` (or delete a file if it holds nothing else). To pause hooks without removing them, use the AI tool itself, for example `/hooks disable llmw-context` in Gemini CLI.
+
+`llmw help hooks` shows a short version of this section.
 
 ---
 
@@ -392,13 +476,7 @@ skill: ui
 
 Documents name IDs rather than skill names, so a renamed skill is a one-line fix. Skills every project can use go in the wiki's `.llmw/config` in the same form; a project entry wins over a common one with the same ID.
 
-The AI sees `(skill: frontend-design)` next to the document in `llmw context`, `show` and `find`, plus one guide rule: load that skill before reading the document in depth or changing it. The hooks that `llmw init` installs also remind it right before a tool reads or edits such a document, once per document per session:
-
-| AI | Hook | When |
-| --- | --- | --- |
-| Claude Code | `PreToolUse` on `Read`, `Edit`, `MultiEdit`, `Write`, `Bash` | before the tool runs |
-| Codex (GPT) | `PreToolUse` on `Bash`, `apply_patch` | before the tool runs |
-| Gemini CLI | `AfterTool` on file and shell tools | right after the tool runs (Gemini cannot add context before a tool) |
+The AI sees `(skill: frontend-design)` next to the document in `llmw context`, `show` and `find`, plus one guide rule: load that skill before reading the document in depth or changing it. The [skill reminder hook](#hooks) that `llmw init` installs also reminds it right before a tool reads or edits such a document, once per document per session.
 
 The hook only reminds; it never blocks a tool. `llmw check` warns about IDs that are not registered.
 
