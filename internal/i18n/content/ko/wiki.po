@@ -238,5 +238,5 @@ msgstr "잘못된 경로"
 msgid "→ image: %s (%s) — %s"
 msgstr "→ 이미지: %s (%s) — %s"
 
-msgid "→ llmw show --images <ID> gives the file paths, if you can read images"
-msgstr "→ 이미지를 읽을 수 있으면 llmw show --images <ID>로 파일 경로를 받는다"
+msgid "→ llmw show --images %s gives the file paths, if you can read images"
+msgstr "→ 이미지를 읽을 수 있으면 llmw show --images %s로 파일 경로를 받는다"

@@ -292,7 +292,7 @@ func imageLines(w *wiki.Wiki, d *wiki.Doc) []string {
 		out = append(out, fmt.Sprintf(C("→ image: %s (%s) — %s"), target, size, im.Alt))
 	}
 	if len(out) > 0 {
-		out = append(out, C("→ llmw show --images <ID> gives the file paths, if you can read images"))
+		out = append(out, fmt.Sprintf(C("→ llmw show --images %s gives the file paths, if you can read images"), d.ID))
 	}
 	return out
 }
