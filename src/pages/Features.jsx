@@ -1,0 +1,169 @@
+import { T } from '../i18n.jsx';
+import { Shot, Term, C, G, R, Y } from '../ui.jsx';
+import { ContextSample } from '../samples.jsx';
+
+const JUMP = [
+  ['local', 'Stays on your computer', '내 컴퓨터에만 저장'],
+  ['context', 'Session start summary', '세션 시작 요약'],
+  ['safe', 'Finished documents', '끝맺은 문서 안전장치'],
+  ['viewer', 'Viewer', '뷰어'],
+  ['tools', 'AI tools', 'AI 도구'],
+  ['skills', 'Skills per document', '문서별 스킬'],
+  ['lang', 'Languages', '언어'],
+];
+
+function Feat({ id, children, last }) {
+  return <section className="feat" id={id} style={last ? { borderBottom: 0 } : undefined}>{children}</section>;
+}
+
+export default function Features() {
+  return (
+    <>
+      <div className="phead"><div className="in">
+        <h1><T en="Features" ko="기능" /></h1>
+        <p className="lead"><T
+          en="You talk with your AI as usual. llmw makes sure what you decided is written down, kept safe on your computer, and remembered next time."
+          ko="AI와는 평소처럼 대화하면 됩니다. llmw는 정한 내용이 기록되고, 내 컴퓨터에 안전하게 남고, 다음에도 기억되도록 합니다." /></p>
+        <nav className="jump" aria-label="On this page">
+          {JUMP.map(([id, en, ko]) => <a key={id} href={`#${id}`}><T en={en} ko={ko} /></a>)}
+        </nav>
+      </div></div>
+
+      <Feat id="local"><div className="in two">
+        <div>
+          <h2><T en="Your plans stay on your computer" ko="기획은 내 컴퓨터에만 남습니다" /></h2>
+          <p><T
+            en="Nobody wants their plans uploaded somewhere by accident. llmw does not use git and never sends your wiki to GitHub or any other server. It keeps its own history instead, like git but entirely local."
+            ko="내 기획이 모르는 사이에 어딘가로 올라가길 바라는 사용자는 없습니다. llmw는 git을 쓰지 않고, 위키를 GitHub나 다른 어떤 서버에도 보내지 않습니다. 대신 git처럼 이력을 직접 관리하되, 전부 내 컴퓨터 안에서 합니다." /></p>
+          <ul>
+            <li><T en={<><code>llmw save</code> checks the wiki and records the changes as one save.</>} ko={<><code>llmw save</code>는 위키를 검사하고 바뀐 내용을 저장 한 번으로 기록합니다.</>} /></li>
+            <li><T en={<><code>llmw diff</code> shows the changed lines; <code>llmw log --saves</code> lists past saves.</>} ko={<><code>llmw diff</code>는 바뀐 줄을, <code>llmw log --saves</code>는 지난 저장 목록을 보여 줍니다.</>} /></li>
+            <li><T en={<><code>llmw restore</code> brings a document back as it was in any save.</>} ko={<><code>llmw restore</code>는 어떤 저장 시점의 문서로든 되돌립니다.</>} /></li>
+          </ul>
+          <p className="mute small"><T en="Your AI runs these for you. You can also run them yourself." ko="이 명령은 AI가 대신 실행합니다. 직접 실행해도 됩니다." /></p>
+        </div>
+        <Term>
+          <C>$</C> llmw save -m "wording fix"{'\n'}
+          save 2: wording fix (2 file(s)){'\n\n'}
+          <C>$</C> llmw log --saves{'\n'}
+          save 2 · 2026-12-11 21:53 · AI · wording fix (2 file(s)){'\n'}
+          save 1 · 2026-12-11 21:53 · AI · first save (16 file(s)){'\n\n'}
+          <C>$</C> llmw diff ADR-0001 --save 2{'\n'}
+          save 2 · 2026-12-11 21:53 · AI · wording fix{'\n'}
+          M projects/myapp/decisions/ADR-0001.md{'\n'}
+          ...{'\n'}
+          {' '}## Decision{'\n'}
+          <R>-Users log in with an email magic link, without a password.</R>{'\n'}
+          <G>+Users log in with an email magic link, with no password.</G>
+        </Term>
+      </div></Feat>
+
+      <Feat id="context"><div className="in two">
+        <div>
+          <h2><T en="A short summary at every session start" ko="세션마다 짧은 요약으로 시작" /></h2>
+          <p><T
+            en={<>When a session starts, <code>llmw context</code> hands the AI what matters right now: decisions already made, options already rejected and why, questions still open, and what comes next.</>}
+            ko={<>세션이 시작되면 <code>llmw context</code>가 지금 중요한 것만 AI에게 넘깁니다. 이미 정한 결정, 이미 버린 대안과 그 이유, 아직 열린 질문, 다음 할 일입니다.</>} /></p>
+          <p><T
+            en="It fits in a token budget (1,500 by default), so the AI starts informed without reading whole folders. Rejected options are listed so the AI doesn't propose them again."
+            ko="토큰 예산(기본 1,500) 안에 맞춰 주기 때문에, AI는 폴더를 통째로 읽지 않고도 맥락을 알고 시작합니다. 버린 대안도 함께 넘겨서 같은 제안을 다시 하지 않게 합니다." /></p>
+        </div>
+        <ContextSample />
+      </div></Feat>
+
+      <Feat id="safe"><div className="in two">
+        <div>
+          <h2><T en="Finished documents need your approval" ko="끝맺은 문서는 사용자 허락이 먼저" /></h2>
+          <p><T
+            en="This is the one rule llmw enforces. Once a document is finished (confirmed, done, answered or superseded), the AI cannot change its meaning or status unless it passes your exact words of approval. Without them, llmw refuses."
+            ko="llmw가 강제하는 단 하나의 규칙입니다. 문서가 끝맺어지면(confirmed, done, answered, superseded) AI는 사용자가 허락한 말을 그대로 넘기지 않는 한 그 내용이나 상태를 바꿀 수 없습니다. 허락이 없으면 llmw가 거부합니다." /></p>
+          <ul>
+            <li><T en="Typos and broken links can be fixed right away, and the AI tells you afterwards." ko="오타나 깨진 링크는 바로 고치고, AI가 고친 뒤 알려 줍니다." /></li>
+            <li><T en="Every change is kept in an edit history you can review and undo." ko="모든 수정은 이력으로 남아서 확인하고 되돌릴 수 있습니다." /></li>
+          </ul>
+        </div>
+        <Term>
+          <C>$</C> llmw set ADR-0001 superseded{'\n'}
+          <R>refused: ADR-0001 is confirmed (a finished document).{'\n'}A status change needs the user's approval first.</R>{'\n'}
+          Ask the user, then run again with their words in{'\n'}
+          --approved "...". For a wording fix that keeps the{'\n'}
+          meaning, use llmw fix.{'\n\n'}
+          <C>$</C> llmw history ADR-0001{'\n'}
+          1 2026-12-10 finish AI (status proposed→confirmed){'\n'}
+          2 2026-12-11 wording AI [pending] — wording
+        </Term>
+      </div></Feat>
+
+      <Feat id="viewer"><div className="in">
+        <div className="two">
+          <h2><T en="Read everything in your browser" ko="브라우저에서 한눈에 읽기" /></h2>
+          <div>
+            <p><T
+              en={<><code>llmw serve --open</code> opens a viewer on your own computer. The first screen shows what is waiting for your judgment. Documents open with working links, a table of contents and the documents connected to them, and you can search or see how everything links together.</>}
+              ko={<><code>llmw serve --open</code>을 실행하면 내 컴퓨터에서 뷰어가 열립니다. 첫 화면에는 사용자의 판단을 기다리는 것이 나옵니다. 문서는 링크, 목차, 연결된 문서와 함께 열리고, 검색하거나 전체 연결을 그래프로 볼 수 있습니다.</>} /></p>
+            <p className="mute"><T
+              en="The viewer is read-only on purpose. Writing goes through the AI and llmw, so indexes and history stay correct."
+              ko="뷰어는 일부러 읽기 전용입니다. 쓰기는 AI와 llmw를 거쳐야 목록과 이력이 정확하게 유지됩니다." /></p>
+          </div>
+        </div>
+        <div className="pics">
+          <figure style={{ margin: 0 }}>
+            <Shot lazy name="home" alt={{ en: 'Viewer home: open questions, projects and recently changed documents', ko: '뷰어 첫 화면: 열린 질문, 프로젝트, 최근 바뀐 문서' }} />
+            <figcaption className="cap"><T en="Home: what needs your judgment" ko="첫 화면: 판단할 것" /></figcaption>
+          </figure>
+          <figure style={{ margin: 0 }}>
+            <Shot lazy name="doc" alt={{ en: 'A decision with reasons, rejected alternatives and when to revisit it', ko: '이유, 버린 대안, 다시 볼 조건이 있는 결정 문서' }} />
+            <figcaption className="cap"><T en="A decision, with its reasons and rejected options" ko="이유와 버린 대안이 함께 있는 결정 문서" /></figcaption>
+          </figure>
+        </div>
+      </div></Feat>
+
+      <Feat id="tools"><div className="in two">
+        <div>
+          <h2><T en="Works with Claude, GPT and Gemini" ko="Claude, GPT, Gemini에서 동작" /></h2>
+          <p><T
+            en={<>Connect a project folder once with <code>llmw init</code>. It asks which AI tools you use and sets up the files each one needs, so the summary is read automatically at every session start. <code>llmw unlink</code> removes them again, and existing content in those files is left alone.</>}
+            ko={<>프로젝트 폴더를 <code>llmw init</code>으로 한 번 연결합니다. 어떤 AI 도구를 쓰는지 물어본 뒤 도구마다 필요한 파일을 만들어서, 세션이 시작될 때마다 요약을 자동으로 읽게 합니다. <code>llmw unlink</code>로 다시 지울 수 있고, 파일에 원래 있던 내용은 건드리지 않습니다.</>} /></p>
+        </div>
+        <div className="tbl"><table>
+          <thead><tr><th><T en="AI tool" ko="AI 도구" /></th><th><T en="How it gets the summary" ko="요약을 받는 방법" /></th></tr></thead>
+          <tbody>
+            <tr><td>Claude Code</td><td><T en="Session start hook, works right away" ko="세션 시작 훅, 바로 동작" /></td></tr>
+            <tr><td>Codex (GPT)</td><td><T en={<>Session start hook. Trust it once in Codex with <code>/hooks</code></>} ko={<>세션 시작 훅. Codex에서 <code>/hooks</code>로 한 번 신뢰해 주세요</>} /></td></tr>
+            <tr><td>Gemini CLI</td><td><T en="Session start hook, works right away" ko="세션 시작 훅, 바로 동작" /></td></tr>
+          </tbody>
+        </table></div>
+      </div></Feat>
+
+      <Feat id="skills"><div className="in two">
+        <div>
+          <h2><T en="The right skill for each document" ko="문서마다 맞는 스킬" /></h2>
+          <p><T
+            en="Some documents are best handled with a particular skill of your AI tool, such as a design skill for screen specs. Register skills once per project under short names, tag documents with them, and the AI is reminded to load that skill before reading or changing the document. It only reminds; it never blocks."
+            ko="어떤 문서는 AI 도구의 특정 스킬로 다루는 게 좋습니다. 화면 설계에는 디자인 스킬처럼요. 프로젝트마다 스킬을 짧은 이름으로 한 번 등록하고 문서에 그 이름을 달아 두면, AI가 그 문서를 읽거나 고치기 전에 해당 스킬을 쓰라고 알려 줍니다. 알려 주기만 하고 막지는 않습니다." /></p>
+        </div>
+        <Term>
+          <C># projects/myapp/PROJECT.md</C>{'\n'}
+          <Y>skill.ui</Y>: frontend-design{'\n'}
+          <Y>skill.review</Y>: [code-review, security-review]{'\n\n'}
+          <C># specs/SPEC-login.md</C>{'\n'}
+          <Y>skill</Y>: ui
+        </Term>
+      </div></Feat>
+
+      <Feat id="lang" last><div className="in two">
+        <div>
+          <h2><T en="English and Korean" ko="영어와 한국어" /></h2>
+          <p><T
+            en="Help, messages and the viewer come in English and Korean, following your system language. Each wiki also has its own language for what llmw writes into it. More languages can be added by translators."
+            ko="도움말, 메시지, 뷰어가 영어와 한국어를 지원하고 시스템 언어를 따릅니다. 위키마다 llmw가 위키에 쓰는 글의 언어도 따로 정할 수 있습니다. 다른 언어는 번역으로 더할 수 있습니다." /></p>
+        </div>
+        <div>
+          <h3><T en="Ready to try it?" ko="써 보고 싶다면" /></h3>
+          <p className="mute"><T en="The setup guide walks you through it in a few steps." ko="설치 안내를 따라 몇 단계면 됩니다." /></p>
+          <a className="btn main" href="start.html"><T en="Get started" ko="시작하기" /></a>
+        </div>
+      </div></Feat>
+    </>
+  );
+}
