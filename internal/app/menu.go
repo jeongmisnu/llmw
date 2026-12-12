@@ -7,6 +7,7 @@ package app
 
 import (
 	"bufio"
+	"bytes"
 	"fmt"
 	"io"
 	"os"
@@ -16,6 +17,7 @@ import (
 	"github.com/jeongmisnu/llmw/internal/i18n"
 	"github.com/jeongmisnu/llmw/internal/locate"
 	"github.com/jeongmisnu/llmw/internal/term"
+	"github.com/jeongmisnu/llmw/internal/viewer"
 	"github.com/jeongmisnu/llmw/internal/wiki"
 )
 
@@ -352,6 +354,7 @@ func (m *menu) mainItems() []menuItem {
 		})
 	}
 	add(3, T("Language"), fmt.Sprintf(T("screen language: %s"), i18n.Lang()), (*menu).language)
+	add(3, T("Viewer theme"), T("preset and light or dark (same as llmw theme)"), (*menu).theme)
 	add(3, T("Help"), T("llmw help"), func(m *menu) bool { m.run("help"); return true })
 	add(3, T("Quit"), "", func(*menu) bool { return false })
 	return items
@@ -487,6 +490,34 @@ func (m *menu) language() bool {
 	}
 	setLanguage(m.g.Lang)
 	m.status = m.p.Green("✓ ") + fmt.Sprintf(T("saved in %s"), file)
+	return true
+}
+
+// theme은 뷰어 테마를 고른다: 프리셋, 그다음 밝게·어둡게. llmw theme과 같은 명령을 부른다.
+func (m *menu) theme() bool {
+	var items []menuItem
+	for _, n := range viewer.PresetNames {
+		items = append(items, menuItem{label: n, note: viewer.PresetNote(n)})
+	}
+	i, ok := m.choose(T("Viewer theme"), items, 0)
+	if !ok {
+		return true
+	}
+	preset := viewer.PresetNames[i]
+	modes := []string{"auto", "light", "dark"}
+	j, ok := m.choose(T("Light or dark?"), []menuItem{
+		{label: T("Follow the system"), note: "auto"},
+		{label: T("Light"), note: "light"},
+		{label: T("Dark"), note: "dark"}}, 0)
+	if !ok {
+		return true
+	}
+	var out, errw bytes.Buffer
+	if Run(append(m.globalArgs(), "theme", preset, "--mode", modes[j]), &out, &errw) != ExitOK {
+		m.status = m.p.Yellow(strings.TrimSpace(errw.String()))
+		return true
+	}
+	m.status = m.p.Green("✓ ") + fmt.Sprintf(T("theme: %s, %s. Reload the viewer to see it"), preset, modes[j])
 	return true
 }
 
