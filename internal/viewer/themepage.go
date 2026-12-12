@@ -206,3 +206,6 @@ func (s *Server) saveTheme(w http.ResponseWriter, r *http.Request) {
 	}
 	http.Redirect(w, r, "/theme?saved=1", http.StatusSeeOther)
 }
+
+// PresetNote is the one-line description of a preset (the terminal menu shows it too).
+func PresetNote(name string) string { return presetNote(name) }
