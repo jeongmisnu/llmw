@@ -21,10 +21,10 @@
 <aside class="docside">
   <div class="box"><h3>{{t "link graph"}} <a class="more" href="{{.GraphHref}}">{{t "enlarge"}}</a></h3>{{if .Graph}}{{.Graph}}{{else}}<p class="none">{{t "no linked documents"}}</p>{{end}}</div>
   <div class="box links"><h3>{{t "linked documents"}}</h3>
-  <h4>{{t "this document points to"}} <span class="n">{{len .Outgoing}}</span></h4>
-  {{template "linkrows" .Outgoing}}
-  <h4>{{t "points to this document"}} <span class="n">{{len .Incoming}}</span></h4>
-  {{template "linkrows" .Incoming}}
+  <h4>{{t "this document points to"}} <span class="n">{{.OutTotal}}</span></h4>
+  {{template "linkrows" .Outgoing}}{{template "linkrest" .OutRest}}
+  <h4>{{t "points to this document"}} <span class="n">{{.InTotal}}</span></h4>
+  {{template "linkrows" .Incoming}}{{template "linkrest" .InRest}}
   </div>
   {{if .TOC}}<div class="box"><h3>{{t "contents"}}</h3><ul class="toc">{{range .TOC}}<li class="l{{.Level}}"><a href="#{{.ID}}">{{.Text}}</a></li>{{end}}</ul></div>{{end}}
 </aside>
@@ -32,3 +32,5 @@
 {{end}}{{template "bottom" .}}{{end}}
 
 {{define "linkrows"}}{{if .}}<ul class="back">{{range .}}<li>{{if .Broken}}<span class="wl broken" title="{{t "missing document"}}">{{.Ref}}</span>{{else}}<a href="{{.Href}}" title="{{.Summary}}"><span class="id">{{.Ref}}</span> {{.Title}}</a> {{template "status" .Status}}{{if .Via}}<div class="via">{{.Via}}</div>{{end}}{{end}}</li>{{end}}</ul>{{else}}<p class="none">{{t "none"}}</p>{{end}}{{end}}
+
+{{define "linkrest"}}{{if .}}<details class="rest"><summary>{{printf (t "%d more") (len .)}}</summary>{{template "linkrows" .}}</details>{{end}}{{end}}
