@@ -1,0 +1,30 @@
+{{define "theme"}}{{template "top" .}}{{with .Body}}
+<header class="head"><h1>{{t "theme"}}</h1>
+<p class="lead">{{t "How the viewer looks on this computer. Saved in your settings file, not in the wiki."}}</p></header>
+{{if .Saved}}<p class="notice">{{t "Saved. This page already uses it."}}</p>{{end}}
+{{if .Error}}<p class="banner">{{.Error}}</p>{{end}}
+{{if not .CanSave}}<p class="banner">{{.Why}}</p>{{end}}
+<form class="themeform" action="/theme" method="post">
+  <input type="hidden" name="token" value="{{.Token}}">
+  <fieldset><legend>{{t "preset"}}</legend>
+  {{range .Presets}}<label class="choice"><input type="radio" name="preset" value="{{.Value}}"{{if .Selected}} checked{{end}}> <b>{{.Label}}</b> <span class="note">{{.Note}}</span></label>
+  {{end}}</fieldset>
+  <fieldset><legend>{{t "light or dark"}}</legend>
+  {{range .Modes}}<label class="choice inline"><input type="radio" name="mode" value="{{.Value}}"{{if .Selected}} checked{{end}}> {{.Label}}</label>
+  {{end}}</fieldset>
+  <fieldset><legend>{{t "text and lists"}}</legend>
+  <label>{{t "text size"}} <select name="font-size">{{range .Sizes}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}</select></label>
+  <label>{{t "list spacing"}} <select name="density">{{range .Densities}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}</select></label>
+  </fieldset>
+  <button type="submit"{{if not .CanSave}} disabled{{end}}>{{t "save"}}</button>
+</form>
+
+<h2>{{t "in use now"}}</h2>
+{{if .Rows}}<table class="meta"><tbody>
+{{range .Rows}}<tr><th>{{.Key}}</th><td><code>{{.Value}}</code> <span class="where">{{.From}}</span></td></tr>
+{{end}}</tbody></table>{{else}}<p class="none">{{t "Only the preset: nothing else changed."}}</p>{{end}}
+<p class="meta-line">{{t "your settings file"}}: <code>{{.File}}</code></p>
+{{if .Lines}}<pre class="lines"><code>{{range .Lines}}{{.}}
+{{end}}</code></pre>{{end}}
+<p class="meta-line">{{t "Colors, fonts, widths and your own CSS file are set in a terminal, for example:"}} <code>llmw theme --set accent=#1d6b5f</code> · <code>llmw help theme</code></p>
+{{end}}{{template "bottom" .}}{{end}}

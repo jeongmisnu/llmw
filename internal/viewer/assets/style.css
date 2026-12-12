@@ -218,3 +218,17 @@ svg.graph.small .node text { font-size: 0.8rem; }
   .stat b { font-size: 1.2rem; }
   .stat span { font-size: 0.8rem; }
 }
+
+/* 테마 화면 */
+.notice { background: var(--ok-bg); color: var(--ok); padding: 8px 12px; border-radius: 6px; margin: 10px 0; }
+.themeform { max-width: 640px; }
+.themeform fieldset { border: 0; border-top: 1px solid var(--line); margin: 0 0 6px; padding: 10px 0 8px; }
+.themeform legend { font-weight: 600; padding: 0 8px 0 0; }
+.themeform .choice { display: block; padding: 3px 0; }
+.themeform .choice.inline { display: inline-block; margin-right: 18px; }
+.themeform .note { color: var(--muted); font-size: 0.8667rem; }
+.themeform fieldset > label:not(.choice) + label { margin-left: 18px; }
+.themeform select, .themeform button { font: inherit; font-size: 0.8667rem; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); }
+.themeform button { margin-top: 8px; padding: 6px 16px; cursor: pointer; }
+.themeform button:disabled { cursor: not-allowed; opacity: 0.6; }
+pre.lines { background: var(--code); padding: 10px 14px; border-radius: 6px; font-size: 0.8667rem; }

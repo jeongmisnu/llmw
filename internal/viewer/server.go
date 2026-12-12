@@ -28,9 +28,12 @@ type Server struct {
 	Version string
 	// ThemeFlag는 serve --theme 값 (프리셋 이름). 비면 설정을 따른다.
 	ThemeFlag string
-	// UserConfig는 사용자 설정 파일 (theme 줄을 읽는다). 비면 읽지 않는다.
+	// UserConfig는 사용자 설정 파일 (theme 줄을 읽고, 테마 화면이 저장한다). 비면 읽지 않는다.
 	UserConfig string
-	tmpl       *template.Template
+	// Local은 이 컴퓨터에서만 열린 뷰어인지 (serve가 정한다). 아니면 테마 화면이 저장하지 않는다.
+	Local bool
+	token string
+	tmpl  *template.Template
 }
 
 // New는 뷰어를 만든다.
@@ -39,7 +42,7 @@ func New(root, version string) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Server{Root: root, Version: version, UserConfig: i18n.ConfigFile(nil), tmpl: t}, nil
+	return &Server{Root: root, Version: version, UserConfig: i18n.ConfigFile(nil), token: newToken(), tmpl: t}, nil
 }
 
 // Handler는 라우팅된 http.Handler. 쓰기 메서드는 모두 405.
@@ -53,11 +56,14 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /d/{key}/{id}", s.doc)
 	mux.HandleFunc("GET /search", s.search)
 	mux.HandleFunc("GET /graph", s.graphPage)
+	mux.HandleFunc("GET /theme", s.themePage)
+	mux.HandleFunc("POST /theme", s.saveTheme)
 	mux.HandleFunc("GET /raw/{path...}", s.raw)
 	return readOnly(mux)
 }
 
-// readOnly는 GET·HEAD 외의 요청을 막고 보안 헤더를 붙인다. 스크립트는 내장 파일(graph.js)만, 폼은 GET 검색만 있다.
+// readOnly는 GET·HEAD 외의 요청을 막고 보안 헤더를 붙인다. 스크립트는 내장 파일만 있다.
+// 예외는 POST /theme 하나: 사용자 설정 파일의 theme 줄만 쓰고 위키는 바꾸지 않는다 (themepage.go).
 func readOnly(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
@@ -65,7 +71,7 @@ func readOnly(next http.Handler) http.Handler {
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("Cache-Control", "no-store")
-		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead && !(r.Method == http.MethodPost && r.URL.Path == "/theme") {
 			h.Set("Allow", "GET, HEAD")
 			http.Error(w, T("read-only viewer: only AI changes the wiki, through llmw"), http.StatusMethodNotAllowed)
 			return

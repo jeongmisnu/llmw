@@ -1214,3 +1214,124 @@ msgstr "~ %s: llmw 훅을 새 판으로 바꿈\n"
 
 msgid "wiki"
 msgstr "위키"
+
+# theme command and page
+msgid "error: --set needs key=value, got %q\n"
+msgstr "오류: --set은 키=값 형식이어야 합니다 (받은 값 %q)\n"
+
+msgid "error: too many arguments\n"
+msgstr "오류: 인자가 너무 많습니다\n"
+
+msgid "presets: %s\n"
+msgstr "프리셋: %s\n"
+
+msgid "saved in %s. Reload the viewer to see it.\n"
+msgstr "%s에 저장했습니다. 뷰어를 새로고침하면 보입니다.\n"
+
+msgid "show or change the viewer theme (saved in your user settings)"
+msgstr "뷰어 테마 보기·바꾸기 (사용자 설정에 저장)"
+
+msgid "theme [<preset>] [--mode auto|light|dark] [--set key=value]... [--unset key]... [--reset]"
+msgstr "theme [<프리셋>] [--mode auto|light|dark] [--set 키=값]... [--unset 키]... [--reset]"
+
+msgid "theme: %s (%s)\n"
+msgstr "테마: %s (%s)\n"
+
+msgid "wiki settings: %s/.llmw/config (yours win)\n"
+msgstr "위키 설정: %s/.llmw/config (사용자 설정이 먼저)\n"
+
+msgid "your settings: %s\n"
+msgstr "사용자 설정: %s\n"
+
+msgid "Colors, fonts, widths and your own CSS file are set in a terminal, for example:"
+msgstr "색, 글꼴, 너비, 내 CSS 파일은 터미널에서 정합니다. 예:"
+
+msgid "How the viewer looks on this computer. Saved in your settings file, not in the wiki."
+msgstr "이 컴퓨터에서 뷰어가 보이는 모습이에요. 위키가 아니라 사용자 설정 파일에 저장해요."
+
+msgid "Only the preset: nothing else changed."
+msgstr "프리셋 말고 바꾼 것이 없어요."
+
+msgid "Saved. This page already uses it."
+msgstr "저장했어요. 이 화면에 이미 적용됐어요."
+
+msgid "in use now"
+msgstr "지금 쓰는 값"
+
+msgid "light or dark"
+msgstr "밝게·어둡게"
+
+msgid "list spacing"
+msgstr "목록 간격"
+
+msgid "save"
+msgstr "저장"
+
+msgid "text and lists"
+msgstr "글자와 목록"
+
+msgid "text size"
+msgstr "글자 크기"
+
+msgid "your settings file"
+msgstr "사용자 설정 파일"
+
+msgid "give a file path"
+msgstr "파일 경로를 주세요"
+
+msgid "no user settings file (set HOME or XDG_CONFIG_HOME)"
+msgstr "사용자 설정 파일이 없습니다 (HOME이나 XDG_CONFIG_HOME을 정하세요)"
+
+msgid "unknown theme %q (presets: %s)"
+msgstr "모르는 테마 %q (프리셋: %s)"
+
+msgid "No user settings file was found. Use `llmw theme` in a terminal."
+msgstr "사용자 설정 파일을 찾지 못했어요. 터미널에서 `llmw theme`을 쓰세요."
+
+msgid "This viewer is open to other computers, so it cannot change settings. Use `llmw theme` in a terminal."
+msgstr "이 뷰어는 다른 컴퓨터에서도 열려 있어서 설정을 바꿀 수 없어요. 터미널에서 `llmw theme`을 쓰세요."
+
+msgid "as the preset"
+msgstr "프리셋대로"
+
+msgid "comfortable"
+msgstr "넉넉하게"
+
+msgid "compact"
+msgstr "촘촘하게"
+
+msgid "follow the system"
+msgstr "시스템 따라가기"
+
+msgid "preset size"
+msgstr "프리셋 크기"
+
+msgid "preset"
+msgstr "프리셋"
+
+msgid "refused: the page is out of date, reload it and try again"
+msgstr "거부: 화면이 오래됐어요. 새로고침한 뒤 다시 해 주세요"
+
+msgid "refused: the request did not come from this viewer"
+msgstr "거부: 이 뷰어 화면에서 온 요청이 아닙니다"
+
+msgid "smaller text and tighter lists for large wikis"
+msgstr "큰 위키를 위해 글자를 줄이고 목록을 촘촘하게"
+
+msgid "strong contrast for easier reading"
+msgstr "읽기 쉽게 대비를 강하게"
+
+msgid "the usual look"
+msgstr "평소 모습"
+
+msgid "theme"
+msgstr "테마"
+
+msgid "warm background, serif text, more space between lines"
+msgstr "따뜻한 배경, 명조 글꼴, 넓은 줄 간격"
+
+msgid "wiki settings"
+msgstr "위키 설정"
+
+msgid "your settings"
+msgstr "사용자 설정"

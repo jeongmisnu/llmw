@@ -173,11 +173,38 @@ llmw serve — 브라우저로 위키 보기 (읽기 전용)
   theme.content-width: 900px    읽기 너비. theme.side-width: 280px
   theme.css: ~/.config/llmw/viewer.css   내 CSS 파일 (@import·url() 안 됨)
 잘못된 값과 낮은 대비는 화면 맨 아래에 나옵니다.
+뷰어의 테마 화면(/theme)과 `llmw theme`이 이 줄을 사용자 설정에 저장합니다.
 
 예:
   llmw serve --open
   llmw serve --theme contrast
   llmw serve --wiki ~/my-wiki --addr 127.0.0.1:9000
+
+== theme
+llmw theme — 뷰어 테마 보기·바꾸기
+
+사용법:
+  llmw theme [<프리셋>] [--mode auto|light|dark] [--set 키=값]... [--unset 키]... [--reset]
+
+옵션:
+  <프리셋>             default, paper, contrast, compact
+  --mode <모드>        auto(시스템 따라감), light, dark
+  --set 키=값          테마 값 하나. 예: accent=#1d6b5f, dark.accent=#7cc4b6,
+                       font-body=Georgia, serif, font-size=16px, density=compact, css=~/my.css
+  --unset 키           테마 줄 하나 지우기
+  --reset              테마 줄 모두 지우기 (기본 모습으로)
+
+옵션 없이 실행하면 지금 테마와 값마다 어디서 왔는지 보여 줍니다.
+바꾼 것은 사용자 설정 파일(~/.config/llmw/config)의 `theme` 줄에 저장하고 위키는
+건드리지 않습니다. 뷰어를 새로고침하면 보입니다. 뷰어의 테마 화면(/theme)도 같은 줄을
+저장합니다. 키 목록은 `llmw help serve`에 있습니다.
+종료 코드 1은 값이 잘못됐거나 직접 정한 색의 대비가 낮다는 뜻입니다.
+
+예:
+  llmw theme
+  llmw theme paper --mode dark
+  llmw theme --set accent=#1d6b5f --set font-size=16px
+  llmw theme --reset
 
 == status
 llmw status — 손볼 것 보기

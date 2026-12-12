@@ -1,6 +1,8 @@
 package viewer
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -253,6 +255,123 @@ func TestServerTheme(t *testing.T) {
 		t.Errorf("POST = %d", code)
 	}
 	if _, err := os.Stat(filepath.Join(root, ".llmw", "theme.css")); err == nil {
+		t.Error("viewer wrote into the wiki")
+	}
+}
+
+func TestSaveThemeSettings(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, "llmw", "config")
+	if err := SaveThemeSettings(file, map[string]string{"theme": "paper", "accent": "#123456"}, false); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(file)
+	if string(b) != "theme: paper\ntheme.accent: #123456\n" {
+		t.Errorf("new file:\n%s", b)
+	}
+	writeFile(t, file, "# my settings\nlang: ko\ntheme: paper\nwiki: ~/w\ntheme.accent: #123456\ntheme.accent: #999999\n")
+	if err := SaveThemeSettings(file, map[string]string{"theme": "contrast", "accent": "", "mode": "dark"}, false); err != nil {
+		t.Fatal(err)
+	}
+	b, _ = os.ReadFile(file)
+	if want := "# my settings\nlang: ko\ntheme: contrast\nwiki: ~/w\ntheme.mode: dark\n"; string(b) != want {
+		t.Errorf("edit:\n%s\nwant:\n%s", b, want)
+	}
+	if err := SaveThemeSettings(file, nil, true); err != nil {
+		t.Fatal(err)
+	}
+	b, _ = os.ReadFile(file)
+	if string(b) != "# my settings\nlang: ko\nwiki: ~/w\n" {
+		t.Errorf("reset:\n%s", b)
+	}
+	if err := SaveThemeSettings(file, map[string]string{"accent": "red;}"}, false); err == nil {
+		t.Error("bad value saved")
+	}
+	if err := SaveThemeSettings(file, map[string]string{"theme": "nope"}, false); err == nil {
+		t.Error("bad preset saved")
+	}
+}
+
+func post(t *testing.T, h http.Handler, host, origin, body string) (int, string) {
+	t.Helper()
+	req := httptest.NewRequest("POST", "http://"+host+"/theme", strings.NewReader(body))
+	req.Host = host
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	if origin != "" {
+		req.Header.Set("Origin", origin)
+	}
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	return rec.Code, rec.Header().Get("Location")
+}
+
+func TestThemePageSaves(t *testing.T) {
+	root, _ := filepath.Abs("../wiki/testdata/fixture")
+	s, err := New(root, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	s.UserConfig = filepath.Join(dir, "llmw", "config")
+	s.Local = true
+	h := s.Handler()
+
+	code, page := get(t, h, "GET", "/theme")
+	if code != 200 || !strings.Contains(page, `name="token" value="`+s.token+`"`) || !strings.Contains(page, `value="paper"`) || strings.Contains(page, "disabled") {
+		t.Fatalf("GET /theme %d", code)
+	}
+	good := "token=" + s.token + "&preset=paper&mode=dark&font-size=17px&density="
+	host := "127.0.0.1:8070"
+	cases := []struct {
+		name, host, origin, body string
+		code                     int
+	}{
+		{"no origin", host, "", good, 403},
+		{"other site", host, "http://evil.example", good, 403},
+		{"rebinding", "evil.example:8070", "http://evil.example:8070", good, 403},
+		{"bad token", host, "http://" + host, "token=x&preset=paper", 403},
+		{"bad value", host, "http://" + host, "token=" + s.token + "&preset=paper&font-size=99px", 400},
+		{"bad preset", host, "http://" + host, "token=" + s.token + "&preset=nope", 400},
+	}
+	for _, c := range cases {
+		if code, _ := post(t, h, c.host, c.origin, c.body); code != c.code {
+			t.Errorf("%s: %d, want %d", c.name, code, c.code)
+		}
+	}
+	if _, err := os.Stat(s.UserConfig); err == nil {
+		t.Fatal("refused requests wrote the settings file")
+	}
+	code, loc := post(t, h, host, "http://"+host, good)
+	if code != 303 || loc != "/theme?saved=1" {
+		t.Fatalf("save: %d %s", code, loc)
+	}
+	b, _ := os.ReadFile(s.UserConfig)
+	if string(b) != "theme: paper\ntheme.font-size: 17px\ntheme.mode: dark\n" {
+		t.Errorf("saved:\n%s", b)
+	}
+	_, css := get(t, h, "GET", "/static/theme.css")
+	if !strings.Contains(css, "/* llmw theme: paper */") || !strings.Contains(css, "color-scheme: dark") {
+		t.Errorf("css after save:\n%s", css)
+	}
+	// 기본으로 되돌리면 theme 줄이 빠진다.
+	if code, _ := post(t, h, "localhost:8070", "http://localhost:8070", "token="+s.token+"&preset=default&mode=auto&font-size=&density="); code != 303 {
+		t.Fatalf("reset: %d", code)
+	}
+	if b, _ := os.ReadFile(s.UserConfig); len(b) != 0 {
+		t.Errorf("after default:\n%s", b)
+	}
+	// 다른 경로의 POST와 다른 컴퓨터에 열린 뷰어는 거부.
+	if code, _ := get(t, h, "POST", "/"); code != 405 {
+		t.Errorf("POST / = %d", code)
+	}
+	s.Local = false
+	if code, _ := post(t, h, host, "http://"+host, good); code != 403 {
+		t.Errorf("not local: %d", code)
+	}
+	if _, page := get(t, h, "GET", "/theme"); !strings.Contains(page, "disabled") {
+		t.Error("not local: save button should be disabled")
+	}
+	if _, err := os.Stat(filepath.Join(root, ".llmw", "config")); err == nil {
 		t.Error("viewer wrote into the wiki")
 	}
 }

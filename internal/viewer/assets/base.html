@@ -20,7 +20,7 @@
   </form>
   <input type="checkbox" id="menu" class="menu-toggle">
   <div class="menu">
-  <div class="tools"><a href="/graph">{{t "link graph"}}</a><a href="/search">{{t "keyword search"}}</a></div>
+  <div class="tools"><a href="/graph">{{t "link graph"}}</a><a href="/search">{{t "keyword search"}}</a><a href="/theme">{{t "theme"}}</a></div>
   <nav>
     {{range .Nav}}<a class="scope{{if .Current}} on{{end}}" href="{{if eq .Key "common"}}/{{else}}/s/{{.Key}}{{end}}" title="{{.Key}} · {{.Title}}">
       <span class="key">{{.Key}}</span><span class="name">{{.Title}}</span>

@@ -286,6 +286,7 @@ my-wiki/
 | `llmw unlink` | Undo `link` |
 | `llmw upgrade [--dry-run] [--show]` | After updating llmw, update the `llmw` text in `AGENTS.md` (unless someone edited it) and the llmw hooks ([Updating llmw](#updating-llmw)) |
 | `llmw serve [--open]` | Read-only web viewer (below) |
+| `llmw theme [<preset>] [--mode m] [--set k=v]` | Show or change the viewer theme (saved in your user config) |
 
 Exit codes worth knowing: `4` means a finished document was about to change without your approval.
 
@@ -321,6 +322,8 @@ theme.density: compact           # or comfortable
 theme.mode: auto                 # auto (follow the system), light or dark
 theme.css: ~/.config/llmw/viewer.css   # your own CSS, read from this computer only
 ```
+
+To change it without editing the file, open **theme** in the viewer's sidebar (preset, light/dark, text size, list spacing), or run `llmw theme paper --mode dark` or `llmw theme --set accent=#1d6b5f` in a terminal. Both write only these `theme` lines in your user config, never the wiki. The viewer saves only when it is open on this computer (`127.0.0.1`), and only from its own page.
 
 `llmw serve --theme contrast` tries a preset for one run. Values are checked before use, fonts are referenced by name only, and `@import` and `url()` are removed from your CSS, so a theme never loads anything from outside. If a value is wrong or a color you set has low contrast (below WCAG AA), the viewer lists it at the bottom of each page. `llmw help serve` lists every key.
 

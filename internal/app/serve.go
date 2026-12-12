@@ -49,6 +49,9 @@ func cmdServe(e *Env) int {
 	if err != nil {
 		return e.fail(err)
 	}
+	if host, _, _ := net.SplitHostPort(ln.Addr().String()); net.ParseIP(host).IsLoopback() {
+		v.Local = true // 이 컴퓨터에서만 열렸을 때만 테마 화면이 설정을 저장한다
+	}
 	url := "http://" + ln.Addr().String() + "/"
 	if r.Key != "common" && locate.KeyExists(r.Root, r.Key) {
 		url += "s/" + r.Key
