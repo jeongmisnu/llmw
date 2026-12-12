@@ -17,6 +17,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -167,9 +168,52 @@ func (s *Store) FirstSeen(path string) int {
 	return 0
 }
 
-// Tracked는 저장 대상 파일인지: .md 파일, 숨은 폴더(.git·.llmw 등)와 macOS `._` 파일 제외.
+// imageTypes는 위키 문서에 넣을 수 있는 이미지 형식 (확장자 → Content-Type). SVG는 스크립트를 담을 수 있어 뺀다.
+var imageTypes = map[string]string{
+	".png":  "image/png",
+	".jpg":  "image/jpeg",
+	".jpeg": "image/jpeg",
+	".gif":  "image/gif",
+	".webp": "image/webp",
+}
+
+// ImageType은 경로가 지원하는 이미지면 그 Content-Type, 아니면 "". 확장자의 대소문자는 가리지 않는다.
+func ImageType(rel string) string {
+	return imageTypes[strings.ToLower(path.Ext(rel))]
+}
+
+// ImageExts는 지원하는 이미지 확장자 (정렬).
+func ImageExts() []string {
+	var out []string
+	for k := range imageTypes {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// DefaultImageMaxMB는 이미지 하나의 기본 크기 한도 (MB). <위키>/.llmw/config의 `image_max_mb:`로 바꾼다.
+const DefaultImageMaxMB = 5
+
+// ImageMaxBytes는 root 위키의 이미지 하나 크기 한도 (바이트).
+func ImageMaxBytes(root string) int64 {
+	mb := int64(DefaultImageMaxMB)
+	if b, err := os.ReadFile(filepath.Join(root, Dir, "config")); err == nil {
+		for _, line := range strings.Split(string(b), "\n") {
+			k, v, ok := strings.Cut(strings.SplitN(line, "#", 2)[0], ":")
+			if ok && strings.TrimSpace(k) == "image_max_mb" {
+				if n, err := strconv.ParseInt(strings.TrimSpace(v), 10, 64); err == nil && n > 0 {
+					mb = n
+				}
+			}
+		}
+	}
+	return mb << 20
+}
+
+// Tracked는 저장 대상 파일인지: .md 파일과 이미지, 숨은 폴더(.git·.llmw 등)와 macOS `._` 파일 제외.
 func Tracked(rel string) bool {
-	if !strings.HasSuffix(rel, ".md") {
+	if !strings.HasSuffix(rel, ".md") && ImageType(rel) == "" {
 		return false
 	}
 	for _, p := range strings.Split(rel, "/") {

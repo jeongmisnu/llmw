@@ -225,3 +225,18 @@ msgstr "%s은(는) AI 메모리 파일이다. 기획·결정·질문·할 일이
 
 msgid "Plans, decisions, questions and to-dos go in the wiki, not in AI memory. Memory keeps only how to work (build, commands, code rules) and wiki IDs."
 msgstr "기획·결정·질문·할 일은 AI 메모리가 아니라 위키에 쓴다. 메모리에는 작업 방법(빌드·명령·코드 규칙)과 위키 ID만 남긴다."
+
+msgid "missing"
+msgstr "없음"
+
+msgid "outside, not loaded"
+msgstr "바깥, 불러오지 않음"
+
+msgid "bad path"
+msgstr "잘못된 경로"
+
+msgid "→ image: %s (%s) — %s"
+msgstr "→ 이미지: %s (%s) — %s"
+
+msgid "→ llmw show --images <ID> gives the file paths, if you can read images"
+msgstr "→ 이미지를 읽을 수 있으면 llmw show --images <ID>로 파일 경로를 받는다"

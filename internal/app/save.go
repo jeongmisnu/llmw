@@ -25,7 +25,8 @@ func init() {
 }
 
 // blockingWarnings are phrases from wiki warnings (translated like the warnings themselves).
-var blockingWarnings = []string{"points to a missing ID", "missing required fields", "duplicate ID", "change without history", "cannot read the history file"}
+var blockingWarnings = []string{"points to a missing ID", "missing required fields", "duplicate ID", "change without history", "cannot read the history file",
+	"image file is missing", "image path leaves the wiki", "image path must be a relative path inside the wiki", "unsupported image format", "image is over the size limit"}
 
 // blocking은 save를 멈추는 경고: 기억 자체가 망가지는 것 (ADR-0005 원칙 3의 예외).
 func blocking(warn string) bool {
@@ -124,6 +125,14 @@ func cmdSave(e *Env) int {
 		fmt.Fprintln(e.Out, T("save: nothing changed"))
 		return ExitOK
 	}
+	if big := largeImages(r.Root, files); len(big) > 0 {
+		fmt.Fprintf(e.Err, T("stopped: %d image(s) over the size limit of %d MB (nothing was saved)\n"), len(big), store.ImageMaxBytes(r.Root)>>20)
+		for _, x := range big {
+			fmt.Fprintln(e.Err, "  "+x)
+		}
+		fmt.Fprintln(e.Err, T("  make the image smaller (crop, resize, or save as JPEG/WebP), or raise image_max_mb in .llmw/config"))
+		return ExitFail
+	}
 	w2, err := wiki.Load(r.Root) // INDEX를 다시 쓴 뒤의 문서 경로
 	if err != nil {
 		return e.fail(err)
@@ -138,6 +147,32 @@ func cmdSave(e *Env) int {
 	}
 	fmt.Fprintf(e.Out, T("save %d: %s (%d file(s))\n"), sv.N, sv.Message, len(sv.Files))
 	return ExitOK
+}
+
+// largeImages는 바뀐 파일 중 크기 한도를 넘는 이미지 ("경로 (크기)").
+func largeImages(root string, files []store.File) []string {
+	max := store.ImageMaxBytes(root)
+	var out []string
+	for _, f := range files {
+		if f.Op == store.Deleted || store.ImageType(f.Path) == "" {
+			continue
+		}
+		if st, err := os.Stat(filepath.Join(root, filepath.FromSlash(f.Path))); err == nil && st.Size() > max {
+			out = append(out, fmt.Sprintf("%s (%s)", f.Path, sizeText(st.Size())))
+		}
+	}
+	return out
+}
+
+// sizeText는 바이트 수를 KB·MB로.
+func sizeText(n int64) string {
+	switch {
+	case n >= 1<<20:
+		return fmt.Sprintf("%.1f MB", float64(n)/(1<<20))
+	case n >= 1<<10:
+		return fmt.Sprintf("%d KB", (n+512)>>10)
+	}
+	return fmt.Sprintf("%d B", n)
 }
 
 // pathArg는 ID나 경로를 위키 기준 경로로 바꾼다. 문서가 지금 없어도 경로면 받는다.
@@ -196,29 +231,49 @@ func cmdDiff(e *Env) int {
 		}
 		before = st.Tree(0)
 	}
-	only := ""
+	var only map[string]bool // diff <ID|경로>: 그 파일과, 문서면 문서가 가리키는 이미지
 	if len(args) == 1 {
-		only, _ = pathArg(e, w, r.Key, args[0])
+		p, d := pathArg(e, w, r.Key, args[0])
+		only = map[string]bool{p: true}
+		if d != nil {
+			for _, im := range d.Images {
+				if im.Path != "" {
+					only[im.Path] = true
+				}
+			}
+		}
 	}
 	shown := 0
 	for _, f := range files {
-		if only != "" && f.Path != only {
+		if only != nil && !only[f.Path] {
 			continue
 		}
-		if only == "" && strings.HasSuffix(f.Path, "INDEX.md") {
+		if only == nil && strings.HasSuffix(f.Path, "INDEX.md") {
 			continue
 		}
-		old := ""
+		old, had := "", false
 		if h, ok := before[f.Path]; ok {
 			b, err := st.Read(h)
 			if err != nil {
 				return e.fail(err)
 			}
-			old = string(b)
+			old, had = string(b), true
 		}
 		cur, err := read(f)
 		if err != nil {
 			return e.fail(err)
+		}
+		if store.ImageType(f.Path) != "" { // 이미지는 글 비교 대신 크기 한 줄
+			from, to := "-", "-"
+			if had {
+				from = sizeText(int64(len(old)))
+			}
+			if f.Op != store.Deleted {
+				to = sizeText(int64(len(cur)))
+			}
+			fmt.Fprintf(e.Out, "%s %s  %s → %s\n", f.Op, f.Path, from, to)
+			shown++
+			continue
 		}
 		fmt.Fprintf(e.Out, "%s %s\n", f.Op, f.Path)
 		fmt.Fprint(e.Out, store.LineDiff(old, cur, 2))
@@ -267,12 +322,11 @@ func cmdRestore(e *Env) int {
 		return e.fail(err)
 	}
 	want := wiki.NormalizeNewlines(string(b))
-	if d == nil { // 지금 없는 파일: 그대로 되살린다
-		full := filepath.Join(r.Root, filepath.FromSlash(p))
-		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
-			return e.fail(err)
-		}
-		if err := os.WriteFile(full, []byte(want), 0o644); err != nil {
+	if store.ImageType(p) != "" { // 이미지는 내용 그대로 (줄바꿈을 손대지 않는다)
+		want = string(b)
+	}
+	if d == nil { // 지금 없는 파일이나 이미지: 그대로 되살린다
+		if err := writeFile(r.Root, p, []byte(want)); err != nil {
 			return e.fail(err)
 		}
 		fmt.Fprintf(e.Out, T("%s: restored from save %d\n"), p, n)
@@ -282,8 +336,12 @@ func cmdRestore(e *Env) int {
 	if err != nil {
 		return e.fail(err)
 	}
+	_, wantBody := wiki.ParseFrontMatter(want)
 	if cur == want {
 		fmt.Fprintf(e.Out, T("%s: already as in save %d\n"), wiki.Ref(d, r.Key), n)
+		if err := restoreImages(e, st, w, d, wantBody, n); err != nil {
+			return e.fail(err)
+		}
 		return ExitOK
 	}
 	if *o.note == "" {
@@ -299,5 +357,58 @@ func cmdRestore(e *Env) int {
 		return code
 	}
 	fmt.Fprintf(e.Out, T("%s: restored from save %d%s\n"), wiki.Ref(d, r.Key), n, tag)
+	if err := restoreImages(e, st, w, d, wantBody, n); err != nil {
+		return e.fail(err)
+	}
 	return e.reindex(r.Root)
+}
+
+// writeFile은 위키 기준 경로에 내용을 쓴다 (폴더가 없으면 만든다).
+func writeFile(root, rel string, b []byte) error {
+	full := filepath.Join(root, filepath.FromSlash(rel))
+	if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(full, b, 0o644)
+}
+
+// restoreImages는 저장 n 때 문서 d(본문 body)가 가리키던 이미지 중 지금 없거나 달라진 것을 되돌린다.
+// 다른 문서가 지금 쓰고 있는 이미지는 건드리지 않고 알린다.
+func restoreImages(e *Env, st *store.Store, w *wiki.Wiki, d *wiki.Doc, body string, n int) error {
+	tree := st.Tree(n)
+	users := w.ImageUsers()
+	done := map[string]bool{}
+	for _, im := range wiki.ImageRefs(body, d.Path, 0) {
+		h, ok := tree[im.Path]
+		if im.Path == "" || done[im.Path] || !ok || store.ImageType(im.Path) == "" {
+			continue
+		}
+		done[im.Path] = true
+		full := filepath.Join(w.Root, filepath.FromSlash(im.Path))
+		cur, err := os.ReadFile(full)
+		if err == nil && store.HashBytes(cur) == h {
+			continue
+		}
+		if err == nil {
+			var others []string
+			for _, u := range users[im.Path] {
+				if u.Path != d.Path {
+					others = append(others, wiki.Ref(u, d.Scope))
+				}
+			}
+			if len(others) > 0 {
+				fmt.Fprintf(e.Out, T("  image %s left as it is: also used by %s (llmw restore %s --save %d)\n"), im.Path, strings.Join(others, ", "), im.Path, n)
+				continue
+			}
+		}
+		b, err := st.Read(h)
+		if err != nil {
+			return err
+		}
+		if err := writeFile(w.Root, im.Path, b); err != nil {
+			return err
+		}
+		fmt.Fprintf(e.Out, T("  image %s: restored from save %d\n"), im.Path, n)
+	}
+	return nil
 }
