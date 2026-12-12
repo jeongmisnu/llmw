@@ -17,6 +17,8 @@ type Linker interface {
 	WikiLink(target string) (href, title string, ok bool)
 	// RelLink는 문서 기준 상대 경로의 주소. 바꿀 수 없으면 빈 문자열.
 	RelLink(target string) string
+	// Image는 문서 기준 이미지 경로의 주소. 바깥 주소면 remote, 위키에 없거나 쓸 수 없으면 ok=false.
+	Image(target string) (src string, remote, ok bool)
 }
 
 // Heading은 목차용 제목.
@@ -318,6 +320,7 @@ func plain(text string) string { return plainRE.ReplaceAllString(text, "") }
 var (
 	codeSpanRE = regexp.MustCompile("(`+)(.+?)(`+)")
 	wikiRE     = regexp.MustCompile(`\[\[((?:[\p{L}\p{N}_-]+:)?[A-Za-z]+-[\p{L}\p{N}_-]+)\]\]`)
+	imageRE    = regexp.MustCompile(`!\[([^\[\]\n]*)\]\(([^()\s]+)(?:\s+"[^"]*")?\)`)
 	mdLinkRE   = regexp.MustCompile(`\[([^\[\]]+)\]\(([^()\s]+)(?:\s+"[^"]*")?\)`)
 	autoRE     = regexp.MustCompile(`https?://[^\s<>"')\]]+`)
 	boldRE     = regexp.MustCompile(`\*\*([^*\n]+?)\*\*|__([^_\n]+?)__`)
@@ -346,6 +349,25 @@ func (r *renderer) inline(src string) string {
 				html.EscapeString(href), html.EscapeString(title), html.EscapeString(target)))
 		}
 		return hold(fmt.Sprintf(`<span class="wl broken" title="%s">%s</span>`, html.EscapeString(T("missing document")), html.EscapeString(target)))
+	})
+	src = imageRE.ReplaceAllStringFunc(src, func(m string) string {
+		p := imageRE.FindStringSubmatch(m)
+		alt, target := strings.TrimSpace(p[1]), p[2]
+		src, remote, ok := r.link.Image(target)
+		label := alt
+		if label == "" {
+			label = target
+		}
+		switch {
+		case remote: // 바깥 이미지는 불러오지 않고 링크로만 (CSP img-src 'self')
+			return hold(fmt.Sprintf(`<a class="img-out" href="%s" target="_blank" rel="noopener noreferrer" title="%s">%s</a>`,
+				html.EscapeString(target), html.EscapeString(T("outside image, not loaded")), html.EscapeString(label)))
+		case !ok:
+			return hold(fmt.Sprintf(`<span class="img-missing" title="%s">%s <code>%s</code></span>`,
+				html.EscapeString(T("missing image")), html.EscapeString(alt), html.EscapeString(target)))
+		}
+		e := html.EscapeString(src)
+		return hold(fmt.Sprintf(`<a class="img" href="%s" target="_blank"><img src="%s" alt="%s" loading="lazy"></a>`, e, e, html.EscapeString(alt)))
 	})
 	src = mdLinkRE.ReplaceAllStringFunc(src, func(m string) string {
 		p := mdLinkRE.FindStringSubmatch(m)

@@ -17,6 +17,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -46,12 +47,13 @@ type File struct {
 
 // Save는 저장 기록 하나.
 type Save struct {
-	N       int
-	Date    string
-	By      string
-	Message string
-	Source  string // 다른 곳에서 가져온 기록이면 그 출처 (예: "git 1a2b3c4")
-	Files   []File
+	N        int
+	Date     string
+	By       string
+	Message  string
+	Source   string // 다른 곳에서 가져온 기록이면 그 출처 (예: "git 1a2b3c4")
+	Approved string // 이미지를 바꾸거나 지운 저장이면 사용자의 허락 원문
+	Files    []File
 }
 
 // Store는 위키 하나의 저장 기록.
@@ -167,9 +169,52 @@ func (s *Store) FirstSeen(path string) int {
 	return 0
 }
 
-// Tracked는 저장 대상 파일인지: .md 파일, 숨은 폴더(.git·.llmw 등)와 macOS `._` 파일 제외.
+// imageTypes는 위키 문서에 넣을 수 있는 이미지 형식 (확장자 → Content-Type). SVG는 스크립트를 담을 수 있어 뺀다.
+var imageTypes = map[string]string{
+	".png":  "image/png",
+	".jpg":  "image/jpeg",
+	".jpeg": "image/jpeg",
+	".gif":  "image/gif",
+	".webp": "image/webp",
+}
+
+// ImageType은 경로가 지원하는 이미지면 그 Content-Type, 아니면 "". 확장자의 대소문자는 가리지 않는다.
+func ImageType(rel string) string {
+	return imageTypes[strings.ToLower(path.Ext(rel))]
+}
+
+// ImageExts는 지원하는 이미지 확장자 (정렬).
+func ImageExts() []string {
+	var out []string
+	for k := range imageTypes {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// DefaultImageMaxMB는 이미지 하나의 기본 크기 한도 (MB). <위키>/.llmw/config의 `image_max_mb:`로 바꾼다.
+const DefaultImageMaxMB = 5
+
+// ImageMaxBytes는 root 위키의 이미지 하나 크기 한도 (바이트).
+func ImageMaxBytes(root string) int64 {
+	mb := int64(DefaultImageMaxMB)
+	if b, err := os.ReadFile(filepath.Join(root, Dir, "config")); err == nil {
+		for _, line := range strings.Split(string(b), "\n") {
+			k, v, ok := strings.Cut(strings.SplitN(line, "#", 2)[0], ":")
+			if ok && strings.TrimSpace(k) == "image_max_mb" {
+				if n, err := strconv.ParseInt(strings.TrimSpace(v), 10, 64); err == nil && n > 0 {
+					mb = n
+				}
+			}
+		}
+	}
+	return mb << 20
+}
+
+// Tracked는 저장 대상 파일인지: .md 파일과 이미지, 숨은 폴더(.git·.llmw 등)와 macOS `._` 파일 제외.
 func Tracked(rel string) bool {
-	if !strings.HasSuffix(rel, ".md") {
+	if !strings.HasSuffix(rel, ".md") && ImageType(rel) == "" {
 		return false
 	}
 	for _, p := range strings.Split(rel, "/") {
@@ -301,7 +346,7 @@ func (s *Store) Commit(files []File, meta Save, read func(path string) ([]byte, 
 	if read == nil {
 		read = func(p string) ([]byte, error) { return os.ReadFile(filepath.Join(s.Root, filepath.FromSlash(p))) }
 	}
-	sv := &Save{Date: meta.Date, By: meta.By, Message: oneLine(meta.Message), Source: meta.Source}
+	sv := &Save{Date: meta.Date, By: meta.By, Message: oneLine(meta.Message), Source: meta.Source, Approved: meta.Approved}
 	if sv.Date == "" {
 		sv.Date = Now().Format("2006-01-02 15:04")
 	}
@@ -361,6 +406,9 @@ func (sv *Save) render() string {
 	if sv.Source != "" {
 		fmt.Fprintf(&b, "- source: %s\n", sv.Source)
 	}
+	if sv.Approved != "" {
+		fmt.Fprintf(&b, "- approved: %s\n", oneLine(sv.Approved))
+	}
 	b.WriteString("\n")
 	for _, f := range sv.Files {
 		h := f.Hash
@@ -391,6 +439,8 @@ func parseSave(text string) (*Save, error) {
 				sv.Message = v
 			case "source":
 				sv.Source = v
+			case "approved":
+				sv.Approved = v
 			}
 		default:
 			parts := strings.SplitN(line, " ", 3)

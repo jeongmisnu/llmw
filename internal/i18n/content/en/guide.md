@@ -21,6 +21,7 @@ EOF
 - `llmw supersede <old ADR> <new ADR> --approved "user's words"` · `llmw answer <Q> <ADR>`
 - `llmw fix <ID> "old text" "new text" --note reason` replace part of a body (old text must occur exactly once)
 - `llmw save` saves the wiki: check→INDEX→record the changed documents in the wiki folder's `.llmw/saves` (not git; nothing is uploaded). Never commit or push the wiki with git. It never touches the code repository you work in; commit that with git as usual. Stops on errors (broken links, required fields, unrecorded changes). Writing rule warnings (`llmw check`) do not stop it, but fix them
+- Moving to another scope: never `mv`; with approval, `llmw move <ID> --to <key> --approved "their words"`
 - Two documents with the same number after a merge (duplicate ID): `llmw renumber <ID> [--refs documents that meant the new number]`
 
 ## Finished documents (confirmed·done·answered·superseded)

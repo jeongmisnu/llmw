@@ -614,9 +614,6 @@ msgstr "키 없음"
 msgid "LLM wiki"
 msgstr "LLM 위키"
 
-msgid "read-only"
-msgstr "읽기 전용"
-
 msgid "search IDs, titles, bodies"
 msgstr "ID·제목·본문 검색"
 
@@ -686,8 +683,26 @@ msgstr "열린 질문"
 msgid "done, superseded"
 msgstr "끝남·대체"
 
-msgid "border = scope, fill = status, arrow = link direction. Wheel to zoom, drag to move, click a document to open it"
-msgstr "테두리 색 = 범위, 채움 = 상태, 화살표 = 가리키는 방향. 휠로 확대, 끌어서 이동, 문서를 누르면 열림"
+msgid "border = scope, fill = status, arrow = link direction. Wheel to zoom, drag to move. Click a document to see its links, double-click to open it. Click a project name to zoom to it"
+msgstr "테두리 색 = 범위, 채움 = 상태, 화살표 = 가리키는 방향. 휠로 확대, 끌어서 이동. 문서를 누르면 연결된 문서만 보이고, 두 번 누르면 열림. 프로젝트 이름을 누르면 그 묶음으로 확대"
+
+msgid "find in graph: ID or title"
+msgstr "그래프에서 찾기: ID나 제목"
+
+msgid "node spacing"
+msgstr "노드 간격"
+
+msgid "fit to screen"
+msgstr "전체 맞춤"
+
+msgid "%d linked document(s)"
+msgstr "연결된 문서 %d개"
+
+msgid "open document"
+msgstr "문서 열기"
+
+msgid "graph around this document"
+msgstr "이 문서 중심 그래프"
 
 msgid "%d found"
 msgstr "%d개"
@@ -864,9 +879,6 @@ msgstr "check [--strict]"
 msgid "ls [--all]"
 msgstr "ls [--all]"
 
-msgid "show <ID> [--full]"
-msgstr "show <ID> [--full]"
-
 msgid "path <ID>"
 msgstr "path <ID>"
 
@@ -879,8 +891,8 @@ msgstr "guide [adr|q|spec|plan|log|rules]"
 msgid "unlink"
 msgstr "unlink"
 
-msgid "serve [--addr 127.0.0.1:8070] [--open]"
-msgstr "serve [--addr 127.0.0.1:8070] [--open]"
+msgid "serve [--addr 127.0.0.1:8070] [--open] [--theme <preset>]"
+msgstr "serve [--addr 127.0.0.1:8070] [--open] [--theme <프리셋>]"
 
 msgid "answer <Q-ID> <ADR-ID>"
 msgstr "answer <Q-ID> <ADR-ID>"
@@ -934,9 +946,6 @@ msgstr "%s: 등록 안 된 스킬 ID %s → %s에 skill.<ID>: <스킬 이름>으
 # web viewer UI/UX
 msgid "menu"
 msgstr "메뉴"
-
-msgid "only AI changes the wiki, through llmw"
-msgstr "위키는 AI가 llmw로만 고친다"
 
 msgid "press / to search"
 msgstr "/ 키로 검색"
@@ -1055,8 +1064,8 @@ msgstr "저장 %d · %s · %s · %s\n"
 msgid "save %d: %s (%d file(s))\n"
 msgstr "저장 %d: %s (파일 %d개)\n"
 
-msgid "save [-m message]"
-msgstr "save [-m 메시지]"
+msgid "save [-m message] [--approved \"user's words\"]"
+msgstr "save [-m 메시지] [--approved \"사용자 원문\"]"
 
 msgid "save the wiki: check → index → record the changed documents in llmw's own save history (no git, nothing leaves this computer)"
 msgstr "위키 저장: 검사 → 인덱스 → 바뀐 문서를 llmw 자체 저장 기록에 남김 (git 없음, 이 컴퓨터 밖으로 나가지 않음)"
@@ -1329,6 +1338,166 @@ msgstr "빠른 기록: 제목과 본문으로 초안 결정 만들기 (--q 질�
 msgid "  draft: fill the other sections later (llmw guide %s). Only the user confirms it (llmw set). Then llmw save\n"
 msgstr "  초안: 나머지 섹션은 나중에 채운다 (llmw guide %s). 확정은 사용자만 (llmw set). 그다음 llmw save\n"
 
+# images (SPEC-doc-images)
+msgid "show <ID> [--full | --images]"
+msgstr "show <ID> [--full | --images]"
+
+msgid "attach <ID> <image file> [--alt \"what it shows\"] [--name short-name]"
+msgstr "attach <ID> <이미지 파일> [--alt \"무엇을 보여 주는지\"] [--name 짧은이름]"
+
+msgid "copy an image into the document's assets/ folder and print the Markdown line (with --alt, add it to the document)"
+msgstr "이미지를 문서 범위의 assets/ 폴더에 복사하고 마크다운 줄을 보여 줌 (--alt를 주면 문서에 붙임)"
+
+msgid "%s: unsupported image format (use %s)"
+msgstr "%s: 지원하지 않는 이미지 형식 (%s 중 하나로)"
+
+msgid "%s: %s is over the size limit of %d MB. Make it smaller, or raise image_max_mb in .llmw/config"
+msgstr "%s: %s, 크기 한도 %d MB를 넘음. 줄이거나 .llmw/config의 image_max_mb를 올린다"
+
+msgid "%s: already there with the same content\n"
+msgstr "%s: 같은 내용으로 이미 있음\n"
+
+msgid "%s already exists (%s). Pick another name with --name"
+msgstr "%s 이미 있음 (%s). --name으로 다른 이름을 고른다"
+
+msgid "%s: %s (%s)\n"
+msgstr "%s: %s (%s)\n"
+
+msgid "add this line where the image belongs, with alt text that says what it shows:"
+msgstr "이미지가 들어갈 자리에 이 줄을 넣고, 무엇을 보여 주는지 대체 글을 쓴다:"
+
+msgid "finished document: not added. Ask the user, then add this line with llmw fix:"
+msgstr "끝맺은 문서라 넣지 않음. 사용자에게 물은 뒤 llmw fix로 이 줄을 넣는다:"
+
+msgid "image added"
+msgstr "이미지 추가"
+
+msgid "added to the end of %s: %s\n"
+msgstr "%s 끝에 붙임: %s\n"
+
+msgid "  image %s kept its name: %s already exists\n"
+msgstr "  이미지 %s 이름 그대로 둠: %s 이미 있음\n"
+
+msgid "  image renamed: %s → %s\n"
+msgstr "  이미지 이름 바꿈: %s → %s\n"
+
+msgid "  image %s left as it is: also used by %s (llmw restore %s --save %d)\n"
+msgstr "  이미지 %s 그대로 둠: %s도 씀 (llmw restore %s --save %d)\n"
+
+msgid "  image %s: restored from save %d\n"
+msgstr "  이미지 %s: 저장 %d에서 되돌림\n"
+
+msgid "stopped: %d image(s) over the size limit of %d MB (nothing was saved)\n"
+msgstr "멈춤: 이미지 %d개가 크기 한도 %d MB를 넘음 (아무것도 저장하지 않음)\n"
+
+msgid "  make the image smaller (crop, resize, or save as JPEG/WebP), or raise image_max_mb in .llmw/config"
+msgstr "  이미지를 줄이거나(자르기, 크기 줄이기, JPEG·WebP로 저장) .llmw/config의 image_max_mb를 올린다"
+
+msgid "missing image"
+msgstr "없는 이미지"
+
+msgid "outside image, not loaded"
+msgstr "바깥 이미지, 불러오지 않음"
+
+msgid "image file is missing"
+msgstr "이미지 파일 없음"
+
+msgid "image file is missing → %s"
+msgstr "이미지 파일 없음 → %s"
+
+msgid "image file is missing → %s (letter case differs from %s)"
+msgstr "이미지 파일 없음 → %s (%s와 대소문자만 다름)"
+
+msgid "image path leaves the wiki"
+msgstr "이미지 경로가 위키 밖으로 나감"
+
+msgid "image path must be a relative path inside the wiki"
+msgstr "이미지 경로는 위키 안의 상대 경로여야 함"
+
+msgid "image path must be a relative path inside the wiki (no file:, data: or absolute paths)"
+msgstr "이미지 경로는 위키 안의 상대 경로여야 함 (file:, data:, 절대 경로 안 됨)"
+
+msgid "unsupported image format"
+msgstr "지원하지 않는 이미지 형식"
+
+msgid "unsupported image format (use %s) → %s"
+msgstr "지원하지 않는 이미지 형식 (%s 중 하나로) → %s"
+
+msgid "image is over the size limit"
+msgstr "이미지가 크기 한도를 넘음"
+
+msgid "image is over the size limit (%d MB, image_max_mb in .llmw/config) → %s"
+msgstr "이미지가 크기 한도를 넘음 (%d MB, .llmw/config의 image_max_mb) → %s"
+
+msgid "image has no alt text (say what the picture shows) → %s"
+msgstr "이미지에 대체 글 없음 (그림이 무엇을 보여 주는지 쓴다) → %s"
+
+msgid "image path uses \\ (write / on every system) → %s"
+msgstr "이미지 경로에 \\ 사용 (어느 시스템에서나 /로 쓴다) → %s"
+
+msgid "outside image is not loaded (keep images in the wiki) → %s"
+msgstr "바깥 이미지는 불러오지 않음 (이미지는 위키 안에 둔다) → %s"
+
+msgid "image names differ only in letter case (one file on Windows and macOS): %s"
+msgstr "대소문자만 다른 이미지 이름 (Windows·macOS에서는 한 파일): %s"
+
+msgid "image not used by any document"
+msgstr "어떤 문서도 쓰지 않는 이미지"
+# viewer theme
+msgid "unknown theme %q (presets: %s)\n"
+msgstr "모르는 테마 %q (프리셋: %s)\n"
+
+msgid "%d theme warning(s)"
+msgstr "테마 경고 %d개"
+
+msgid "%q is not a color (#rrggbb, rgb() or hsl())"
+msgstr "%q는 색이 아닙니다 (#rrggbb, rgb(), hsl())"
+
+msgid "%q is not a length (px, rem, em, ch or %%)"
+msgstr "%q는 길이가 아닙니다 (px, rem, em, ch, %%)"
+
+msgid "%q is not a list of font names"
+msgstr "%q는 글꼴 이름 목록이 아닙니다"
+
+msgid "%q is not a number between 1 and 3"
+msgstr "%q는 1~3 사이 숫자가 아닙니다"
+
+msgid "%q is not a size between 10px and 32px"
+msgstr "%q는 10px~32px 사이 크기가 아닙니다"
+
+msgid "%q is not auto, light or dark"
+msgstr "%q는 auto, light, dark 중 하나가 아닙니다"
+
+msgid "%q is not comfortable or compact"
+msgstr "%q는 comfortable, compact 중 하나가 아닙니다"
+
+msgid "dark"
+msgstr "다크"
+
+msgid "light"
+msgstr "라이트"
+
+msgid "theme (%s): %s on %s has contrast %.1f:1, below %.1f:1"
+msgstr "테마(%s): 글자 %s와 배경 %s의 대비가 %.1f:1로 %.1f:1보다 낮습니다"
+
+msgid "theme: %s is larger than 256 KB, not used"
+msgstr "테마: %s가 256KB보다 커서 쓰지 않습니다"
+
+msgid "theme: %s: %s"
+msgstr "테마: %s: %s"
+
+msgid "theme: %s: removed @import, url() and escapes (outside resources are not loaded)"
+msgstr "테마: %s: @import, url(), 이스케이프를 뺐습니다 (외부 리소스는 불러오지 않습니다)"
+
+msgid "theme: cannot read %s"
+msgstr "테마: %s를 읽을 수 없습니다"
+
+msgid "theme: unknown preset %q (presets: %s)"
+msgstr "테마: 모르는 프리셋 %q (프리셋: %s)"
+
+msgid "unknown key"
+msgstr "모르는 키"
+
 msgid "  %s: llmw hooks up to date\n"
 msgstr "  %s: llmw 훅 최신\n"
 
@@ -1355,3 +1524,170 @@ msgstr "지금 쓰는 llmw는 개발·시험용 판이라 공개된 판과 비�
 
 msgid "A new llmw is available (%s). It has %d change(s) your llmw does not have. Update it with the steps below."
 msgstr "새 llmw가 나왔어요 (%s). 지금 판에 없는 변경이 %d개 있어요. 아래 방법으로 업데이트해 주세요."
+msgid "move"
+msgstr "옮김"
+
+msgid "move <ID> --to <key|common> --approved \"user's words\" [--id new ID] [--note reason] [--dry-run]"
+msgstr "move <ID> --to <키|common> --approved \"사용자 말\" [--id 새 ID] [--note 이유] [--dry-run]"
+
+msgid "move a document to another project or common (fixes references and history)"
+msgstr "문서를 다른 프로젝트나 common으로 옮기기 (참조·이력도 고침)"
+
+msgid "--id %s: must keep the kind prefix %s-"
+msgstr "--id %s: 종류 머리 %s-는 그대로 둬야 합니다"
+
+msgid "%s already exists in %s"
+msgstr "%s가 이미 %s에 있습니다"
+
+msgid "%s already exists in %s. Choose a new ID with --id (e.g. --id %s-2)"
+msgstr "%s가 이미 %s에 있습니다. --id로 새 ID를 정하세요 (예: --id %s-2)"
+
+msgid "%s is already in %s"
+msgstr "%s는 이미 %s에 있습니다"
+
+msgid "%s → %s (%s is taken in %s, so the next number)\n"
+msgstr "%s → %s (%s는 %s에서 이미 쓰는 번호라 다음 번호로)\n"
+
+msgid "refused: moving %s changes existing documents and needs the user's approval first.\n"
+msgstr "거부: %s 옮기기는 기존 문서를 바꾸므로 사용자 허락이 먼저 있어야 합니다.\n"
+
+msgid "Show the user the plan above (llmw move ... --dry-run), then run again with their words in --approved \"...\".\n"
+msgstr "위 계획(llmw move ... --dry-run)을 사용자에게 보여주고, 허락한 말을 --approved \"...\"에 넣어 다시 실행하세요.\n"
+
+msgid "  moved. Record it with llmw save"
+msgstr "  옮김. llmw save로 기록하세요"
+
+msgid "stopped: %d saved image(s) changed or deleted. Changing or deleting an image needs the user's approval (nothing was saved)\n"
+msgstr "멈춤: 저장된 이미지 %d개가 바뀌거나 지워짐. 이미지를 바꾸거나 지우려면 사용자 허락이 있어야 함 (아무것도 저장하지 않음)\n"
+
+msgid "  ask the user, then: llmw save --approved \"their words\". If they did not ask for it, put the image back: llmw restore <path>"
+msgstr "  사용자에게 묻고: llmw save --approved \"사용자 말\". 사용자가 요청한 게 아니면 이미지를 되돌린다: llmw restore <경로>"
+
+msgid "image %s already exists in %s. Rename one of them first"
+msgstr "이미지 %s가 이미 %s에 있습니다. 먼저 둘 중 하나의 이름을 바꾸세요"
+
+msgid "  image copied (other documents still use it): %s → %s\n"
+msgstr "  이미지 복사 (다른 문서도 씀): %s → %s\n"
+
+msgid "  image moved: %s → %s\n"
+msgstr "  이미지 옮김: %s → %s\n"
+
+msgid "  moved. Record it with llmw save --approved %s\n"
+msgstr "  옮김. llmw save --approved %s로 기록하세요\n"
+# theme command and page
+msgid "error: --set needs key=value, got %q\n"
+msgstr "오류: --set은 키=값 형식이어야 합니다 (받은 값 %q)\n"
+
+msgid "error: too many arguments\n"
+msgstr "오류: 인자가 너무 많습니다\n"
+
+msgid "presets: %s\n"
+msgstr "프리셋: %s\n"
+
+msgid "saved in %s. Reload the viewer to see it.\n"
+msgstr "%s에 저장했습니다. 뷰어를 새로고침하면 보입니다.\n"
+
+msgid "show or change the viewer theme (saved in your user settings)"
+msgstr "뷰어 테마 보기·바꾸기 (사용자 설정에 저장)"
+
+msgid "theme [<preset>] [--mode auto|light|dark] [--set key=value]... [--unset key]... [--reset]"
+msgstr "theme [<프리셋>] [--mode auto|light|dark] [--set 키=값]... [--unset 키]... [--reset]"
+
+msgid "theme: %s (%s)\n"
+msgstr "테마: %s (%s)\n"
+
+msgid "wiki settings: %s/.llmw/config (yours win)\n"
+msgstr "위키 설정: %s/.llmw/config (사용자 설정이 먼저)\n"
+
+msgid "your settings: %s\n"
+msgstr "사용자 설정: %s\n"
+
+msgid "Colors, fonts, widths and your own CSS file are set in a terminal, for example:"
+msgstr "색, 글꼴, 너비, 내 CSS 파일은 터미널에서 정합니다. 예:"
+
+msgid "How the viewer looks on this computer. Saved in your settings file, not in the wiki."
+msgstr "이 컴퓨터에서 뷰어가 보이는 모습이에요. 위키가 아니라 사용자 설정 파일에 저장해요."
+
+msgid "Only the preset: nothing else changed."
+msgstr "프리셋 말고 바꾼 것이 없어요."
+
+msgid "Saved. This page already uses it."
+msgstr "저장했어요. 이 화면에 이미 적용됐어요."
+
+msgid "in use now"
+msgstr "지금 쓰는 값"
+
+msgid "light or dark"
+msgstr "밝게·어둡게"
+
+msgid "list spacing"
+msgstr "목록 간격"
+
+msgid "text and lists"
+msgstr "글자와 목록"
+
+msgid "text size"
+msgstr "글자 크기"
+
+msgid "your settings file"
+msgstr "사용자 설정 파일"
+
+msgid "give a file path"
+msgstr "파일 경로를 주세요"
+
+msgid "no user settings file (set HOME or XDG_CONFIG_HOME)"
+msgstr "사용자 설정 파일이 없습니다 (HOME이나 XDG_CONFIG_HOME을 정하세요)"
+
+msgid "unknown theme %q (presets: %s)"
+msgstr "모르는 테마 %q (프리셋: %s)"
+
+msgid "No user settings file was found. Use `llmw theme` in a terminal."
+msgstr "사용자 설정 파일을 찾지 못했어요. 터미널에서 `llmw theme`을 쓰세요."
+
+msgid "This viewer is open to other computers, so it cannot change settings. Use `llmw theme` in a terminal."
+msgstr "이 뷰어는 다른 컴퓨터에서도 열려 있어서 설정을 바꿀 수 없어요. 터미널에서 `llmw theme`을 쓰세요."
+
+msgid "as the preset"
+msgstr "프리셋대로"
+
+msgid "comfortable"
+msgstr "넉넉하게"
+
+msgid "compact"
+msgstr "촘촘하게"
+
+msgid "follow the system"
+msgstr "시스템 따라가기"
+
+msgid "preset size"
+msgstr "프리셋 크기"
+
+msgid "preset"
+msgstr "프리셋"
+
+msgid "refused: the page is out of date, reload it and try again"
+msgstr "거부: 화면이 오래됐어요. 새로고침한 뒤 다시 해 주세요"
+
+msgid "refused: the request did not come from this viewer"
+msgstr "거부: 이 뷰어 화면에서 온 요청이 아닙니다"
+
+msgid "smaller text and tighter lists for large wikis"
+msgstr "큰 위키를 위해 글자를 줄이고 목록을 촘촘하게"
+
+msgid "strong contrast for easier reading"
+msgstr "읽기 쉽게 대비를 강하게"
+
+msgid "the usual look"
+msgstr "평소 모습"
+
+msgid "theme"
+msgstr "테마"
+
+msgid "warm background, serif text, more space between lines"
+msgstr "따뜻한 배경, 명조 글꼴, 넓은 줄 간격"
+
+msgid "wiki settings"
+msgstr "위키 설정"
+
+msgid "your settings"
+msgstr "사용자 설정"

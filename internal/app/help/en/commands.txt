@@ -152,20 +152,62 @@ Examples:
 llmw serve — view the wiki in a browser (read-only)
 
 Usage:
-  llmw serve [--addr 127.0.0.1:8070] [--open]
+  llmw serve [--addr 127.0.0.1:8070] [--open] [--theme <preset>]
 
 Options:
   --addr <address>   address to listen on (default 127.0.0.1:8070, this computer only)
   --open             open a browser
+  --theme <preset>   try a theme for this run: default, paper, contrast, compact
 
 What you can see: documents by project and status, document bodies with their linked documents,
 a link graph (/graph), and multi-word search. Nothing can be edited there. Writing goes
 through llmw, by the AI, so that front matter, INDEX and change history stay consistent.
 There is no authentication, so do not open it beyond 127.0.0.1. Press Ctrl+C to stop.
 
+Themes: put `theme` lines in your user config (~/.config/llmw/config) or in the
+wiki's .llmw/config. Yours win over the wiki's. Changes show on reload.
+  theme: paper                  preset: default, paper, contrast, compact
+  theme.accent: #1d6b5f         a light-mode color (bg, panel, fg, muted, line,
+  theme.dark.accent: #7cc4b6    accent, code, ok, warn, info, off, bad, *-bg); dark. for dark mode
+  theme.font-body: Georgia, serif   installed fonts only (also font-mono)
+  theme.font-size: 16px         10px to 32px; theme.line-height: 1.8
+  theme.density: compact        or comfortable
+  theme.mode: dark              auto (follow the system), light or dark
+  theme.content-width: 900px    reading width; theme.side-width: 280px
+  theme.css: ~/.config/llmw/viewer.css   your own CSS (no @import or url())
+Bad values and low contrast are listed at the bottom of each page.
+The viewer's theme page (/theme) and `llmw theme` save these lines in your user config.
+
 Examples:
   llmw serve --open
+  llmw serve --theme contrast
   llmw serve --wiki ~/my-wiki --addr 127.0.0.1:9000
+
+== theme
+llmw theme — show or change the viewer theme
+
+Usage:
+  llmw theme [<preset>] [--mode auto|light|dark] [--set key=value]... [--unset key]... [--reset]
+
+Options:
+  <preset>             default, paper, contrast or compact
+  --mode <mode>        auto (follow the system), light or dark
+  --set key=value      one theme value, e.g. accent=#1d6b5f, dark.accent=#7cc4b6,
+                       font-body=Georgia, serif, font-size=16px, density=compact, css=~/my.css
+  --unset key          remove one theme line
+  --reset              remove every theme line (back to the default look)
+
+With no options it shows the theme in use and where each value comes from.
+Changes go to `theme` lines in your user settings file (~/.config/llmw/config),
+never to the wiki, and show when you reload the viewer. The viewer's theme page
+(/theme) saves the same lines. Keys are listed in `llmw help serve`.
+Exit code 1 means a value is wrong or a color you set has low contrast.
+
+Examples:
+  llmw theme
+  llmw theme paper --mode dark
+  llmw theme --set accent=#1d6b5f --set font-size=16px
+  llmw theme --reset
 
 == status
 llmw status — show things to look at
@@ -198,12 +240,15 @@ Examples:
 llmw show — show a document's front matter and first section
 
 Usage:
-  llmw show <ID> [--full]
+  llmw show <ID> [--full | --images]
 
 Options:
-  --full   show the whole document
+  --full     show the whole document
+  --images   print only the full paths of the document's image files
 
 An ID is ADR-0003 in the same scope, myapp:ADR-0003 in another project, common:ADR-0003 for common.
+Images are listed under the front matter, one line each: path, size and alt text. Their
+contents are never printed. An AI that can read images opens the paths from --images itself.
 
 Examples:
   llmw show ADR-0001
@@ -479,6 +524,32 @@ Options: --approved, --note, --by (see llmw help set)
 Examples:
   llmw answer Q-0001 ADR-0005
 
+== attach
+llmw attach — add an image to a document
+
+Usage:
+  llmw attach <ID> <image file> [--alt "<what it shows>"] [--name <short-name>]
+
+Options:
+  --alt "<text>"    alt text: what the picture shows. With it, the image line is added to the
+                    end of the document; without it, the line is printed for you to place
+  --name <name>     short name for the file (default: the file's own name)
+  --approved <..>   the user's approval, word for word
+  --note <reason>   one-line reason (default: image added)
+  --by <who>        who made the change (default AI)
+
+Copies the image into the assets/ folder of the document's scope (assets/ for common,
+projects/<key>/assets/ for a project) as <ID>-<name>.<ext>, and writes the reference as
+![alt](../assets/<ID>-<name>.<ext>). Formats: PNG, JPEG, GIF, WebP. Each image may be at most
+5 MB (image_max_mb in .llmw/config). Finished documents are not changed: the line is printed
+so you can add it with llmw fix after asking the user. Save afterwards; images are saved and
+restored with the documents. Adding is free; changing or deleting a saved image later needs the
+user's approval (llmw save --approved).
+
+Examples:
+  llmw attach SPEC-login ~/Desktop/error.png --alt "Login error: the Retry button is greyed out"
+  llmw attach ADR-0012 flow.png --name flow
+
 == fix
 llmw fix — change part of a body
 
@@ -557,10 +628,11 @@ Usage:
   llmw check [--strict]
 
 Options:
-  --strict   check writing rules in finished documents too
+  --strict   also check writing rules in finished documents, and report unused images
 
 Warns about broken [[ID]] links, duplicate IDs, missing required fields, finished documents
-changed without history, and writing rule problems (such as relative dates). Exits with code 1 on warnings.
+changed without history, writing rule problems (such as relative dates) and image problems
+(missing files, paths outside the wiki, unsupported formats, size, missing alt text). Exits with code 1 on warnings.
 The writing rules are in llmw guide rules.
 
 Examples:
@@ -580,17 +652,20 @@ Write commands and llmw save do this already, so you seldom need it.
 llmw save — save the wiki (like a commit, without git)
 
 Usage:
-  llmw save [-m <message>]
+  llmw save [-m <message>] [--approved "<user's words>"]
 
 Options:
   -m <message>   save message (written from the changed documents when omitted)
   --by <who>     who saves: AI (default) or user
+  --approved <..>  the user's approval, word for word: needed when an image that was already
+                   saved is changed or deleted (new images need none). Kept in the save record
 
 Order: check → index → record the changed documents as one save.
-Stops on errors such as broken links, missing fields or changes without history.
+Stops on errors such as broken links, missing fields, changes without history, missing images
+or images over the size limit (image_max_mb in .llmw/config, default 5 MB).
 Writing rule warnings are only reported.
 Saves go to .llmw/saves/ (what changed, when, why) and .llmw/objects/ (the contents)
-inside the wiki folder. llmw does not use git and sends nothing anywhere:
+inside the wiki folder. Images (PNG, JPEG, GIF, WebP) are saved with the documents. llmw does not use git and sends nothing anywhere:
 your records stay on this computer.
 
 Examples:
@@ -607,7 +682,8 @@ Options:
   --save N   show what save N changed instead
 
 Shows changed lines (- old, + new) for every document that changed since the last save,
-or only for the one given.
+or only for the one given (a document also shows the images it uses). Images show as one
+line with their size.
 
 Examples:
   llmw diff
@@ -625,7 +701,8 @@ Options:
   --approved <..>  the user's approval, word for word (needed for finished documents)
   --note <reason>  one-line reason
 
-Use llmw log --saves to find the save number. A deleted document can be brought back by its path.
+Use llmw log --saves to find the save number. A deleted document or image can be brought back by its path.
+Restoring a document also brings back the images it used in that save, unless another document uses them now.
 Restoring a finished document needs the user's approval and is recorded in its change history.
 Save again afterwards.
 
@@ -666,3 +743,34 @@ The newer document gets the next number, and its file name and id change.
 Examples:
   llmw renumber ADR-0011 --dry-run
   llmw renumber ADR-0011 --refs PLAN-login
+
+== move
+llmw move — move a document to another project or common
+
+Usage:
+  llmw move <ID> --to <key|common> --approved "user's words" [--id <new ID>] [--note <reason>] [--dry-run]
+
+Options:
+  --to <key>        the project to move to, or common
+  --approved "..."  the user's approval, word for word. Moving changes existing documents, so it is required
+  --id <new ID>     the ID in the target. Default: the same ID, or the next number if it is taken there
+  --note <reason>   one-line reason, kept in the change history
+  --dry-run         show what would change without changing it (no approval needed)
+
+Never move document files with mv or cp: references such as [[ADR-0003]] or key:ADR-0003 break
+or point to another document, and the change history stays behind. llmw move:
+  - keeps the ID, or gives the next number when the target already uses it
+    (to move a document back to its old number, give it with --id)
+    (SPEC and PLAN names do not change by themselves: choose one with --id)
+  - fixes every reference to the document in the whole wiki, and the references inside it,
+    so that each still points to the same document from its new scope
+  - moves the change history file along and adds a "move" entry
+  - takes the document's images in its scope's assets/ to the target's assets/ (copied if other
+    documents still use them, renamed to the new ID). Then save with the same --approved
+  - records reference fixes in finished documents as wording entries with the same approval
+  - rebuilds INDEX.md. Run llmw save afterwards
+
+Examples:
+  llmw move ADR-0003 --to web --dry-run
+  llmw move ADR-0003 --to web --approved "move it to web"
+  llmw move myapp:SPEC-auth --to common --id SPEC-auth-flow --approved "yes, make it common"

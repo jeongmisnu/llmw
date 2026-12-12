@@ -149,20 +149,62 @@ summary와 TL;DR을 채웁니다.
 llmw serve — 브라우저로 위키 보기 (읽기 전용)
 
 사용법:
-  llmw serve [--addr 127.0.0.1:8070] [--open]
+  llmw serve [--addr 127.0.0.1:8070] [--open] [--theme <프리셋>]
 
 옵션:
-  --addr <주소>   들을 주소 (기본 127.0.0.1:8070, 이 컴퓨터에서만)
-  --open          브라우저를 엽니다
+  --addr <주소>       들을 주소 (기본 127.0.0.1:8070, 이 컴퓨터에서만)
+  --open              브라우저를 엽니다
+  --theme <프리셋>    이번 실행에만 테마 써 보기: default, paper, contrast, compact
 
 볼 수 있는 것: 프로젝트·상태별 문서 목록, 문서 본문과 연결된 문서, 연결 그래프(/graph),
 여러 낱말 검색. 고치는 기능은 없습니다. 쓰기는 AI가 llmw로 해야 머리말, INDEX,
 수정 이력이 어긋나지 않습니다.
 인증이 없으므로 127.0.0.1 밖으로 열지 마세요. 종료는 Ctrl+C.
 
+테마: 사용자 설정(~/.config/llmw/config)이나 위키 .llmw/config에 `theme` 줄을 넣습니다.
+사용자 설정이 위키 설정보다 먼저입니다. 새로고침하면 반영됩니다.
+  theme: paper                  프리셋: default, paper, contrast, compact
+  theme.accent: #1d6b5f         라이트 모드 색 (bg, panel, fg, muted, line, accent,
+  theme.dark.accent: #7cc4b6    code, ok, warn, info, off, bad, *-bg). dark.는 다크 모드 색
+  theme.font-body: Georgia, serif   설치된 글꼴만 (font-mono도)
+  theme.font-size: 16px         10px~32px. theme.line-height: 1.8
+  theme.density: compact        또는 comfortable
+  theme.mode: dark              auto(시스템 따라감), light, dark
+  theme.content-width: 900px    읽기 너비. theme.side-width: 280px
+  theme.css: ~/.config/llmw/viewer.css   내 CSS 파일 (@import·url() 안 됨)
+잘못된 값과 낮은 대비는 화면 맨 아래에 나옵니다.
+뷰어의 테마 화면(/theme)과 `llmw theme`이 이 줄을 사용자 설정에 저장합니다.
+
 예:
   llmw serve --open
+  llmw serve --theme contrast
   llmw serve --wiki ~/my-wiki --addr 127.0.0.1:9000
+
+== theme
+llmw theme — 뷰어 테마 보기·바꾸기
+
+사용법:
+  llmw theme [<프리셋>] [--mode auto|light|dark] [--set 키=값]... [--unset 키]... [--reset]
+
+옵션:
+  <프리셋>             default, paper, contrast, compact
+  --mode <모드>        auto(시스템 따라감), light, dark
+  --set 키=값          테마 값 하나. 예: accent=#1d6b5f, dark.accent=#7cc4b6,
+                       font-body=Georgia, serif, font-size=16px, density=compact, css=~/my.css
+  --unset 키           테마 줄 하나 지우기
+  --reset              테마 줄 모두 지우기 (기본 모습으로)
+
+옵션 없이 실행하면 지금 테마와 값마다 어디서 왔는지 보여 줍니다.
+바꾼 것은 사용자 설정 파일(~/.config/llmw/config)의 `theme` 줄에 저장하고 위키는
+건드리지 않습니다. 뷰어를 새로고침하면 보입니다. 뷰어의 테마 화면(/theme)도 같은 줄을
+저장합니다. 키 목록은 `llmw help serve`에 있습니다.
+종료 코드 1은 값이 잘못됐거나 직접 정한 색의 대비가 낮다는 뜻입니다.
+
+예:
+  llmw theme
+  llmw theme paper --mode dark
+  llmw theme --set accent=#1d6b5f --set font-size=16px
+  llmw theme --reset
 
 == status
 llmw status — 손볼 것 보기
@@ -195,12 +237,15 @@ grep -rn '<검색어>' --include='*.md' . 를 씁니다.
 llmw show — 문서 머리말과 첫 섹션 보기
 
 사용법:
-  llmw show <ID> [--full]
+  llmw show <ID> [--full | --images]
 
 옵션:
-  --full   문서 전체를 봅니다
+  --full     문서 전체를 봅니다
+  --images   문서 이미지 파일의 전체 경로만 보여 줍니다
 
 ID는 같은 범위면 ADR-0003, 다른 프로젝트면 myapp:ADR-0003, 공용이면 common:ADR-0003.
+이미지는 머리말 아래에 한 줄씩 보여 줍니다: 경로, 크기, 대체 글. 이미지 내용은 내보내지 않습니다.
+이미지를 읽을 수 있는 AI는 --images가 준 경로를 직접 엽니다.
 
 예:
   llmw show ADR-0001
@@ -471,6 +516,31 @@ llmw answer — 질문에 답한 결정 연결
 예:
   llmw answer Q-0001 ADR-0005
 
+== attach
+llmw attach — 문서에 이미지 넣기
+
+사용법:
+  llmw attach <ID> <이미지 파일> [--alt "<무엇을 보여 주는지>"] [--name <짧은이름>]
+
+옵션:
+  --alt "<글>"              대체 글: 그림이 무엇을 보여 주는지. 주면 이미지 줄을 문서 끝에 붙이고,
+                            안 주면 붙여 넣을 줄을 보여 줍니다
+  --name <이름>             파일에 쓸 짧은 이름 (기본: 파일 원래 이름)
+  --approved "<허락한 말>"  사용자의 허락 원문
+  --note <이유>             한 줄 이유 (기본: 이미지 추가)
+  --by <누가>               바꾼 주체 (기본 AI)
+
+이미지를 문서가 속한 범위의 assets/ 폴더(공용은 assets/, 프로젝트는 projects/<키>/assets/)에
+<ID>-<이름>.<확장자>로 복사하고, 참조를 ![대체 글](../assets/<ID>-<이름>.<확장자>)로 씁니다.
+형식: PNG, JPEG, GIF, WebP. 이미지 하나는 5 MB까지 (.llmw/config의 image_max_mb).
+끝맺은 문서는 바꾸지 않고 줄만 보여 줍니다. 사용자에게 물은 뒤 llmw fix로 넣습니다.
+그다음 save 하세요. 이미지는 문서와 함께 저장되고 되돌려집니다. 넣는 것은 자유지만,
+저장된 이미지를 나중에 바꾸거나 지우려면 사용자 허락이 필요합니다 (llmw save --approved).
+
+예:
+  llmw attach SPEC-login ~/Desktop/error.png --alt "로그인 오류: 다시 시도 버튼이 꺼져 있음"
+  llmw attach ADR-0012 flow.png --name flow
+
 == fix
 llmw fix — 본문 일부 바꾸기
 
@@ -549,10 +619,11 @@ llmw check — 위키 검사 (파일은 안 바꿈)
   llmw check [--strict]
 
 옵션:
-  --strict   끝맺은 문서도 작성 규칙을 검사합니다
+  --strict   끝맺은 문서도 작성 규칙을 검사하고, 안 쓰는 이미지도 알립니다
 
 깨진 [[ID]] 링크, 중복 ID, 빠진 필수 필드, 이력 없이 바뀐 끝맺은 문서,
-작성 규칙 위반("최근" 같은 상대 날짜 등)을 경고합니다. 경고가 있으면 종료 코드 1.
+작성 규칙 위반("최근" 같은 상대 날짜 등), 이미지 문제(없는 파일, 위키 밖 경로,
+지원하지 않는 형식, 크기, 대체 글 없음)를 경고합니다. 경고가 있으면 종료 코드 1.
 작성 규칙은 llmw guide rules에 있습니다.
 
 예:
@@ -572,17 +643,20 @@ llmw index — INDEX.md 다시 만들기
 llmw save — 위키 저장 (git 없이 하는 커밋)
 
 사용법:
-  llmw save [-m <메시지>]
+  llmw save [-m <메시지>] [--approved "<사용자 원문>"]
 
 옵션:
   -m <메시지>    저장 메시지 (없으면 바뀐 문서로 자동 작성)
   --by <누구>    저장한 쪽: AI(기본) 또는 user
+  --approved <..>  사용자 허락 원문: 이미 저장된 이미지를 바꾸거나 지웠을 때 필요합니다
+                   (새 이미지는 필요 없음). 저장 기록에 남습니다
 
 순서: check → index → 바뀐 문서를 저장 하나로 기록.
-깨진 링크, 빠진 필드, 이력 없는 변경 같은 오류가 있으면 멈춥니다.
+깨진 링크, 빠진 필드, 이력 없는 변경, 없는 이미지, 크기 한도(.llmw/config의 image_max_mb, 기본 5 MB)를
+넘는 이미지 같은 오류가 있으면 멈춥니다.
 작성 규칙 경고는 알려 주기만 하고 계속합니다.
 저장 기록은 위키 폴더 안 .llmw/saves/(무엇이·언제·왜 바뀌었는지)와 .llmw/objects/(내용)에
-남습니다. llmw는 git을 쓰지 않고 어디에도 보내지 않습니다. 기록은 이 컴퓨터에만 있습니다.
+남습니다. 이미지(PNG, JPEG, GIF, WebP)도 문서와 함께 저장합니다. llmw는 git을 쓰지 않고 어디에도 보내지 않습니다. 기록은 이 컴퓨터에만 있습니다.
 
 예:
   llmw save
@@ -597,7 +671,8 @@ llmw diff — 마지막 저장 뒤 바뀐 것
 옵션:
   --save N   대신 저장 N에서 바뀐 것을 보여줍니다
 
-마지막 저장 뒤 바뀐 문서마다 바뀐 줄(- 옛것, + 새것)을 보여줍니다. ID나 경로를 주면 그 문서만 봅니다.
+마지막 저장 뒤 바뀐 문서마다 바뀐 줄(- 옛것, + 새것)을 보여줍니다. ID나 경로를 주면 그 문서만 봅니다
+(문서면 그 문서가 쓰는 이미지도). 이미지는 크기와 함께 한 줄로 보여줍니다.
 
 예:
   llmw diff
@@ -615,7 +690,8 @@ llmw restore — 문서를 어느 저장 때 상태로 되돌리기
   --approved <..>  사용자 허락 원문 (끝맺은 문서에 필요)
   --note <이유>    한 줄 이유
 
-저장 번호는 llmw log --saves로 찾습니다. 지운 문서는 경로로 되살릴 수 있습니다.
+저장 번호는 llmw log --saves로 찾습니다. 지운 문서나 이미지는 경로로 되살릴 수 있습니다.
+문서를 되돌리면 그 저장 때 문서가 쓰던 이미지도 되돌립니다. 다른 문서가 지금 쓰는 이미지는 그대로 둡니다.
 끝맺은 문서를 되돌리려면 사용자 허락이 필요하고, 수정 이력에 남습니다.
 되돌린 뒤 다시 저장하세요.
 
@@ -655,3 +731,34 @@ llmw renumber — 중복 번호 해결
 예:
   llmw renumber ADR-0011 --dry-run
   llmw renumber ADR-0011 --refs PLAN-login
+
+== move
+llmw move — 문서를 다른 프로젝트나 common으로 옮기기
+
+사용법:
+  llmw move <ID> --to <키|common> --approved "사용자 말" [--id <새 ID>] [--note <이유>] [--dry-run]
+
+옵션:
+  --to <키>         옮길 프로젝트, 또는 common
+  --approved "..."  사용자 허락 원문. 옮기기는 기존 문서를 바꾸므로 꼭 필요합니다
+  --id <새 ID>      대상에서 쓸 ID. 없으면 같은 ID, 대상에 이미 있으면 다음 번호
+  --note <이유>     한 줄 이유. 수정 이력에 남습니다
+  --dry-run         바꾸지 않고 무엇이 바뀔지 보여줍니다 (허락 없이 됨)
+
+문서 파일을 mv나 cp로 옮기지 마세요. [[ADR-0003]]이나 키:ADR-0003 같은 참조가 깨지거나 다른
+문서를 가리키고, 수정 이력이 남겨집니다. llmw move는:
+  - ID를 그대로 두고, 대상에서 이미 쓰는 번호면 다음 번호를 줍니다
+    (옛 번호로 되돌려 옮길 때는 --id로 그 번호를 줍니다)
+    (SPEC·PLAN 이름은 저절로 바꾸지 않으니 --id로 정합니다)
+  - 위키 전체에서 이 문서를 가리키던 참조와 이 문서 안의 참조를 새 범위 기준으로 고쳐,
+    모두 같은 문서를 계속 가리키게 합니다
+  - 수정 이력 파일을 함께 옮기고 "옮김" 항목을 더합니다
+  - 이 문서가 쓰는 범위 assets/의 이미지를 대상 assets/로 옮깁니다 (다른 문서도 쓰면 복사,
+    새 ID 이름으로). 그 뒤 같은 --approved로 save 합니다
+  - 끝맺은 문서의 참조를 고치면 같은 허락으로 표기 수정 이력을 남깁니다
+  - INDEX.md를 다시 만듭니다. 끝나면 llmw save
+
+예:
+  llmw move ADR-0003 --to web --dry-run
+  llmw move ADR-0003 --to web --approved "web으로 옮겨"
+  llmw move myapp:SPEC-auth --to common --id SPEC-auth-flow --approved "응, 공용으로"
