@@ -20,7 +20,7 @@ Browsing
   serve       view the wiki in a browser (read-only)
   theme       show or change the viewer theme (saved in your user settings)
   status      things to look at: drafts, open questions, warnings, pending acks, unsaved changes
-  find        search IDs, titles and summaries
+  find        search IDs, titles, summaries and body lines
   show        a document's front matter and first section
   ls          list the documents of the current project
   log         decision history, or one document's lineage

@@ -227,18 +227,29 @@ Examples:
   llmw status -p myapp
 
 == find
-llmw find — search IDs, titles and summaries
+llmw find — search IDs, titles, summaries and body lines
 
 Usage:
-  llmw find <query>
+  llmw find <word>... [--limit N] [--meta] [--all]
 
-Searches IDs, titles and one-line summaries in every scope (common and every project).
-Bodies are not searched. To search bodies, use the search in llmw serve, or
-grep -rn '<query>' --include='*.md' .
+Options:
+  --limit N   most body lines to print (default 20, 0 = all)
+  --meta      search IDs, titles and summaries only, not bodies
+  --all       search every project, not only the current one and common
+
+Only places that contain every word match. Quoted words are split into words too.
+Searches the current project and common (every scope when the current scope is common, or with --all).
+First IDs, titles and one-line summaries, then body lines that contain every word, as
+"<ID>:<line> [<heading>] <line>". A word in the document's ID or title need not be on the line.
+Item IDs defined with a name, like "race.dwarf Dwarf", also match that name.
+Lines are grouped by document, best documents first; each document shows 3 lines first and
+says how many more it has. Line numbers count from the top of the file, front matter included,
+so llmw path and sed -n open them directly.
 
 Examples:
   llmw find login
   llmw find ADR-0003
+  llmw find dwarf awakening
 
 == show
 llmw show — show a document's front matter and first section
