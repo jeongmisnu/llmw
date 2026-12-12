@@ -8,6 +8,7 @@ const SIDE = [
   ['connect', '3. Connect a project', '3. 프로젝트 연결'],
   ['talk', '4. Talk as usual', '4. 평소처럼 대화'],
   ['view', '5. Read your wiki', '5. 위키 읽기'],
+  ['update', 'Updating llmw', 'llmw 업데이트'],
   ['words', 'What goes in the wiki', '위키에 남는 것'],
   ['commands', 'Commands', '명령 모음'],
   ['faq', 'Questions', '자주 묻는 질문'],
@@ -53,11 +54,13 @@ const FOR_YOU = [
   ['llmw ack <ID> all', 'Acknowledge wording fixes the AI made', 'AI가 한 표기 수정을 확인했다고 표시'],
   ['llmw log --saves', 'List past saves', '지난 저장 목록'],
   ['llmw restore <ID> --save N', 'Bring a document back as it was in save N', '문서를 N번째 저장 때로 되돌리기'],
+  ['llmw upgrade', 'After updating llmw, bring a linked project up to date', 'llmw 업데이트 뒤 연결한 프로젝트를 최신으로 맞추기'],
 ];
 
 const FOR_AI = [
   [['llmw guide'], 'A short usage guide written for AI', 'AI용 짧은 사용 안내'],
   [['llmw context'], 'The session start summary', '세션 시작 요약'],
+  [['llmw note'], 'Quickly record a draft decision or question', '결정이나 질문 초안을 빠르게 기록'],
   [['llmw new', 'set', 'supersede', 'answer'], 'Create documents, change status, replace a decision, answer a question', '문서 만들기, 상태 바꾸기, 결정 대체, 질문에 답하기'],
   [['llmw fix', 'revert'], 'Fix wording with history, undo an edit', '이력을 남기며 표기 수정, 수정 되돌리기'],
   [['llmw save', 'diff'], 'Check and save the wiki, show what changed', '위키 검사 후 저장, 바뀐 내용 보기'],
@@ -159,6 +162,12 @@ export default function Start() {
             en="Run this anywhere inside your wiki folder. Your browser opens the viewer, which runs only on your computer."
             ko="위키 폴더 안 어디서든 실행하세요. 브라우저에 뷰어가 열리고, 이 뷰어는 내 컴퓨터에서만 동작합니다." /></p>
           <Term>llmw serve --open</Term>
+
+          <h2 id="update"><T en="Updating llmw" ko="llmw 업데이트" /></h2>
+          <p><T
+            en="Install the latest version the same way, then run llmw upgrade once in each project folder you connected. It updates the text and hooks llmw wrote there, and leaves anything you edited alone."
+            ko="같은 방법으로 최신 버전을 설치한 뒤, 연결한 프로젝트 폴더마다 llmw upgrade를 한 번 실행하세요. llmw가 써 둔 글과 훅을 최신으로 맞추고, 사용자가 고친 부분은 건드리지 않습니다." /></p>
+          <Term>{INSTALL}{'\n'}cd ~/projects/my-app{'\n'}llmw upgrade</Term>
 
           <h2 id="words"><T en="What goes in the wiki" ko="위키에 남는 것" /></h2>
           <div className="tbl"><table>
