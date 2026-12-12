@@ -12,6 +12,7 @@ import (
 
 	"github.com/jeongmisnu/llmw/internal/i18n"
 	"github.com/jeongmisnu/llmw/internal/locate"
+	"github.com/jeongmisnu/llmw/internal/term"
 	"github.com/jeongmisnu/llmw/internal/wiki"
 )
 
@@ -41,6 +42,7 @@ type Global struct {
 	Project string // -p, --project <키>
 	Cwd     string // 테스트용. 비면 현재 폴더
 	Lang    string // --lang <코드>. 사용자용 출력 언어
+	NoColor bool   // --no-color. 터미널에서도 색 없이 (SPEC-cli-output)
 }
 
 type command struct {
@@ -69,7 +71,7 @@ func Run(args []string, out, errw io.Writer) int {
 	g, rest, err := splitGlobal(args)
 	setLanguage(g.Lang)
 	if err != nil {
-		fmt.Fprintf(errw, T("error: %v\n"), err)
+		fmt.Fprint(errw, term.For(errw, g.NoColor).Label(fmt.Sprintf(T("error: %v\n"), err), term.For(errw, g.NoColor).Red))
 		return ExitUsage
 	}
 	if len(rest) == 0 || isHelpArg(rest[0]) || rest[0] == "help" {
@@ -77,17 +79,20 @@ func Run(args []string, out, errw io.Writer) int {
 		if len(rest) > 1 && rest[1] != "help" && !isHelpArg(rest[1]) {
 			c := lookup(rest[1])
 			if h, ok := helpTopic(rest[1]); c == nil && ok {
-				fmt.Fprint(out, h) // 명령이 아닌 주제 (llmw help lang)
+				fmt.Fprint(out, paintHelp(term.For(out, g.NoColor), h, false)) // 명령이 아닌 주제 (llmw help lang)
 				return ExitOK
 			}
 			if c == nil {
-				unknownCommand(errw, rest[1])
+				unknownCommand(errw, rest[1], g.NoColor)
 				return ExitUsage
 			}
-			printCommandHelp(out, c)
+			printCommandHelp(out, c, g.NoColor)
 			return ExitOK
 		}
-		printHelp(out)
+		if len(rest) == 0 && menuWanted(out) {
+			return runMenu(g) // 터미널의 사용자만. AI 도구·파이프는 아래 도움말 그대로
+		}
+		printHelp(out, g.NoColor)
 		if len(rest) == 0 {
 			return ExitUsage
 		}
@@ -100,11 +105,11 @@ func Run(args []string, out, errw io.Writer) int {
 	}
 	c := lookup(rest[0])
 	if c == nil {
-		unknownCommand(errw, rest[0])
+		unknownCommand(errw, rest[0], g.NoColor)
 		return ExitUsage
 	}
 	if wantsHelp(rest[1:]) {
-		printCommandHelp(out, c)
+		printCommandHelp(out, c, g.NoColor)
 		return ExitOK
 	}
 	return c.run(&Env{Args: rest[1:], Out: out, Err: errw, Global: g})
@@ -129,6 +134,10 @@ func splitGlobal(args []string) (Global, []string, error) {
 		if a == "--" {
 			rest = append(rest, args[i:]...)
 			break
+		}
+		if a == "--no-color" {
+			g.NoColor = true
+			continue
 		}
 		name, val, hasVal := strings.Cut(a, "=")
 		var dst *string
@@ -231,6 +240,10 @@ func (e *Env) open() (*locate.Result, *wiki.Wiki, error) {
 }
 
 func (e *Env) fail(err error) int {
-	fmt.Fprintf(e.Err, T("error: %v\n"), err)
+	p := e.paint(e.Err)
+	fmt.Fprint(e.Err, p.Label(fmt.Sprintf(T("error: %v\n"), err), p.Red))
 	return ExitFail
 }
+
+// paint는 w에 쓸 때의 색칠 도구. 파이프·파일이면 색 없이 예전 그대로 (SPEC-cli-output).
+func (e *Env) paint(w io.Writer) term.Painter { return term.For(w, e.Global.NoColor) }

@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os/exec"
 	"runtime"
+	"strings"
 	"time"
 
 	"github.com/jeongmisnu/llmw/internal/locate"
@@ -17,7 +18,7 @@ import (
 const DefaultAddr = "127.0.0.1:8070"
 
 func init() {
-	register(command{name: "serve", usage: "serve [--addr 127.0.0.1:8070] [--open]",
+	register(command{name: "serve", usage: "serve [--addr 127.0.0.1:8070] [--open] [--theme <preset>]",
 		summary: "read-only web viewer for users", v1: true, run: cmdServe})
 }
 
@@ -25,6 +26,7 @@ func cmdServe(e *Env) int {
 	fs := newFlags(e, "serve")
 	addr := fs.String("addr", DefaultAddr, "address to listen on (default: this computer only)")
 	open := fs.Bool("open", false, "open a browser")
+	theme := fs.String("theme", "", "theme preset for this run: default, paper, contrast or compact")
 	if _, err := parse(fs, e.Args); err != nil {
 		return ExitUsage
 	}
@@ -36,9 +38,19 @@ func cmdServe(e *Env) int {
 	if err != nil {
 		return e.fail(err)
 	}
+	if *theme != "" {
+		if _, ok := viewer.Presets[*theme]; !ok {
+			fmt.Fprintf(e.Err, T("unknown theme %q (presets: %s)\n"), *theme, strings.Join(viewer.PresetNames, ", "))
+			return ExitUsage
+		}
+		v.ThemeFlag = *theme
+	}
 	ln, err := net.Listen("tcp", *addr)
 	if err != nil {
 		return e.fail(err)
+	}
+	if host, _, _ := net.SplitHostPort(ln.Addr().String()); net.ParseIP(host).IsLoopback() {
+		v.Local = true // 이 컴퓨터에서만 열렸을 때만 테마 화면이 설정을 저장한다
 	}
 	url := "http://" + ln.Addr().String() + "/"
 	if r.Key != "common" && locate.KeyExists(r.Root, r.Key) {

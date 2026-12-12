@@ -683,6 +683,10 @@ func cmdProject(e *Env) int {
 	}
 	switch e.Args[0] {
 	case "list":
+		if p := e.paint(e.Out); p.Rich() {
+			printProjects(e.Out, p, w.Projects(), false)
+			return ExitOK
+		}
 		lines := w.ProjectLines()
 		if len(lines) == 0 {
 			lines = []string{T("(no projects)")}
@@ -698,30 +702,38 @@ func cmdProject(e *Env) int {
 		fmt.Fprintln(e.Err, T("usage: llmw project add <key> \"name\""))
 		return ExitUsage
 	}
-	key, title := e.Args[1], e.Args[2]
-	if !wiki.ValidName(key) || key == wiki.Common {
-		return e.fail(fmt.Errorf(T("bad key %q (lowercase letters, digits and hyphens; not 'common')"), key))
+	if err := addProject(e, r.Root, e.Args[1], e.Args[2]); err != nil {
+		return e.fail(err)
 	}
-	target := filepath.Join(r.Root, "projects", key)
+	return e.reindex(r.Root)
+}
+
+// addProject는 projects/<key>/ 폴더와 PROJECT.md를 만든다 (project add, init).
+func addProject(e *Env, root, key, title string) error {
+	if !wiki.ValidName(key) || key == wiki.Common {
+		return fmt.Errorf(T("bad key %q (lowercase letters, digits and hyphens; not 'common')"), key)
+	}
+	target := filepath.Join(root, "projects", key)
 	if _, err := os.Stat(target); err == nil {
-		return e.fail(fmt.Errorf(T("already exists: projects/%s"), key))
+		return fmt.Errorf(T("already exists: projects/%s"), key)
 	}
 	for _, f := range wiki.Folders {
 		if err := os.MkdirAll(filepath.Join(target, f), 0o755); err != nil {
-			return e.fail(err)
+			return err
 		}
 	}
-	tmpl, err := wiki.Template(r.Root, "project")
+	tmpl, err := wiki.Template(root, "project")
 	if err != nil {
-		return e.fail(err)
+		return err
 	}
 	text, err := wiki.SetFields(tmpl, []wiki.Update{{Key: "title", Value: title}, {Key: "updated", Value: wiki.Today()}})
 	if err != nil {
-		return e.fail(err)
+		return err
 	}
 	if err := os.WriteFile(filepath.Join(target, "PROJECT.md"), []byte(text), 0o644); err != nil {
-		return e.fail(err)
+		return err
 	}
-	fmt.Fprintf(e.Out, T("+ projects/%s/ → fill in the summary and TL;DR in PROJECT.md\n"), key)
-	return e.reindex(r.Root)
+	p := e.paint(e.Out)
+	fmt.Fprintf(e.Out, T("+ projects/%s/ → fill in the summary and TL;DR in PROJECT.md\n"), p.Key(key))
+	return nil
 }

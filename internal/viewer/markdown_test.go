@@ -14,6 +14,15 @@ func (fakeLinker) WikiLink(t string) (string, string, bool) {
 	return "", "", false
 }
 func (fakeLinker) RelLink(t string) string { return "/rel/" + t }
+func (fakeLinker) Image(t string) (string, bool, bool) {
+	if strings.HasPrefix(t, "https://") {
+		return "", true, false
+	}
+	if strings.Contains(t, "missing") {
+		return "", false, false
+	}
+	return "/a/" + t, false, true
+}
 
 func TestRender(t *testing.T) {
 	src := "## 제목 하나\n" +

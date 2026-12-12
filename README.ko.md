@@ -11,6 +11,7 @@ AI 코딩 도구에게 기획과 결정의 기억을 주는 작은 CLI입니다.
 
 > **초기 공개판입니다.** 만든 사용자가 매일 쓰는 상태 그대로, 다른 사용자의 반응을 듣고 고쳐 나가려고 일찍 공개했습니다. 다듬어지지 않은 곳이 있습니다.
 > **언어:** 도움말, 메시지, 오류, 웹 뷰어는 **영어**(기본)와 **한국어**를 지원합니다. `--lang ko`, `LLMW_LANG=ko`, 또는 `~/.config/llmw/config`의 `lang: ko` 줄로 고르고, 없으면 시스템 로캘을 따릅니다 (`LANG=ko_KR.UTF-8` → 한국어, Windows는 Windows 표시 언어). 자세히는 `llmw help lang`.
+> **색:** 터미널에서는 색과 정렬된 목록으로 보여 줍니다. `--no-color`나 `NO_COLOR=1`이면 색을 끕니다. 파이프로 읽는 출력(AI 도구가 `llmw`를 부르는 방식)은 늘 색 없이 예전 그대로입니다.
 > 위키마다 자기 언어(`.llmw/config`의 `lang:`)도 있습니다. llmw가 위키에 쓰는 글과 AI가 읽는 것(템플릿, `INDEX.md`, 수정 이력, `llmw guide`, `llmw context`)이 이 언어를 따릅니다. `llmw init --wiki`는 그때의 출력 언어로 위키를 만듭니다. 예시 위키는 영어 [`example/`](example/)와 한국어 [`example-ko/`](example-ko/)가 있습니다. 다른 언어를 더하려면 [TRANSLATING.ko.md](TRANSLATING.ko.md)를 보세요.
 
 ---
@@ -24,6 +25,7 @@ AI 코딩 도구에게 기획과 결정의 기억을 주는 작은 CLI입니다.
 - [위키 구조](#위키-구조)
 - [명령 모음](#명령-모음)
 - [브라우저로 위키 보기](#브라우저로-위키-보기)
+- [문서에 이미지 넣기](#문서에-이미지-넣기)
 - [세션 시작 훅](#세션-시작-훅)
 - [문서별 스킬](#문서별-스킬)
 - [기획을 AI 메모리 대신 위키에](#기획을-ai-메모리-대신-위키에)
@@ -153,11 +155,13 @@ llmw project add myapp "My App"
 **2. 코드 저장소를 위키 프로젝트와 연결** (코드 저장소 안에서 실행):
 
 ```sh
-llmw init                                   # 프로젝트 키와 쓰는 AI를 물어봄
+llmw init                                   # 프로젝트를 번호나 키로 고르고(새 키면 만듦) 쓰는 AI를 물어봄
 llmw link myapp --agents claude,gpt,gemini  # 같은 일을 묻지 않고 (스크립트·AI용)
 ```
 
 `.llmw-link`, `AGENTS.md`의 `llmw` 블록, 필요하면 `CLAUDE.md` / `GEMINI.md` 포인터, 세션 시작 훅, [스킬 알림 훅](#문서별-스킬), [메모리 알림 훅](#기획을-ai-메모리-대신-위키에)을 만듭니다. 파일의 기존 내용은 건드리지 않고, `llmw unlink`로 되돌릴 수 있습니다.
+
+메뉴가 편하면 터미널에서 `llmw`만 치세요. 방향키와 Enter로 프로젝트 보기·만들기, 이 폴더 연결·끊기, AI 도구별 훅 켜기·끄기, `llmw upgrade`, 저장 기록 보기, 화면 언어 고르기, 뷰어 열기를 할 수 있습니다. 메뉴는 기획 문서를 고치지 않습니다. 터미널이 아닌 곳(AI 도구, 파이프)에서는 예전처럼 도움말을 찍습니다.
 
 **3. 평소에 사용자는 말로 정하고, 명령은 AI가 실행합니다.** 보통 세션은 이렇게 흘러갑니다.
 
@@ -206,6 +210,7 @@ my-wiki/
 ├── sessions/          # LOG-YYYYMMDD-NN  세션 요약
 ├── history/           # 끝맺은 문서의 수정 이력
 ├── archive/           # 보관한 문서
+├── assets/            # 문서가 쓰는 이미지 (<ID>-<이름>.png)
 └── projects/
     ├── _template/
     └── <키>/          # 위와 같은 폴더 + PROJECT.md, INDEX.md (프로젝트별)
@@ -258,8 +263,10 @@ my-wiki/
 | `llmw supersede <옛> <새>` | 옛 결정을 새 결정으로 대체 |
 | `llmw answer <Q> <ADR>` | 질문에 답한 결정 연결 |
 | `llmw fix <ID> "옛 글" "새 글" --note 이유` | 본문 일부 바꾸기 + 이력 |
+| `llmw attach <ID> <파일> --alt "..."` | 문서에 이미지 넣기 (`assets/`에 복사) |
 | `llmw history <ID>` / `revert <ID> <번호>` / `ack <ID> all` | 수정 이력 보기, 되돌리기, 확인 |
 | `llmw renumber <ID> [--refs ...]` | 합친 뒤 생긴 중복 번호 해결 |
+| `llmw move <ID> --to <키> --approved "..."` | 문서를 다른 프로젝트·common으로 옮기기 (참조·이력도 고침. 파일을 `mv`하지 않기) |
 | `llmw project add <키> "이름"` | 프로젝트 추가 |
 
 **검사와 반영**
@@ -283,6 +290,7 @@ my-wiki/
 | `llmw unlink` | `link` 되돌리기 |
 | `llmw upgrade [--dry-run] [--show]` | llmw 업데이트 뒤 `AGENTS.md`의 `llmw` 안내(누가 손댔으면 그대로 두고 알림)와 llmw 훅을 새로 쓰기 ([llmw 업데이트](#llmw-업데이트)) |
 | `llmw serve [--open]` | 읽기 전용 웹 뷰어 (아래) |
+| `llmw theme [<프리셋>] [--mode 모드] [--set 키=값]` | 뷰어 테마 보기·바꾸기 (사용자 설정에 저장) |
 
 알아 둘 종료 코드: `4`는 끝맺은 문서가 사용자의 허락 없이 바뀌려 해서 거부했다는 뜻입니다.
 
@@ -299,11 +307,46 @@ llmw serve --open          # http://127.0.0.1:8070/
 위키 안 아무 폴더에서 실행하거나 `--wiki <경로>`를 줍니다. 볼 수 있는 것:
 
 - **홈**: 판단할 것(모든 프로젝트의 열린 질문과 초안), 최근 바뀐 문서, 프로젝트, 상태별로 묶은 문서 목록
-- **문서**: 마크다운 렌더링, 눌리는 `[[ID]]` 링크, 머리말, 목차, "연결된 문서"(이 문서가 가리키는 것과 이 문서를 가리키는 것)
+- **문서**: 마크다운 렌더링, 눌리는 `[[ID]]` 링크, 위키 폴더 안의 이미지, 머리말, 목차, "연결된 문서"(이 문서가 가리키는 것과 이 문서를 가리키는 것)
 - **그래프** (`/graph`): 문서 연결 관계. 전체, 범위별, 한 문서 중심
 - **검색**: 여러 낱말 AND 검색, 범위·종류·상태 필터, 강조 표시. 필터만 고르면 맞는 문서를 모두 보여준다. 어디서든 `/` 키로 검색
 
 서버는 `GET`과 `HEAD`만 받고, 새로고침할 때마다 파일을 다시 읽습니다. 인증이 없으므로 `127.0.0.1` 밖으로 열지 마세요 (`--addr`로 주소 변경).
+
+### 테마
+
+뷰어의 색, 글꼴, 글자 크기, 밀도, 너비, 라이트·다크 모드를 바꿀 수 있습니다. 사용자 설정(`~/.config/llmw/config`)에 `theme` 줄을 넣거나, 그 위키를 여는 모든 사용자에게 권할 모습은 위키의 `.llmw/config`에 넣습니다. 사용자 설정이 위키 설정보다 먼저이고, 새로고침하면 반영됩니다.
+
+```
+theme: paper                     # 프리셋: default, paper, contrast, compact
+theme.accent: #1d6b5f            # 라이트 모드 색: bg, panel, fg, muted, line, accent, code, ok, warn, info, off, bad, *-bg
+theme.dark.accent: #7cc4b6       # 같은 이름에 dark.를 붙이면 다크 모드 색
+theme.font-size: 16px            # font-body, font-mono, line-height, content-width, side-width도 있음
+theme.density: compact           # 또는 comfortable
+theme.mode: auto                 # auto(시스템 따라감), light, dark
+theme.css: ~/.config/llmw/viewer.css   # 내 CSS 파일, 이 컴퓨터에서만 읽음
+```
+
+파일을 직접 고치지 않으려면 뷰어 왼쪽의 **테마**를 열어(프리셋, 밝게·어둡게, 글자 크기, 목록 간격) 고르거나, 터미널에서 `llmw theme paper --mode dark`, `llmw theme --set accent=#1d6b5f`를 실행합니다. 둘 다 사용자 설정의 `theme` 줄만 쓰고 위키는 건드리지 않습니다. 뷰어는 이 컴퓨터(`127.0.0.1`)에서 열렸을 때, 자기 화면에서 온 요청만 저장합니다.
+
+`llmw serve --theme contrast`로 프리셋을 한 번만 써 볼 수 있습니다. 값은 형식을 검사한 뒤 쓰고, 글꼴은 이름으로만 가리키며, 내 CSS에서 `@import`와 `url()`은 빼므로 테마가 바깥에서 무엇을 불러오는 일은 없습니다. 값이 잘못됐거나 직접 정한 색의 대비가 낮으면(WCAG AA 미만) 화면 맨 아래에 알려 줍니다. 모든 키는 `llmw help serve`에 있습니다.
+
+---
+
+## 문서에 이미지 넣기
+
+문서는 평범한 마크다운으로, 문서 기준 상대 경로로 이미지를 가리킵니다.
+
+```markdown
+![로그인 오류: 다시 시도 버튼이 꺼져 있음](../assets/SPEC-login-error.png)
+```
+
+- 이미지는 범위마다 `assets/` 폴더에 둡니다 (공용은 `assets/`, 프로젝트는 `projects/<키>/assets/`). 이름은 `<ID>-<이름>.<확장자>`. PNG, JPEG, GIF, WebP, 하나에 5 MB까지 (`.llmw/config`의 `image_max_mb:`).
+- `llmw attach <ID> <파일> --alt "무엇을 보여 주는지"`가 파일을 거기 복사하고 줄을 붙입니다. 대체 글은 꼭 씁니다. 이미지를 못 보는 AI가 받는 게 이 글입니다.
+- `llmw save`는 이미지도 문서와 함께 판을 남깁니다 (같은 내용은 한 번만). 새 이미지는 자유롭게 넣지만, 이미 저장된 이미지를 바꾸거나 지우려면 사용자 허락이 있어야 합니다. AI가 `llmw save --approved "사용자 말"`로 저장할 때까지 `save`가 멈추고, 그 말은 저장 기록에 남습니다. `diff`는 크기를 보여 주고, `restore <ID>`는 문서가 쓰던 이미지도 되돌리고, `renumber`는 `<옛 ID>-*` 이미지 이름을 바꿉니다.
+- 뷰어는 위키 폴더 안의 이미지만 보여 줍니다. 인터넷 이미지는 불러오지 않고 링크로 보여 줍니다.
+- `llmw show`는 문서의 이미지를 내용 없이 경로·크기·대체 글로 보여 주고, `show --images <ID>`는 이미지를 읽을 수 있는 AI에게 파일 경로를 줍니다.
+- `llmw check`는 없는 파일, 위키 밖 경로, 지원하지 않는 형식, 한도를 넘는 파일, 대체 글 없음, 경로의 `\`, 대소문자만 다른 이름을 알리고, `--strict`면 안 쓰는 이미지도 알립니다.
 
 ---
 

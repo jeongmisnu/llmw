@@ -6,6 +6,7 @@ usually run by the AI. The commands users run themselves are mostly the first se
 fixes (ack).
 
 Usage: llmw [--wiki <path>] [-p <key>] [--lang <code>] <command> [args]
+       llmw          in a terminal, opens a menu (projects, linking, hooks, upgrade, language, viewer)
 
 First setup
   init        connect a code repository to a wiki project (asks questions). New wiki: init --wiki
@@ -17,6 +18,7 @@ First setup
 
 Browsing
   serve       view the wiki in a browser (read-only)
+  theme       show or change the viewer theme (saved in your user settings)
   status      things to look at: drafts, open questions, warnings, pending acks, unsaved changes
   find        search IDs, titles and summaries
   show        a document's front matter and first section
@@ -34,6 +36,7 @@ Writing (usually run by the AI)
   answer      link the decision that answers a question
   fix         change part of a body (recorded in history for finished documents)
   note        quick capture: a draft decision or question from a title and body
+  attach      add an image to a document (copied into the scope's assets/ folder)
 
 Change history of finished documents
   history     show the change history
@@ -48,6 +51,7 @@ Checking and saving (no git; nothing leaves this computer)
   restore     bring a document back as it was in a save
   import-git  one time: copy a git wiki's history into llmw saves
   renumber    resolve duplicate numbers
+  move        move a document to another project or common
 
 For AI
   guide       a short guide the AI reads once
@@ -56,6 +60,7 @@ Global options (before or after the command)
   --wiki <path>         wiki folder to use. Found automatically when omitted (llmw help where)
   -p, --project <key>   project scope. Taken from .llmw-link or the current folder when omitted
   --lang <code>         output language: en, ko (llmw help lang)
+  --no-color            no colors in a terminal (NO_COLOR=1 does the same). Piped output never has colors
   -h, --help            help
   -v, --version         version
   --                    read the arguments after this as values, not options (e.g. text starting with -)

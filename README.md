@@ -11,6 +11,7 @@ A small CLI that gives AI coding tools a memory of your plans and decisions.
 
 > **Early release.** This is the tool as its author uses it every day, opened early to hear what other users think. Expect rough edges.
 > **Language:** help, messages, errors and the web viewer come in **English** (default) and **Korean**. Pick one with `--lang ko`, `LLMW_LANG=ko`, or a `lang: ko` line in `~/.config/llmw/config`; otherwise `llmw` follows your system locale (`LANG=ko_KR.UTF-8` → Korean; on Windows, the Windows display language). See `llmw help lang`.
+> **Colors:** in a terminal, `llmw` uses colors and an aligned layout for lists. `--no-color` or `NO_COLOR=1` turns colors off. Output read by a pipe (how AI tools run `llmw`) is always plain and unchanged.
 > Each wiki also has its own language (`lang:` in `.llmw/config`) for what llmw writes into it and what the AI reads: templates, `INDEX.md`, change history, `llmw guide` and `llmw context`. `llmw init --wiki` uses your output language. Example wikis: [`example/`](example/) in English, [`example-ko/`](example-ko/) in Korean. Want another language? See [TRANSLATING.md](TRANSLATING.md).
 
 ---
@@ -24,6 +25,7 @@ A small CLI that gives AI coding tools a memory of your plans and decisions.
 - [Wiki layout](#wiki-layout)
 - [Command reference](#command-reference)
 - [Viewing the wiki in a browser](#viewing-the-wiki-in-a-browser)
+- [Images in documents](#images-in-documents)
 - [Session start hooks](#session-start-hooks)
 - [Skills per document](#skills-per-document)
 - [Keeping plans out of AI memory](#keeping-plans-out-of-ai-memory)
@@ -156,11 +158,13 @@ llmw project add myapp "My App"
 **2. Link a code repository to a wiki project** (run inside the code repository):
 
 ```sh
-llmw init                                   # asks for the project key and which AIs you use
+llmw init                                   # pick a project by number or key (a new key creates it), then your AIs
 llmw link myapp --agents claude,gpt,gemini  # same thing, no questions (for scripts and AI)
 ```
 
 This writes `.llmw-link`, an `llmw` block in `AGENTS.md`, `CLAUDE.md` / `GEMINI.md` pointers as needed, the session start hooks, the [skill reminder hooks](#skills-per-document) and the [memory reminder hooks](#keeping-plans-out-of-ai-memory). `llmw unlink` removes them again. Existing content in those files is left alone.
+
+Prefer menus? Type just `llmw` in a terminal: arrow keys and Enter to list and create projects, link or unlink this folder, turn hooks on or off per AI tool, run `llmw upgrade`, look at the save history, pick the screen language and open the viewer. The menu never edits plan documents. When `llmw` is not run in a terminal (an AI tool or a pipe), it prints the help as before.
 
 **3. Day to day you mostly talk; the AI runs the commands.** A typical session looks like:
 
@@ -209,6 +213,7 @@ my-wiki/
 ├── sessions/          # LOG-YYYYMMDD-NN  session summaries
 ├── history/           # Edit history of finished documents
 ├── archive/           # Retired documents
+├── assets/            # Images used by documents (<ID>-<name>.png)
 └── projects/
     ├── _template/
     └── <key>/         # Same folders as above, per project, with PROJECT.md and INDEX.md
@@ -261,8 +266,10 @@ my-wiki/
 | `llmw supersede <old> <new>` | Replace an old decision with a new one |
 | `llmw answer <Q> <ADR>` | Mark a question as answered by a decision |
 | `llmw fix <ID> "old" "new" --note why` | Replace text in a body, with history |
+| `llmw attach <ID> <file> --alt "..."` | Add an image to a document (copied into `assets/`) |
 | `llmw history <ID>` / `revert <ID> <n>` / `ack <ID> all` | View, undo, or acknowledge edits |
 | `llmw renumber <ID> [--refs ...]` | Resolve duplicate numbers after a merge |
+| `llmw move <ID> --to <key> --approved "..."` | Move a document to another project or common (fixes references and history; never `mv` files) |
 | `llmw project add <key> "name"` | Add a project |
 
 **Check and publish**
@@ -286,6 +293,7 @@ my-wiki/
 | `llmw unlink` | Undo `link` |
 | `llmw upgrade [--dry-run] [--show]` | After updating llmw, update the `llmw` text in `AGENTS.md` (unless someone edited it) and the llmw hooks ([Updating llmw](#updating-llmw)) |
 | `llmw serve [--open]` | Read-only web viewer (below) |
+| `llmw theme [<preset>] [--mode m] [--set k=v]` | Show or change the viewer theme (saved in your user config) |
 
 Exit codes worth knowing: `4` means a finished document was about to change without your approval.
 
@@ -302,11 +310,46 @@ llmw serve --open          # http://127.0.0.1:8070/
 Run it from anywhere inside the wiki, or pass `--wiki <path>`. What you get:
 
 - **Home**: what needs your judgment (open questions and drafts from every project), recently changed documents, projects, and documents grouped by status
-- **Documents**: rendered Markdown with working `[[ID]]` links, front matter, table of contents, and "linked documents" (what it points to and what points to it)
+- **Documents**: rendered Markdown with working `[[ID]]` links, images from the wiki folder, front matter, table of contents, and "linked documents" (what it points to and what points to it)
 - **Graph** (`/graph`): how documents connect, for the whole wiki, one scope, or centered on one document
 - **Search**: multiple words (AND), filters by scope, type and status, with highlighting. Filters alone list every match. Press `/` anywhere to search
 
 The server only answers `GET` and `HEAD` and reloads files on every refresh. It has no authentication, so keep it on `127.0.0.1` (`--addr` changes the address).
+
+### Themes
+
+You can change the viewer's colors, fonts, text size, density, widths and light/dark mode. Put `theme` lines in your user config (`~/.config/llmw/config`), or in the wiki's `.llmw/config` to suggest a look for everyone who opens that wiki. Your own config wins over the wiki's, and changes show on reload.
+
+```
+theme: paper                     # preset: default, paper, contrast, compact
+theme.accent: #1d6b5f            # light mode colors: bg, panel, fg, muted, line, accent, code, ok, warn, info, off, bad, *-bg
+theme.dark.accent: #7cc4b6       # the same names with dark. for dark mode
+theme.font-size: 16px            # also font-body, font-mono, line-height, content-width, side-width
+theme.density: compact           # or comfortable
+theme.mode: auto                 # auto (follow the system), light or dark
+theme.css: ~/.config/llmw/viewer.css   # your own CSS, read from this computer only
+```
+
+To change it without editing the file, open **theme** in the viewer's sidebar (preset, light/dark, text size, list spacing), or run `llmw theme paper --mode dark` or `llmw theme --set accent=#1d6b5f` in a terminal. Both write only these `theme` lines in your user config, never the wiki. The viewer saves only when it is open on this computer (`127.0.0.1`), and only from its own page.
+
+`llmw serve --theme contrast` tries a preset for one run. Values are checked before use, fonts are referenced by name only, and `@import` and `url()` are removed from your CSS, so a theme never loads anything from outside. If a value is wrong or a color you set has low contrast (below WCAG AA), the viewer lists it at the bottom of each page. `llmw help serve` lists every key.
+
+---
+
+## Images in documents
+
+Documents point to images with plain Markdown, relative to the document:
+
+```markdown
+![Login error: the Retry button is greyed out](../assets/SPEC-login-error.png)
+```
+
+- Images live in an `assets/` folder per scope (`assets/` for common, `projects/<key>/assets/` for a project), named `<ID>-<name>.<ext>`. PNG, JPEG, GIF and WebP, at most 5 MB each (`image_max_mb:` in `.llmw/config`).
+- `llmw attach <ID> <file> --alt "what it shows"` copies the file there and adds the line. Alt text is required: it is what an AI that cannot see images gets.
+- `llmw save` keeps versions of images with the documents (stored once per content). Adding an image is free, but changing or deleting an image that was already saved needs your approval: `save` stops until the AI runs `llmw save --approved "your words"`, and the words stay in the save record. `diff` shows their size, `restore <ID>` also brings back the images the document used, `renumber` renames `<old ID>-*` images.
+- The viewer shows images from the wiki folder only. Images on the internet are never loaded; they appear as links.
+- `llmw show` lists a document's images (path, size, alt text) without their contents; `show --images <ID>` prints the file paths for an AI that can read images.
+- `llmw check` reports missing files, paths outside the wiki, unsupported formats, files over the limit, missing alt text, `\` in paths and names that differ only in letter case; `--strict` also lists unused images.
 
 ---
 

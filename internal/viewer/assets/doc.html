@@ -7,7 +7,16 @@
   {{if .Banner}}<div class="banner">{{.Banner}}</div>{{end}}
   {{if .Meta}}<table class="meta">{{range .Meta}}<tr><th>{{.Key}}</th><td>{{.Value}}</td></tr>{{end}}</table>{{end}}
   <div class="md">{{.HTML}}</div>
-  <p class="meta-line">{{t "file:"}} <code>{{.Path}}</code>{{if .History}} · <a href="{{.History}}">{{t "change history"}}</a>{{end}}</p>
+  <p class="meta-line">{{t "file:"}} <code>{{.Path}}</code> · <a href="/history?doc={{.Scope.Key}}:{{.Doc.ID}}">{{printf (t "history (%d)") .Versions}}</a></p>
+  {{if .Changes}}<h2 class="part">{{t "change history"}}</h2>
+  <p class="meta-line">{{t "Changes to this finished document, newest first."}} <a href="{{.History}}">{{t "history file"}}</a></p>
+  <ul class="hist">{{range .Changes}}<li{{if .Pending}} class="pending"{{end}}>
+    <div class="hl"><b>#{{.N}}</b> <span class="date">{{.Date}}</span> · {{.Kind}} · {{.Actor}}{{if .Pending}} <span class="badge st-draft">{{t "not seen yet"}}</span>{{end}}</div>
+    {{if .Note}}<div>{{.Note}}</div>{{end}}
+    {{if .Fields}}<div class="where">{{.Fields}}</div>{{end}}
+    {{if .Approved}}<div class="appr">{{t "approval"}}: <q>{{.Approved}}</q></div>{{end}}
+    {{if .Revert}}<div class="where">{{t "to undo, give AI"}}: <code class="cmd">{{.Revert}}</code></div>{{end}}
+  </li>{{end}}</ul>{{end}}
 </article>
 <aside class="docside">
   <div class="box"><h3>{{t "link graph"}} <a class="more" href="{{.GraphHref}}">{{t "enlarge"}}</a></h3>{{if .Graph}}{{.Graph}}{{else}}<p class="none">{{t "no linked documents"}}</p>{{end}}</div>

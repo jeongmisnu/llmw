@@ -117,16 +117,31 @@ func metaOr(m Meta, key, def string) string {
 	return def
 }
 
-// ProjectLines는 루트 INDEX의 프로젝트 목록 줄이다.
-func (w *Wiki) ProjectLines() []string {
-	var lines []string
+// ProjectInfo는 프로젝트 하나의 요약 (project list, init).
+type ProjectInfo struct {
+	Key, Title, Status, Summary string
+	Docs, OpenQuestions         int
+}
+
+// Projects는 common을 뺀 프로젝트 요약 목록.
+func (w *Wiki) Projects() []ProjectInfo {
+	var out []ProjectInfo
 	for _, s := range w.Scopes {
 		if s.Key == Common {
 			continue
 		}
+		out = append(out, ProjectInfo{Key: s.Key, Title: metaOr(s.Meta, "title", s.Key), Status: metaOr(s.Meta, "status", "?"),
+			Summary: metaOr(s.Meta, "summary", ""), Docs: len(s.Docs), OpenQuestions: len(s.Group().OpenQuestions)})
+	}
+	return out
+}
+
+// ProjectLines는 루트 INDEX의 프로젝트 목록 줄이다.
+func (w *Wiki) ProjectLines() []string {
+	var lines []string
+	for _, p := range w.Projects() {
 		lines = append(lines, fmt.Sprintf(C("- %s %s (%s) — %s · %d documents, %d open questions [projects/%s/INDEX.md]"),
-			s.Key, metaOr(s.Meta, "title", s.Key), metaOr(s.Meta, "status", "?"), metaOr(s.Meta, "summary", ""),
-			len(s.Docs), len(s.Group().OpenQuestions), s.Key))
+			p.Key, p.Title, p.Status, p.Summary, p.Docs, p.OpenQuestions, p.Key))
 	}
 	return lines
 }
