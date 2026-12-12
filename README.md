@@ -27,6 +27,7 @@ A small CLI that gives AI coding tools a memory of your plans and decisions.
 - [Viewing the wiki in a browser](#viewing-the-wiki-in-a-browser)
 - [Images in documents](#images-in-documents)
 - [Hooks](#hooks)
+- [Using a local LLM](#using-a-local-llm)
 - [Skills per document](#skills-per-document)
 - [Keeping plans out of AI memory](#keeping-plans-out-of-ai-memory)
 - [Safety for finished documents](#safety-for-finished-documents)
@@ -461,6 +462,32 @@ There is no command for the wiki folder: open the three hook files and delete th
 
 ---
 
+## Using a local LLM
+
+llmw never calls an AI and sends nothing anywhere. The wiki is read by whichever AI tool you run in the repository. If that tool runs on a local model (Ollama, LM Studio, vLLM or any OpenAI-compatible server on your own machine or network), your plans never leave it.
+
+### Codex with a local model
+
+Codex can run on a local model, and `llmw link --agents gpt` already sets up Codex (`AGENTS.md` and the hooks in `.codex/hooks.json`). So this works today:
+
+```sh
+llmw link myapp --agents gpt   # or pick Codex in llmw init
+ollama pull gpt-oss:20b
+codex --oss -m gpt-oss:20b     # Codex on Ollama
+```
+
+For LM Studio, vLLM or another OpenAI-compatible server, add it as a model provider in `~/.codex/config.toml` (see the Codex and Ollama documentation). Trust the hooks in `/hooks` as usual. The session start hook then hands the wiki summary to the local model, exactly as with a hosted one.
+
+### Tips for smaller models
+
+- Give the model a context window of at least 32k tokens (Codex asks for 64k). Ollama's default is much smaller.
+- The model has to follow `AGENTS.md` and call shell commands on its own. Models made for tool use and coding do this best. Check with "What has been decided for this project?" in a new session.
+- The start summary is kept to about 1,500 tokens, so it costs a small model little.
+
+Support for other agent tools and for chat apps without a shell (through MCP) is on the [roadmap](#roadmap).
+
+---
+
 ## Skills per document
 
 Some documents are best handled with a particular skill of your AI tool: a design skill for UI specs, a review skill for security decisions. Register the skills a project uses once, under short IDs, in the front matter of `projects/<key>/PROJECT.md`, and put the ID in each document:
@@ -547,8 +574,7 @@ Documents are meant to read the same to any AI. `llmw guide rules` has the full 
 
 ## Roadmap
 
-- Local LLMs: let local models in agent tools such as Aider, OpenCode, Continue or Goose use `llmw`, with a shorter guide and context for smaller models
-- Prebuilt binaries on GitHub Releases
+- Local LLMs: more agent tools, and a way for apps without a shell (LM Studio, Goose, Continue) to read the wiki, such as an MCP server. See [Using a local LLM](#using-a-local-llm) for what works today
 
 ---
 
