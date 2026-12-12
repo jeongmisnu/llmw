@@ -248,6 +248,7 @@ my-wiki/
 | 명령 | 하는 일 |
 | --- | --- |
 | `llmw guide [adr\|q\|spec\|plan\|log\|rules]` | AI용 짧은 사용법(약 700토큰), 종류별 섹션, 작성 규칙 |
+| `llmw mcp [--read-only]` | 로컬 모델 앱용 MCP 서버 ([자세히](#셸이-없는-앱-llmw-mcp)) |
 | `llmw context [--budget N] [--full] [--json]` | 토큰 예산(기본 1,500) 안의 세션 시작 맥락: 확정 결정, 버린 대안, 열린 질문, 다음 할 일 |
 | `llmw where` | 찾은 위키 루트와 프로젝트 키, 그 근거 |
 | `llmw status` | 초안, 열린 질문, 경고, 확인 대기 표기 수정, 저장 안 된 변경 |
@@ -481,7 +482,48 @@ LM Studio, vLLM 같은 OpenAI 호환 서버는 `~/.codex/config.toml`에 모델 
 - 모델이 `AGENTS.md`를 따르고 스스로 셸 명령을 불러야 합니다. 도구 호출·코딩용 모델이 잘합니다. 새 세션에서 "이 프로젝트에서 정해진 게 뭐야?"로 확인하세요.
 - 시작 요약은 1,500 토큰 안팎이라 작은 모델에도 부담이 적습니다.
 
-다른 에이전트 도구와 셸이 없는 채팅 앱(MCP) 지원은 [앞으로 할 일](#앞으로-할-일)에 있습니다.
+### 셸이 없는 앱: `llmw mcp`
+
+LM Studio, Goose, Continue 같은 채팅 앱은 셸로 `llmw`를 실행하지 못하지만 MCP 서버는 쓸 수 있습니다. `llmw mcp`가 그 서버입니다. 앱이 띄우고 모델이 도구를 부릅니다.
+
+| 도구 | 실행하는 것 |
+| --- | --- |
+| `llmw_context` | `llmw context`: 먼저 읽는 요약 |
+| `llmw_find`, `llmw_show`, `llmw_list` | `llmw find`, `llmw show [--full]`, `llmw ls` |
+| `llmw_status`, `llmw_guide` | `llmw status`, `llmw guide [종류]` |
+| `llmw_note` | `llmw note`: 초안 결정, 질문(`q`), 세션 기록(`log`) |
+
+확정·대체·옮기기·저장은 도구로 열지 않습니다. 터미널에서 사용자가 하므로 모델이 대신 결정을 확정할 수 없습니다. `llmw_note`로 만든 초안은 사용자가 보고 `llmw save`를 할 때까지 저장되지 않습니다. `llmw mcp --read-only`는 `llmw_note`를 뺍니다.
+
+앱은 보통 저장소 밖에서 MCP 서버를 띄우므로 위키와 프로젝트를 적어 줍니다. LM Studio(`mcp.json`)와 같은 형식을 쓰는 앱 대부분:
+
+```json
+{
+  "mcpServers": {
+    "llmw": { "command": "llmw", "args": ["mcp", "--wiki", "/path/to/llm-wiki", "-p", "myapp"] }
+  }
+}
+```
+
+OpenCode (`opencode.json`):
+
+```json
+{
+  "mcp": {
+    "llmw": { "type": "local", "command": ["llmw", "mcp", "--wiki", "/path/to/llm-wiki", "-p", "myapp"] }
+  }
+}
+```
+
+Codex (`~/.codex/config.toml`):
+
+```toml
+[mcp_servers.llmw]
+command = "llmw"
+args = ["mcp", "--wiki", "/path/to/llm-wiki", "-p", "myapp"]
+```
+
+앱의 `PATH`에 `llmw`가 없으면 command에 전체 경로를 적습니다. "이 프로젝트에서 정해진 게 뭐야?"로 확인하세요. 모델이 `llmw_context`를 불러야 합니다.
 
 ---
 
@@ -571,7 +613,7 @@ AI 도구는 `CLAUDE.md`, `GEMINI.md`, `AGENTS.md`, Claude Code 메모리 폴더
 
 ## 앞으로 할 일
 
-- 로컬 LLM: 더 많은 에이전트 도구, 셸이 없는 앱(LM Studio, Goose, Continue)도 위키를 읽는 방법(MCP 서버 등). 지금 되는 방법은 [로컬 LLM과 함께 쓰기](#로컬-llm과-함께-쓰기)
+- 로컬 LLM: 더 많은 에이전트 도구 (예: `llmw link --agents opencode`). 지금 되는 방법은 [로컬 LLM과 함께 쓰기](#로컬-llm과-함께-쓰기)
 
 ---
 

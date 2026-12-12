@@ -251,6 +251,7 @@ my-wiki/
 | Command | What it does |
 | --- | --- |
 | `llmw guide [adr\|q\|spec\|plan\|log\|rules]` | Short usage guide for AI (about 700 tokens), section lists per document type, writing rules |
+| `llmw mcp [--read-only]` | MCP server for apps that run a local model ([details](#apps-without-a-shell-llmw-mcp)) |
 | `llmw context [--budget N] [--full] [--json]` | Session start context within a token budget (default 1,500): confirmed decisions, rejected options, open questions, next steps |
 | `llmw where` | Which wiki root and project key were found, and why |
 | `llmw status` | Drafts, open questions, warnings, fixes awaiting your acknowledgement, unsaved changes |
@@ -484,7 +485,48 @@ For LM Studio, vLLM or another OpenAI-compatible server, add it as a model provi
 - The model has to follow `AGENTS.md` and call shell commands on its own. Models made for tool use and coding do this best. Check with "What has been decided for this project?" in a new session.
 - The start summary is kept to about 1,500 tokens, so it costs a small model little.
 
-Support for other agent tools and for chat apps without a shell (through MCP) is on the [roadmap](#roadmap).
+### Apps without a shell: `llmw mcp`
+
+Chat apps such as LM Studio, Goose or Continue cannot run `llmw` in a shell, but they can use MCP servers. `llmw mcp` is one: the app starts it and the model calls its tools.
+
+| Tool | Runs |
+| --- | --- |
+| `llmw_context` | `llmw context`: the summary to read first |
+| `llmw_find`, `llmw_show`, `llmw_list` | `llmw find`, `llmw show [--full]`, `llmw ls` |
+| `llmw_status`, `llmw_guide` | `llmw status`, `llmw guide [kind]` |
+| `llmw_note` | `llmw note`: a draft decision, question (`q`) or session note (`log`) |
+
+Confirming, replacing, moving and saving are not tools: you do those in a terminal, so a model can never confirm a decision for you. Drafts from `llmw_note` stay unsaved until you look at them and run `llmw save`. `llmw mcp --read-only` leaves out `llmw_note`.
+
+Apps usually start MCP servers outside your repository, so give the wiki and the project. LM Studio (`mcp.json`), and most apps that use the same format:
+
+```json
+{
+  "mcpServers": {
+    "llmw": { "command": "llmw", "args": ["mcp", "--wiki", "/path/to/llm-wiki", "-p", "myapp"] }
+  }
+}
+```
+
+OpenCode (`opencode.json`):
+
+```json
+{
+  "mcp": {
+    "llmw": { "type": "local", "command": ["llmw", "mcp", "--wiki", "/path/to/llm-wiki", "-p", "myapp"] }
+  }
+}
+```
+
+Codex (`~/.codex/config.toml`):
+
+```toml
+[mcp_servers.llmw]
+command = "llmw"
+args = ["mcp", "--wiki", "/path/to/llm-wiki", "-p", "myapp"]
+```
+
+If `llmw` is not on the app's `PATH`, write its full path as the command. Ask "What has been decided for this project?" to check: the model should call `llmw_context`.
 
 ---
 
@@ -574,7 +616,7 @@ Documents are meant to read the same to any AI. `llmw guide rules` has the full 
 
 ## Roadmap
 
-- Local LLMs: more agent tools, and a way for apps without a shell (LM Studio, Goose, Continue) to read the wiki, such as an MCP server. See [Using a local LLM](#using-a-local-llm) for what works today
+- Local LLMs: more agent tools (such as `llmw link --agents opencode`). See [Using a local LLM](#using-a-local-llm) for what works today
 
 ---
 

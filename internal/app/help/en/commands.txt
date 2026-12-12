@@ -433,6 +433,30 @@ Examples:
   llmw note --q "Do we support offline mode?"
   git log -1 --format=%B | llmw note "Release notes format" -
 
+== mcp
+llmw mcp — MCP server, so apps running a local model can read the wiki
+
+Usage:
+  llmw mcp [--read-only] [--wiki path] [-p key]
+
+Options:
+  --read-only   offer only the reading tools (leave out llmw_note)
+  --wiki <path> the wiki to serve (apps often start servers outside your repository, so give it)
+  -p <key>      the project scope
+
+Runs a Model Context Protocol server on standard input and output. You do not run it
+yourself: an app that supports MCP (LM Studio, Goose, Continue, OpenCode, Codex) starts it.
+With a local model behind the app, the wiki never leaves your computer.
+
+Tools: llmw_context, llmw_find, llmw_show, llmw_list, llmw_status, llmw_guide (reading)
+and llmw_note (a draft decision, question or session note). Each one runs the llmw command
+of the same name. Confirming, replacing, moving and saving are not offered: the user does
+those in a terminal. Save drafts with llmw save after you have looked at them.
+
+Example, in an app's MCP settings (LM Studio: mcp.json):
+  {"mcpServers": {"llmw": {"command": "llmw",
+    "args": ["mcp", "--wiki", "/path/to/llm-wiki", "-p", "myapp"]}}}
+
 == guide
 llmw guide — a short guide for AI
 

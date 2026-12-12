@@ -1901,3 +1901,9 @@ msgstr "프리셋과 밝게·어둡게 (llmw theme과 같음)"
 
 msgid "theme: %s, %s. Reload the viewer to see it"
 msgstr "테마: %s, %s. 뷰어를 새로고침하면 보입니다"
+
+msgid "mcp [--read-only] [--wiki path] [-p key]"
+msgstr "mcp [--read-only] [--wiki 경로] [-p 키]"
+
+msgid "MCP server on stdin/stdout, so local-model apps can read the wiki (and write drafts)"
+msgstr "표준입출력 MCP 서버: 로컬 모델 앱이 위키를 읽고 초안을 쓰게"
