@@ -246,7 +246,7 @@ func writeIfChanged(e *Env, base, p, text string) error {
 	if !e.wrote[p] {
 		e.wrote[p] = true
 		rel, _ := filepath.Rel(base, p)
-		fmt.Fprintln(e.Out, "~ "+filepath.ToSlash(rel))
+		fmt.Fprintln(e.Out, e.paint(e.Out).Yellow("~")+" "+filepath.ToSlash(rel))
 	}
 	return os.WriteFile(p, []byte(text), 0o644)
 }
@@ -374,7 +374,8 @@ func doLink(e *Env, key string, agents []string, path string) int {
 			}
 		}
 	}
-	fmt.Fprintf(e.Out, T("linked: %s → %s (%s)\n"), filepath.Base(repo), key, strings.Join(agents, ","))
+	p := e.paint(e.Out)
+	fmt.Fprint(e.Out, p.Label(fmt.Sprintf(T("linked: %s → %s (%s)\n"), filepath.Base(repo), p.Key(key), strings.Join(agents, ",")), p.Green))
 	return ExitOK
 }
 
@@ -542,30 +543,130 @@ func cmdInit(e *Env) int {
 		}
 		return initWiki(e, dir)
 	}
-	_, w, err := e.open()
+	r, w, err := e.open()
 	if err != nil {
 		return e.fail(err)
 	}
 	in := bufio.NewReader(stdin)
-	fmt.Fprintln(e.Out, T("projects:"))
-	for _, l := range w.ProjectLines() {
-		fmt.Fprintln(e.Out, "  "+l)
+	key, ok := askProject(e, in, r.Root, w)
+	if !ok {
+		return ExitFail
 	}
-	fmt.Fprint(e.Out, T("key to link (for a new project, run `llmw project add` first): "))
-	key, _ := in.ReadString('\n')
-	key = strings.TrimSpace(key)
-	names := []string{"claude", "gpt", "gemini"}
-	fmt.Fprint(e.Out, T("AI tools in use (numbers, comma-separated): 1) Claude 2) GPT(Codex) 3) Gemini: "))
-	ans, _ := in.ReadString('\n')
-	var agents []string
-	for _, s := range splitList(ans) {
-		n, err := strconv.Atoi(s)
-		if err != nil || n < 1 || n > len(names) {
-			return e.fail(fmt.Errorf(T("bad number: %q"), s))
-		}
-		agents = append(agents, names[n-1])
+	agents, ok := askAgents(e, in)
+	if !ok {
+		return ExitFail
 	}
 	return doLink(e, key, agents, "")
+}
+
+// ask는 질문 하나를 묻고 답 한 줄을 받는다. 입력이 끝나면(EOF) false.
+func ask(e *Env, in *bufio.Reader, prompt string) (string, bool) {
+	fmt.Fprint(e.Out, prompt)
+	s, err := in.ReadString('\n')
+	if err != nil && s == "" {
+		fmt.Fprintln(e.Out)
+		fmt.Fprintln(e.Err, e.paint(e.Err).Label(T("error: no answer (input ended)"), e.paint(e.Err).Red))
+		return "", false
+	}
+	return strings.TrimSpace(s), true
+}
+
+// askProject는 연결할 프로젝트를 번호나 키로 고르게 한다. 없는 키면 새로 만들지 묻는다 (SPEC-cli-output).
+func askProject(e *Env, in *bufio.Reader, root string, w *wiki.Wiki) (string, bool) {
+	p := e.paint(e.Out)
+	ps := w.Projects()
+	fmt.Fprintln(e.Out, p.Bold(T("projects:")))
+	if p.Rich() {
+		printProjects(e.Out, p, ps, true)
+	} else {
+		for i, l := range w.ProjectLines() {
+			fmt.Fprintf(e.Out, "  %d) %s\n", i+1, strings.TrimPrefix(l, "- "))
+		}
+	}
+	warn := func(format string, a ...any) { fmt.Fprintln(e.Out, p.Yellow(fmt.Sprintf(format, a...))) }
+	for {
+		ans, ok := ask(e, in, p.Bold(T("project number or key (a new key creates a project): ")))
+		if !ok {
+			return "", false
+		}
+		if ans == "" {
+			continue
+		}
+		if n, err := strconv.Atoi(ans); err == nil {
+			if n < 1 || n > len(ps) {
+				warn(T("no project number %d"), n)
+				continue
+			}
+			return ps[n-1].Key, true
+		}
+		if locate.KeyExists(root, ans) && ans != wiki.Common {
+			return ans, true
+		}
+		if !wiki.ValidName(ans) || ans == wiki.Common {
+			warn(T("bad key %q (lowercase letters, digits and hyphens; not 'common')"), ans)
+			continue
+		}
+		yn, ok := ask(e, in, fmt.Sprintf(T("no project '%s'. Create it? [Y/n] "), p.Key(ans)))
+		if !ok {
+			return "", false
+		}
+		if !isYes(yn, true) {
+			continue
+		}
+		title, ok := ask(e, in, fmt.Sprintf(T("project name (Enter: %s): "), ans))
+		if !ok {
+			return "", false
+		}
+		if title == "" {
+			title = ans
+		}
+		if err := addProject(e, root, ans, title); err != nil {
+			warn("%v", err)
+			continue
+		}
+		if code := e.reindex(root); code != ExitOK {
+			return "", false
+		}
+		return ans, true
+	}
+}
+
+// askAgents는 쓰는 AI 도구를 번호로 받는다. 잘못된 번호면 다시 묻는다.
+func askAgents(e *Env, in *bufio.Reader) ([]string, bool) {
+	p := e.paint(e.Out)
+	names := []string{"claude", "gpt", "gemini"}
+	for {
+		ans, ok := ask(e, in, p.Bold(T("AI tools in use (numbers, comma-separated): 1) Claude 2) GPT(Codex) 3) Gemini: ")))
+		if !ok {
+			return nil, false
+		}
+		var agents []string
+		bad := ""
+		for _, s := range splitList(ans) {
+			n, err := strconv.Atoi(s)
+			if err != nil || n < 1 || n > len(names) {
+				bad = s
+				break
+			}
+			agents = append(agents, names[n-1])
+		}
+		if bad != "" {
+			fmt.Fprintln(e.Out, p.Yellow(fmt.Sprintf(T("bad number: %q"), bad)))
+			continue
+		}
+		return agents, true
+	}
+}
+
+// isYes는 예/아니오 답. 빈 답은 def.
+func isYes(s string, def bool) bool {
+	switch strings.ToLower(strings.TrimSpace(s)) {
+	case "":
+		return def
+	case "y", "yes", "예", "네", "ㅇ":
+		return true
+	}
+	return false
 }
 
 // stdin은 테스트에서 바꾼다.
