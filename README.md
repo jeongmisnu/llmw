@@ -24,6 +24,7 @@ A small CLI that gives AI coding tools a memory of your plans and decisions.
 - [Wiki layout](#wiki-layout)
 - [Command reference](#command-reference)
 - [Viewing the wiki in a browser](#viewing-the-wiki-in-a-browser)
+- [Images in documents](#images-in-documents)
 - [Session start hooks](#session-start-hooks)
 - [Skills per document](#skills-per-document)
 - [Keeping plans out of AI memory](#keeping-plans-out-of-ai-memory)
@@ -209,6 +210,7 @@ my-wiki/
 ├── sessions/          # LOG-YYYYMMDD-NN  session summaries
 ├── history/           # Edit history of finished documents
 ├── archive/           # Retired documents
+├── assets/            # Images used by documents (<ID>-<name>.png)
 └── projects/
     ├── _template/
     └── <key>/         # Same folders as above, per project, with PROJECT.md and INDEX.md
@@ -261,6 +263,7 @@ my-wiki/
 | `llmw supersede <old> <new>` | Replace an old decision with a new one |
 | `llmw answer <Q> <ADR>` | Mark a question as answered by a decision |
 | `llmw fix <ID> "old" "new" --note why` | Replace text in a body, with history |
+| `llmw attach <ID> <file> --alt "..."` | Add an image to a document (copied into `assets/`) |
 | `llmw history <ID>` / `revert <ID> <n>` / `ack <ID> all` | View, undo, or acknowledge edits |
 | `llmw renumber <ID> [--refs ...]` | Resolve duplicate numbers after a merge |
 | `llmw move <ID> --to <key> --approved "..."` | Move a document to another project or common (fixes references and history; never `mv` files) |
@@ -303,11 +306,28 @@ llmw serve --open          # http://127.0.0.1:8070/
 Run it from anywhere inside the wiki, or pass `--wiki <path>`. What you get:
 
 - **Home**: what needs your judgment (open questions and drafts from every project), recently changed documents, projects, and documents grouped by status
-- **Documents**: rendered Markdown with working `[[ID]]` links, front matter, table of contents, and "linked documents" (what it points to and what points to it)
+- **Documents**: rendered Markdown with working `[[ID]]` links, images from the wiki folder, front matter, table of contents, and "linked documents" (what it points to and what points to it)
 - **Graph** (`/graph`): how documents connect, for the whole wiki, one scope, or centered on one document
 - **Search**: multiple words (AND), filters by scope, type and status, with highlighting. Filters alone list every match. Press `/` anywhere to search
 
 The server only answers `GET` and `HEAD` and reloads files on every refresh. It has no authentication, so keep it on `127.0.0.1` (`--addr` changes the address).
+
+---
+
+## Images in documents
+
+Documents point to images with plain Markdown, relative to the document:
+
+```markdown
+![Login error: the Retry button is greyed out](../assets/SPEC-login-error.png)
+```
+
+- Images live in an `assets/` folder per scope (`assets/` for common, `projects/<key>/assets/` for a project), named `<ID>-<name>.<ext>`. PNG, JPEG, GIF and WebP, at most 5 MB each (`image_max_mb:` in `.llmw/config`).
+- `llmw attach <ID> <file> --alt "what it shows"` copies the file there and adds the line. Alt text is required: it is what an AI that cannot see images gets.
+- `llmw save` keeps versions of images with the documents (stored once per content). Adding an image is free, but changing or deleting an image that was already saved needs your approval: `save` stops until the AI runs `llmw save --approved "your words"`, and the words stay in the save record. `diff` shows their size, `restore <ID>` also brings back the images the document used, `renumber` renames `<old ID>-*` images.
+- The viewer shows images from the wiki folder only. Images on the internet are never loaded; they appear as links.
+- `llmw show` lists a document's images (path, size, alt text) without their contents; `show --images <ID>` prints the file paths for an AI that can read images.
+- `llmw check` reports missing files, paths outside the wiki, unsupported formats, files over the limit, missing alt text, `\` in paths and names that differ only in letter case; `--strict` also lists unused images.
 
 ---
 

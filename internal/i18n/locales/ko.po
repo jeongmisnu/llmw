@@ -864,9 +864,6 @@ msgstr "check [--strict]"
 msgid "ls [--all]"
 msgstr "ls [--all]"
 
-msgid "show <ID> [--full]"
-msgstr "show <ID> [--full]"
-
 msgid "path <ID>"
 msgstr "path <ID>"
 
@@ -1055,8 +1052,8 @@ msgstr "저장 %d · %s · %s · %s\n"
 msgid "save %d: %s (%d file(s))\n"
 msgstr "저장 %d: %s (파일 %d개)\n"
 
-msgid "save [-m message]"
-msgstr "save [-m 메시지]"
+msgid "save [-m message] [--approved \"user's words\"]"
+msgstr "save [-m 메시지] [--approved \"사용자 원문\"]"
 
 msgid "save the wiki: check → index → record the changed documents in llmw's own save history (no git, nothing leaves this computer)"
 msgstr "위키 저장: 검사 → 인덱스 → 바뀐 문서를 llmw 자체 저장 기록에 남김 (git 없음, 이 컴퓨터 밖으로 나가지 않음)"
@@ -1145,6 +1142,112 @@ msgstr "빠른 기록: 제목과 본문으로 초안 결정 만들기 (--q 질�
 msgid "  draft: fill the other sections later (llmw guide %s). Only the user confirms it (llmw set). Then llmw save\n"
 msgstr "  초안: 나머지 섹션은 나중에 채운다 (llmw guide %s). 확정은 사용자만 (llmw set). 그다음 llmw save\n"
 
+# images (SPEC-doc-images)
+msgid "show <ID> [--full | --images]"
+msgstr "show <ID> [--full | --images]"
+
+msgid "attach <ID> <image file> [--alt \"what it shows\"] [--name short-name]"
+msgstr "attach <ID> <이미지 파일> [--alt \"무엇을 보여 주는지\"] [--name 짧은이름]"
+
+msgid "copy an image into the document's assets/ folder and print the Markdown line (with --alt, add it to the document)"
+msgstr "이미지를 문서 범위의 assets/ 폴더에 복사하고 마크다운 줄을 보여 줌 (--alt를 주면 문서에 붙임)"
+
+msgid "%s: unsupported image format (use %s)"
+msgstr "%s: 지원하지 않는 이미지 형식 (%s 중 하나로)"
+
+msgid "%s: %s is over the size limit of %d MB. Make it smaller, or raise image_max_mb in .llmw/config"
+msgstr "%s: %s, 크기 한도 %d MB를 넘음. 줄이거나 .llmw/config의 image_max_mb를 올린다"
+
+msgid "%s: already there with the same content\n"
+msgstr "%s: 같은 내용으로 이미 있음\n"
+
+msgid "%s already exists (%s). Pick another name with --name"
+msgstr "%s 이미 있음 (%s). --name으로 다른 이름을 고른다"
+
+msgid "%s: %s (%s)\n"
+msgstr "%s: %s (%s)\n"
+
+msgid "add this line where the image belongs, with alt text that says what it shows:"
+msgstr "이미지가 들어갈 자리에 이 줄을 넣고, 무엇을 보여 주는지 대체 글을 쓴다:"
+
+msgid "finished document: not added. Ask the user, then add this line with llmw fix:"
+msgstr "끝맺은 문서라 넣지 않음. 사용자에게 물은 뒤 llmw fix로 이 줄을 넣는다:"
+
+msgid "image added"
+msgstr "이미지 추가"
+
+msgid "added to the end of %s: %s\n"
+msgstr "%s 끝에 붙임: %s\n"
+
+msgid "  image %s kept its name: %s already exists\n"
+msgstr "  이미지 %s 이름 그대로 둠: %s 이미 있음\n"
+
+msgid "  image renamed: %s → %s\n"
+msgstr "  이미지 이름 바꿈: %s → %s\n"
+
+msgid "  image %s left as it is: also used by %s (llmw restore %s --save %d)\n"
+msgstr "  이미지 %s 그대로 둠: %s도 씀 (llmw restore %s --save %d)\n"
+
+msgid "  image %s: restored from save %d\n"
+msgstr "  이미지 %s: 저장 %d에서 되돌림\n"
+
+msgid "stopped: %d image(s) over the size limit of %d MB (nothing was saved)\n"
+msgstr "멈춤: 이미지 %d개가 크기 한도 %d MB를 넘음 (아무것도 저장하지 않음)\n"
+
+msgid "  make the image smaller (crop, resize, or save as JPEG/WebP), or raise image_max_mb in .llmw/config"
+msgstr "  이미지를 줄이거나(자르기, 크기 줄이기, JPEG·WebP로 저장) .llmw/config의 image_max_mb를 올린다"
+
+msgid "missing image"
+msgstr "없는 이미지"
+
+msgid "outside image, not loaded"
+msgstr "바깥 이미지, 불러오지 않음"
+
+msgid "image file is missing"
+msgstr "이미지 파일 없음"
+
+msgid "image file is missing → %s"
+msgstr "이미지 파일 없음 → %s"
+
+msgid "image file is missing → %s (letter case differs from %s)"
+msgstr "이미지 파일 없음 → %s (%s와 대소문자만 다름)"
+
+msgid "image path leaves the wiki"
+msgstr "이미지 경로가 위키 밖으로 나감"
+
+msgid "image path must be a relative path inside the wiki"
+msgstr "이미지 경로는 위키 안의 상대 경로여야 함"
+
+msgid "image path must be a relative path inside the wiki (no file:, data: or absolute paths)"
+msgstr "이미지 경로는 위키 안의 상대 경로여야 함 (file:, data:, 절대 경로 안 됨)"
+
+msgid "unsupported image format"
+msgstr "지원하지 않는 이미지 형식"
+
+msgid "unsupported image format (use %s) → %s"
+msgstr "지원하지 않는 이미지 형식 (%s 중 하나로) → %s"
+
+msgid "image is over the size limit"
+msgstr "이미지가 크기 한도를 넘음"
+
+msgid "image is over the size limit (%d MB, image_max_mb in .llmw/config) → %s"
+msgstr "이미지가 크기 한도를 넘음 (%d MB, .llmw/config의 image_max_mb) → %s"
+
+msgid "image has no alt text (say what the picture shows) → %s"
+msgstr "이미지에 대체 글 없음 (그림이 무엇을 보여 주는지 쓴다) → %s"
+
+msgid "image path uses \\ (write / on every system) → %s"
+msgstr "이미지 경로에 \\ 사용 (어느 시스템에서나 /로 쓴다) → %s"
+
+msgid "outside image is not loaded (keep images in the wiki) → %s"
+msgstr "바깥 이미지는 불러오지 않음 (이미지는 위키 안에 둔다) → %s"
+
+msgid "image names differ only in letter case (one file on Windows and macOS): %s"
+msgstr "대소문자만 다른 이미지 이름 (Windows·macOS에서는 한 파일): %s"
+
+msgid "image not used by any document"
+msgstr "어떤 문서도 쓰지 않는 이미지"
+
 msgid "  %s: llmw hooks up to date\n"
 msgstr "  %s: llmw 훅 최신\n"
 
@@ -1192,3 +1295,9 @@ msgstr "위 계획(llmw move ... --dry-run)을 사용자에게 보여주고, 허
 
 msgid "  moved. Record it with llmw save"
 msgstr "  옮김. llmw save로 기록하세요"
+
+msgid "stopped: %d saved image(s) changed or deleted. Changing or deleting an image needs the user's approval (nothing was saved)\n"
+msgstr "멈춤: 저장된 이미지 %d개가 바뀌거나 지워짐. 이미지를 바꾸거나 지우려면 사용자 허락이 있어야 함 (아무것도 저장하지 않음)\n"
+
+msgid "  ask the user, then: llmw save --approved \"their words\". If they did not ask for it, put the image back: llmw restore <path>"
+msgstr "  사용자에게 묻고: llmw save --approved \"사용자 말\". 사용자가 요청한 게 아니면 이미지를 되돌린다: llmw restore <경로>"
