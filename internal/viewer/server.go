@@ -13,9 +13,11 @@ import (
 	"path"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/jeongmisnu/llmw/internal/i18n"
+	"github.com/jeongmisnu/llmw/internal/store"
 	"github.com/jeongmisnu/llmw/internal/wiki"
 )
 
@@ -59,6 +61,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /theme", s.themePage)
 	mux.HandleFunc("POST /theme", s.saveTheme)
 	mux.HandleFunc("GET /raw/{path...}", s.raw)
+	mux.HandleFunc("GET /a/{path...}", s.image)
 	return readOnly(mux)
 }
 
@@ -663,6 +666,62 @@ func (s *Server) raw(w http.ResponseWriter, r *http.Request) {
 	w.Write(b)
 }
 
+// image는 위키 안의 이미지 파일을 보낸다 (SPEC-doc-images). ?save=N이면 그 저장 때의 내용.
+// 허용한 확장자, 점으로 시작하는 경로 조각 없음, 심볼릭 링크를 푼 실제 경로가 위키 안, 크기 한도 안일 때만.
+func (s *Server) image(w http.ResponseWriter, r *http.Request) {
+	rel := path.Clean("/" + r.PathValue("path"))[1:]
+	ctype := store.ImageType(rel)
+	if rel == "" || ctype == "" {
+		notFound(w, rel)
+		return
+	}
+	for _, part := range strings.Split(rel, "/") {
+		if strings.HasPrefix(part, ".") {
+			notFound(w, rel)
+			return
+		}
+	}
+	var b []byte
+	if q := r.URL.Query().Get("save"); q != "" {
+		n, err := strconv.Atoi(q)
+		st, err2 := store.Open(s.Root)
+		if err != nil || err2 != nil {
+			notFound(w, rel)
+			return
+		}
+		h, ok := st.Tree(n)[rel]
+		if !ok || n <= 0 || st.Get(n) == nil {
+			notFound(w, rel)
+			return
+		}
+		if b, err = st.Read(h); err != nil {
+			notFound(w, rel)
+			return
+		}
+	} else {
+		full := filepath.Join(s.Root, filepath.FromSlash(rel))
+		root, err1 := filepath.EvalSymlinks(s.Root)
+		real, err2 := filepath.EvalSymlinks(full)
+		if err1 != nil || err2 != nil || !strings.HasPrefix(real, root+string(filepath.Separator)) {
+			notFound(w, rel)
+			return
+		}
+		st, err := os.Stat(real)
+		if err != nil || !st.Mode().IsRegular() || st.Size() > store.ImageMaxBytes(s.Root) {
+			notFound(w, rel)
+			return
+		}
+		if b, err = os.ReadFile(real); err != nil {
+			notFound(w, rel)
+			return
+		}
+	}
+	h := w.Header()
+	h.Set("Content-Type", ctype)
+	h.Set("Content-Security-Policy", "default-src 'none'; sandbox")
+	w.Write(b)
+}
+
 // ---- 링크 ----
 
 type linker struct {
@@ -677,6 +736,21 @@ func (l *linker) WikiLink(target string) (string, string, bool) {
 		return "", "", false
 	}
 	return docHref(d), d.Title + " — " + d.Summary, true
+}
+
+func (l *linker) Image(target string) (string, bool, bool) {
+	rel, remote, bad := wiki.ResolveImage(path.Join(l.dir, "_"), target)
+	if remote || bad != "" || store.ImageType(rel) == "" {
+		return "", remote, false
+	}
+	if st, err := os.Stat(filepath.Join(l.wk.Root, filepath.FromSlash(rel))); err != nil || !st.Mode().IsRegular() {
+		return "", false, false
+	}
+	parts := strings.Split(rel, "/")
+	for i := range parts {
+		parts[i] = url.PathEscape(parts[i])
+	}
+	return "/a/" + strings.Join(parts, "/"), false, true
 }
 
 func (l *linker) RelLink(target string) string {

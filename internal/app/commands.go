@@ -40,7 +40,7 @@ func init() {
 	register(command{name: "check", usage: "check [--strict]", summary: "check links, IDs, required fields and writing rules (changes no files)", v1: true, run: cmdCheck})
 	register(command{name: "ls", usage: "ls [--all]", summary: "show the INDEX of the current scope", v1: true, run: cmdLs})
 	register(command{name: "find", usage: "find <query>", summary: "search IDs, titles and summaries in every scope", v1: true, run: cmdFind})
-	register(command{name: "show", usage: "show <ID> [--full]", summary: "front matter + first section", v1: true, run: cmdShow})
+	register(command{name: "show", usage: "show <ID> [--full | --images]", summary: "front matter + first section", v1: true, run: cmdShow})
 	register(command{name: "path", usage: "path <ID>", summary: "document file path", v1: true, run: cmdPath})
 
 	register(command{name: "log", usage: "log [<ID>] [-n 30] [--all] [--sessions] [--saves]", summary: "decision history (by date). With an ID: lineage, history, related sessions. --saves: save history", v1: true, run: cmdLog})
@@ -95,7 +95,7 @@ func cmdIndex(e *Env) int {
 
 func cmdCheck(e *Env) int {
 	fs := newFlags(e, "check")
-	strict := fs.Bool("strict", false, "check writing rules in finished documents too")
+	strict := fs.Bool("strict", false, "also check finished documents and unused images")
 	if _, err := parse(fs, e.Args); err != nil {
 		return ExitUsage
 	}
@@ -103,7 +103,11 @@ func cmdCheck(e *Env) int {
 	if err != nil {
 		return e.fail(err)
 	}
-	return report(e, w, T("check"), append(w.SkillWarnings(), w.RuleWarnings(*strict)...)...)
+	warns := append(w.SkillWarnings(), w.RuleWarnings(*strict)...)
+	if *strict {
+		warns = append(warns, w.UnusedImages()...)
+	}
+	return report(e, w, T("check"), warns...)
 }
 
 func cmdLs(e *Env) int {
@@ -182,6 +186,7 @@ var sectionRE = regexp.MustCompile(`(?m)^## `)
 func cmdShow(e *Env) int {
 	fs := newFlags(e, "show")
 	full := fs.Bool("full", false, "show everything")
+	images := fs.Bool("images", false, "print only the full paths of the document's image files (for agents that can read images)")
 	args, err := parse(fs, e.Args)
 	if err != nil {
 		return ExitUsage
@@ -190,6 +195,16 @@ func cmdShow(e *Env) int {
 	w, d, code := e.doc("show")
 	if d == nil {
 		return code
+	}
+	if *images {
+		seen := map[string]bool{}
+		for _, im := range d.Images {
+			if im.Path != "" && !seen[im.Path] {
+				seen[im.Path] = true
+				fmt.Fprintln(e.Out, filepath.Join(w.Root, filepath.FromSlash(im.Path)))
+			}
+		}
+		return ExitOK
 	}
 	b, err := os.ReadFile(filepath.Join(w.Root, filepath.FromSlash(d.Path)))
 	if err != nil {
@@ -233,6 +248,9 @@ func cmdShow(e *Env) int {
 	if note := skillLine(w, d); note != "" {
 		fmt.Fprintln(e.Out, note)
 	}
+	for _, l := range imageLines(w, d) {
+		fmt.Fprintln(e.Out, l)
+	}
 	fmt.Fprintln(e.Out)
 	fmt.Fprintln(e.Out, strings.TrimSpace(first))
 	var rest []string
@@ -245,6 +263,38 @@ func cmdShow(e *Env) int {
 		fmt.Fprintf(e.Out, T("\n(sections left out: %s — --full shows all)\n"), strings.Join(rest, ", "))
 	}
 	return ExitOK
+}
+
+// imageLines는 show가 머리말 아래에 붙이는 이미지 목록: 경로, 크기, 대체 글 한 줄씩. 이미지 내용은 넣지 않는다.
+func imageLines(w *wiki.Wiki, d *wiki.Doc) []string {
+	var out []string
+	seen := map[string]bool{}
+	for _, im := range d.Images {
+		if seen[im.Target] {
+			continue
+		}
+		seen[im.Target] = true
+		size := C("missing")
+		switch {
+		case im.Remote:
+			size = C("outside, not loaded")
+		case im.Path == "":
+			size = C("bad path")
+		default:
+			if st, err := os.Stat(filepath.Join(w.Root, filepath.FromSlash(im.Path))); err == nil {
+				size = sizeText(st.Size())
+			}
+		}
+		target := im.Path
+		if target == "" {
+			target = im.Target
+		}
+		out = append(out, fmt.Sprintf(C("→ image: %s (%s) — %s"), target, size, im.Alt))
+	}
+	if len(out) > 0 {
+		out = append(out, fmt.Sprintf(C("→ llmw show --images %s gives the file paths, if you can read images"), d.ID))
+	}
+	return out
 }
 
 // skillLine은 show가 머리말 아래에 붙이는 스킬 안내. 머리말에는 ID만 있으므로 이름으로 풀어 준다.

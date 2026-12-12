@@ -35,6 +35,7 @@ Writing (usually run by the AI)
   answer      link the decision that answers a question
   fix         change part of a body (recorded in history for finished documents)
   note        quick capture: a draft decision or question from a title and body
+  attach      add an image to a document (copied into the scope's assets/ folder)
 
 Change history of finished documents
   history     show the change history

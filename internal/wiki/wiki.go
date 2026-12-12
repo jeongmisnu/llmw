@@ -35,6 +35,7 @@ type Doc struct {
 	Folder, Scope              string
 	Meta                       Meta
 	Links                      []string // 정렬, 중복 없음
+	Images                     []ImageRef
 }
 
 // Scope는 공용(common) 또는 프로젝트 하나.
@@ -103,6 +104,7 @@ func Load(root string) (*Wiki, error) {
 		}
 	}
 	w.linkAll()
+	w.checkImages()
 	return w, nil
 }
 
@@ -194,6 +196,7 @@ func (w *Wiki) loadDocs(s *Scope) error {
 			}
 			doc := &Doc{ID: id, Title: meta.Get("title"), Status: meta.Get("status"),
 				Summary: meta.Get("summary"), Path: rel, Folder: folder, Scope: s.Key, Meta: meta}
+			doc.Images = ImageRefs(body, rel, strings.Count(text[:len(text)-len(body)], "\n"))
 			for l := range links {
 				doc.Links = append(doc.Links, l)
 			}

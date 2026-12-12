@@ -109,6 +109,10 @@ table.meta th { text-align: left; color: var(--muted); font-weight: 500; padding
 table.meta td { padding: 2px 0; }
 .wl { font-family: var(--font-mono); font-size: 0.92em; }
 .wl.broken { color: var(--bad); text-decoration: underline wavy; }
+a.img { display: inline-block; max-width: 100%; }
+a.img img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 4px; }
+.img-missing { color: var(--bad); border: 1px dashed var(--bad); border-radius: 4px; padding: 0.1em 0.4em; }
+.img-out::before { content: "↗ "; }
 
 .md h1 { font-size: 1.4667rem; } .md h2 { font-size: 1.2667rem; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
 .md h3 { font-size: 1.0667rem; }
