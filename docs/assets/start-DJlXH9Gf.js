@@ -1,4 +1,4 @@
-import{a as e,i as t,r as n,t as r}from"./mount-DXWyiLKA.js";import{a as i,l as a,n as o}from"./ui-ubIfBQKT.js";var s=e(),c=[[`ask`,`Let your AI set it up`,`AI에게 맡기기`],[`install`,`1. Install`,`1. 설치`],[`wiki`,`2. Create your wiki`,`2. 위키 만들기`],[`connect`,`3. Connect a project`,`3. 프로젝트 연결`],[`talk`,`4. Talk as usual`,`4. 평소처럼 대화`],[`view`,`5. Read your wiki`,`5. 위키 읽기`],[`words`,`What goes in the wiki`,`위키에 남는 것`],[`commands`,`Commands`,`명령 모음`],[`faq`,`Questions`,`자주 묻는 질문`]],l={en:`Install llmw with
+import{a as e,i as t,r as n,t as r}from"./mount-CCD0IZm7.js";import{a as i,l as a,n as o}from"./ui-DT5F9rzo.js";var s=e(),c=[[`ask`,`Let your AI set it up`,`AI에게 맡기기`],[`install`,`1. Install`,`1. 설치`],[`wiki`,`2. Create your wiki`,`2. 위키 만들기`],[`connect`,`3. Connect a project`,`3. 프로젝트 연결`],[`talk`,`4. Talk as usual`,`4. 평소처럼 대화`],[`view`,`5. Read your wiki`,`5. 위키 읽기`],[`words`,`What goes in the wiki`,`위키에 남는 것`],[`commands`,`Commands`,`명령 모음`],[`faq`,`Questions`,`자주 묻는 질문`]],l={en:`Install llmw with
   ${i}
 (install Go first if it is missing). Read \`llmw guide\`.
 Create my wiki with \`llmw init --wiki ~/my-wiki\`, add this
