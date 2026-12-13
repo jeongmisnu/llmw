@@ -136,6 +136,12 @@ export default function Features() {
             <p className="mute"><T
               en="The viewer is read-only on purpose. Writing goes through the AI and llmw, so indexes and history stay correct."
               ko="뷰어는 일부러 읽기 전용입니다. 쓰기는 AI와 llmw를 거쳐야 목록과 이력이 정확하게 유지됩니다." /></p>
+            <p><T
+              en={<>Documents can include screenshots and diagrams kept in the wiki folder (<code>llmw attach</code>), each with a short description for AI that cannot see images. Images from the internet are never loaded.</>}
+              ko={<>문서에는 위키 폴더에 둔 스크린샷과 그림을 넣을 수 있습니다(<code>llmw attach</code>). 그림마다 짧은 설명을 붙여서, 그림을 못 보는 AI도 내용을 압니다. 인터넷 이미지는 불러오지 않습니다.</>} /></p>
+            <p><T
+              en={<>Make it look the way you like: pick a preset, light or dark, text size and spacing with the viewer's theme button, or with <code>llmw theme</code>.</>}
+              ko={<>보기 좋게 바꿀 수도 있습니다. 뷰어의 테마 버튼이나 <code>llmw theme</code>으로 미리 만든 스타일, 라이트·다크, 글자 크기, 간격을 고릅니다.</>} /></p>
           </div>
         </div>
         <div className="pics">

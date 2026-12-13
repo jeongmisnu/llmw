@@ -46,7 +46,7 @@ export default function Home() {
           </p>
           <Install />
           <p className="free">
-            <T en="Free and open source under the MIT License. macOS, Linux and Windows, Go 1.22+." ko="무료이며 MIT 라이선스의 오픈소스입니다. macOS·Linux·Windows, Go 1.22 이상." />
+            <T en="Free and open source under the MIT License. For macOS, Linux and Windows." ko="무료이며 MIT 라이선스의 오픈소스입니다. macOS·Linux·Windows에서 동작합니다." />
           </p>
           <div className="btns">
             <a className="btn main" href="start.html"><T en="Get started" ko="시작하기" /></a>

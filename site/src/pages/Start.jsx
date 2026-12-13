@@ -1,6 +1,7 @@
 import { T, useLang } from '../i18n.jsx';
-import { CopyTerm, Term, INSTALL } from '../ui.jsx';
+import { CopyTerm, Term, INSTALL_UNIX, INSTALL_WIN, INSTALL_GO, useOS, OSSwitch } from '../ui.jsx';
 import { SAFETY } from '../safety.jsx';
+import { REPO } from '../Layout.jsx';
 
 const SIDE = [
   ['ask', 'Let your AI set it up', 'AI에게 맡기기'],
@@ -16,16 +17,20 @@ const SIDE = [
 ];
 
 const REQUEST = {
-  en: `Install llmw with
-  ${INSTALL}
-(install Go first if it is missing). Read \`llmw guide\`.
+  en: `Install llmw. On macOS or Linux run
+  ${INSTALL_UNIX}
+and on Windows (PowerShell)
+  ${INSTALL_WIN}
+Then read \`llmw guide\`.
 Create my wiki with \`llmw init --wiki ~/my-wiki\`, add this
 project with \`llmw project add\`, then connect this folder
 with \`llmw link\`. Ask me for the project name and which
 AI tools I use before you start.`,
-  ko: `llmw를
-  ${INSTALL}
-로 설치해 줘 (Go가 없으면 먼저 설치). \`llmw guide\`를 읽고,
+  ko: `llmw를 설치해 줘. macOS나 Linux에서는
+  ${INSTALL_UNIX}
+Windows(PowerShell)에서는
+  ${INSTALL_WIN}
+를 실행하면 돼. 그다음 \`llmw guide\`를 읽고,
 \`llmw init --wiki ~/my-wiki\`로 내 위키를 만든 뒤
 \`llmw project add\`로 이 프로젝트를 추가하고 \`llmw link\`로
 이 폴더를 연결해 줘. 시작하기 전에 프로젝트 이름과 내가 쓰는
@@ -48,6 +53,7 @@ const KINDS = [
 ];
 
 const FOR_YOU = [
+  ['llmw', 'A menu in the terminal: projects, linking, hooks, saves, language, viewer', '터미널 메뉴: 프로젝트, 연결, 훅, 저장 이력, 언어, 뷰어'],
   ['llmw serve --open', 'Open the viewer', '뷰어 열기'],
   ['llmw status', 'Drafts, open questions, fixes to acknowledge, unsaved changes', '초안, 열린 질문, 확인할 수정, 저장 안 된 변경'],
   ['llmw find <words>', 'Search the wiki', '위키 검색'],
@@ -96,6 +102,7 @@ function Table({ rows }) {
 
 export default function Start() {
   const { lang } = useLang();
+  const [os, setOS] = useOS();
   return (
     <>
       <div className="phead"><div className="in">
@@ -118,17 +125,17 @@ export default function Start() {
           <p className="mute"><T en="Prefer to do it yourself? Follow the steps below." ko="직접 해 보고 싶다면 아래 단계를 따라 하세요." /></p>
 
           <h2 id="install"><T en="1. Install" ko="1. 설치" /></h2>
-          <p><T en="llmw runs on macOS, Linux and Windows and is installed with Go, a free programming tool." ko="llmw는 macOS, Linux, Windows에서 동작하고, 무료 개발 도구인 Go로 설치합니다." /></p>
-          <ol>
-            <li><T en={<>Install Go 1.22 or later from <a href="https://go.dev/dl/">go.dev/dl</a>, if you don't have it.</>} ko={<>Go가 없다면 <a href="https://go.dev/dl/">go.dev/dl</a>에서 1.22 이상을 설치합니다.</>} /></li>
-            <li><T en="Open the Terminal app (PowerShell on Windows) and run:" ko="터미널 앱(Windows에서는 PowerShell)을 열고 다음을 실행합니다." /></li>
-          </ol>
-          <Term>{INSTALL}{'\n'}llmw --version</Term>
+          <p><T
+            en="llmw is a single program file for macOS, Linux and Windows. Open the Terminal app (PowerShell on Windows) and paste one line. It downloads the right file for your computer, checks it, and installs it for your user account only, with no administrator password."
+            ko="llmw는 macOS, Linux, Windows용 프로그램 파일 하나입니다. 터미널 앱(Windows에서는 PowerShell)을 열고 한 줄을 붙여 넣으세요. 컴퓨터에 맞는 파일을 받아 확인한 뒤 내 사용자 계정에만 설치하고, 관리자 비밀번호는 필요 없습니다." /></p>
+          <OSSwitch os={os} setOS={setOS} />
+          <Term>{os.cmd}</Term>
           <p className="mute"><T
-            en={<>If the terminal says <code>command not found</code>, Go's install folder is not on your path yet. Run this, then open a new terminal:</>}
-            ko={<>터미널에 <code>command not found</code>가 나오면 Go가 설치한 폴더가 아직 경로에 없는 것입니다. 아래를 실행하고 터미널을 새로 여세요.</>} /></p>
-          <Term>{`echo 'export PATH="$PATH:$(go env GOPATH)/bin"' >> ~/.zshrc`}</Term>
-          <p className="mute small"><T en={<>On Linux with bash, use <code>~/.bashrc</code> instead of <code>~/.zshrc</code>. On Windows, the Go installer already adds the folder to your path, so just open a new terminal.</>} ko={<>Linux에서 bash를 쓴다면 <code>~/.zshrc</code> 대신 <code>~/.bashrc</code>를 쓰세요. Windows에서는 Go 설치 프로그램이 이미 경로에 넣어 주므로 터미널만 새로 열면 됩니다.</>} /></p>
+            en={<>If it says the install folder is not on your path yet, run the line it shows, then open a new terminal. On Windows, just open a new terminal. Check with <code>llmw --version</code>.</>}
+            ko={<>설치 폴더가 아직 경로에 없다고 나오면 화면에 보이는 한 줄을 실행하고 터미널을 새로 여세요. Windows에서는 터미널만 새로 열면 됩니다. <code>llmw --version</code>으로 확인하세요.</>} /></p>
+          <p className="mute small"><T
+            en={<>Other ways: download the file for your computer from the <a href={`${REPO}/releases`}>Releases page</a>, or, if you use Go 1.22 or later, run <code>{INSTALL_GO}</code>.</>}
+            ko={<>다른 방법: <a href={`${REPO}/releases`}>Releases 페이지</a>에서 내 컴퓨터용 파일을 직접 받거나, Go 1.22 이상을 쓴다면 <code>{INSTALL_GO}</code>를 실행해도 됩니다.</>} /></p>
 
           <h2 id="wiki"><T en="2. Create your wiki" ko="2. 위키 만들기" /></h2>
           <p><T
@@ -163,9 +170,9 @@ export default function Start() {
 
           <h2 id="update"><T en="Updating llmw" ko="llmw 업데이트" /></h2>
           <p><T
-            en="Install the latest version the same way, then run llmw upgrade once in each project folder you connected. It updates the text and hooks llmw wrote there, and leaves anything you edited alone."
-            ko="같은 방법으로 최신 버전을 설치한 뒤, 연결한 프로젝트 폴더마다 llmw upgrade를 한 번 실행하세요. llmw가 써 둔 글과 훅을 최신으로 맞추고, 사용자가 고친 부분은 건드리지 않습니다." /></p>
-          <Term>{INSTALL}{'\n'}cd ~/projects/my-app{'\n'}llmw upgrade</Term>
+            en="Run the same install line again to get the latest version, then run llmw upgrade once in each project folder you connected. It updates the text and hooks llmw wrote there, and leaves anything you edited alone."
+            ko="같은 설치 줄을 다시 실행하면 최신 버전이 설치됩니다. 그다음 연결한 프로젝트 폴더마다 llmw upgrade를 한 번 실행하세요. llmw가 써 둔 글과 훅을 최신으로 맞추고, 사용자가 고친 부분은 건드리지 않습니다." /></p>
+          <Term>{os.cmd}{'\n'}cd ~/projects/my-app{'\n'}llmw upgrade</Term>
 
           <h2 id="words"><T en="What goes in the wiki" ko="위키에 남는 것" /></h2>
           <div className="tbl"><table>

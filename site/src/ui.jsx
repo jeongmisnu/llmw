@@ -39,15 +39,46 @@ export function CopyTerm({ children, label }) {
   );
 }
 
-export const INSTALL = 'go install github.com/jeongmisnu/llmw/cmd/llmw@latest';
+/** One-line installers from the llmw repository: they pick the right release file, check it with SHA256SUMS
+ *  and install it for this user only. Running the same line again updates llmw. */
+export const INSTALL_UNIX = 'curl -fsSL https://raw.githubusercontent.com/jeongmisnu/llmw/main/install.sh | sh';
+export const INSTALL_WIN = 'irm https://raw.githubusercontent.com/jeongmisnu/llmw/main/install.ps1 | iex';
+export const INSTALL_GO = 'go install github.com/jeongmisnu/llmw/cmd/llmw@latest';
+
+export const OS = [
+  { id: 'unix', label: 'macOS · Linux', cmd: INSTALL_UNIX },
+  { id: 'win', label: 'Windows', cmd: INSTALL_WIN },
+];
+
+const guessOS = () => (/Windows/i.test(navigator.userAgent) ? 'win' : 'unix');
+
+/** Hook for the install line of the visitor's system, with a switch for the other one. */
+export function useOS() {
+  const [os, setOS] = useState(guessOS);
+  return [OS.find((o) => o.id === os), setOS];
+}
+
+export function OSSwitch({ os, setOS }) {
+  return (
+    <div className="lang os" role="group" aria-label="System">
+      {OS.map((o) => (
+        <button key={o.id} type="button" aria-pressed={o.id === os.id} onClick={() => setOS(o.id)}>{o.label}</button>
+      ))}
+    </div>
+  );
+}
 
 export function Install() {
+  const [os, setOS] = useOS();
   return (
-    <div className="install">
-      <span className="c">$</span>
-      <span id="cmd">{INSTALL}</span>
-      <CopyButton text={INSTALL} label={<T en="Copy" ko="복사" />} />
-    </div>
+    <>
+      <div className="install">
+        <span className="c">{os.id === 'win' ? '>' : '$'}</span>
+        <span id="cmd">{os.cmd}</span>
+        <CopyButton text={os.cmd} label={<T en="Copy" ko="복사" />} />
+      </div>
+      <OSSwitch os={os} setOS={setOS} />
+    </>
   );
 }
 
