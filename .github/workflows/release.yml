@@ -47,6 +47,9 @@ jobs:
           done
           ./dist/llmw-linux-amd64 --version | tee /dev/stderr | grep -qx "llmw ${TAG#v}"
           cd dist && sha256sum llmw-* > SHA256SUMS && cat SHA256SUMS
+      - name: Homebrew formula and winget manifests
+        # Written after SHA256SUMS so they are not listed in it. Copy them to the tap and winget-pkgs.
+        run: .github/packaging/gen.sh "$TAG" dist
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
