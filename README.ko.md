@@ -173,22 +173,24 @@ cd ~/code/myapp && llmw upgrade   # 연결된 저장소마다 한 번
 
 ## 빠른 시작
 
-**1. 위키 만들기** (코드 저장소 밖의 따로 둔 새 폴더):
+**1. 코드 저장소에서 `llmw init`을 실행하세요.** 처음에는 이것만 하면 됩니다.
 
 ```sh
-llmw init --wiki ~/my-wiki
-cd ~/my-wiki && llmw save -m "새 위키"
+cd ~/code/myapp
+llmw init
+```
+
+몇 가지를 묻고, 매번 Enter면 기본값으로 갑니다: 위키를 만들 곳(`~/llm-wiki`), 프로젝트(폴더 이름), 쓰는 AI 도구(Claude Code, Codex, Gemini CLI, Cursor, VS Code 중 이 컴퓨터에서 찾은 것), 그 도구들이 MCP(`llmw mcp`)로도 위키를 쓸지. 그다음 쓸 파일을 모두 보여 주고, 쓰기 전에 묻습니다. 끝나면 위키, 프로젝트, 도구마다 연결된 것, 다음에 할 일을 요약해 보여 줍니다.
+
+저장소에는 `.llmw-link`, `AGENTS.md`의 `llmw` 블록, 필요하면 `CLAUDE.md` / `GEMINI.md` 포인터, 세션 시작 훅, [스킬 알림 훅](#문서별-스킬), [메모리 알림 훅](#기획을-ai-메모리-대신-위키에), MCP를 고르면 도구별 프로젝트 설정의 `llmw` 서버(`.mcp.json`, `.codex/config.toml`, `.gemini/settings.json`, `.cursor/mcp.json`, `.vscode/mcp.json`)를 만듭니다. 파일의 기존 내용은 건드리지 않고, 홈 폴더의 설정은 바꾸지 않으며, `llmw unlink`로 모두 되돌릴 수 있습니다.
+
+**2. 저장소나 위키를 더 늘릴 때.** 저장소마다 `llmw init`을 실행하고 프로젝트를 번호로 고르거나 새 키를 넣으세요. 묻지 않고 하려면 (스크립트·AI용):
+
+```sh
+llmw link myapp --agents claude,cursor --mcp
+llmw init --wiki ~/my-wiki                  # 다른 곳에 위키만 따로 만들기
 llmw project add myapp "My App"
 ```
-
-**2. 코드 저장소를 위키 프로젝트와 연결** (코드 저장소 안에서 실행):
-
-```sh
-llmw init                                   # 프로젝트를 번호나 키로 고르고(새 키면 만듦) 쓰는 AI를 물어봄
-llmw link myapp --agents claude,gpt,gemini  # 같은 일을 묻지 않고 (스크립트·AI용)
-```
-
-`.llmw-link`, `AGENTS.md`의 `llmw` 블록, 필요하면 `CLAUDE.md` / `GEMINI.md` 포인터, 세션 시작 훅, [스킬 알림 훅](#문서별-스킬), [메모리 알림 훅](#기획을-ai-메모리-대신-위키에)을 만듭니다. 파일의 기존 내용은 건드리지 않고, `llmw unlink`로 되돌릴 수 있습니다.
 
 메뉴가 편하면 터미널에서 `llmw`만 치세요. 방향키와 Enter로 프로젝트 보기·만들기, 이 폴더 연결·끊기, AI 도구별 훅 켜기·끄기, `llmw upgrade`, 저장 기록 보기, 화면 언어 고르기, 뷰어 열기를 할 수 있습니다. 메뉴는 기획 문서를 고치지 않습니다. 터미널이 아닌 곳(AI 도구, 파이프)에서는 예전처럼 도움말을 찍습니다.
 
@@ -317,7 +319,7 @@ my-wiki/
 | 명령 | 하는 일 |
 | --- | --- |
 | `llmw init` | 코드 저장소를 묻기 방식으로 연결. `init --wiki [경로]`는 새 위키, `init --hooks`는 위키 저장소 자체의 훅 |
-| `llmw link <키> --agents claude,gpt,gemini` | 묻지 않는 `init` |
+| `llmw link <키> --agents claude,gpt,gemini,cursor,vscode [--mcp]` | 묻지 않는 `init` |
 | `llmw unlink` | `link` 되돌리기 |
 | `llmw upgrade [--dry-run] [--show]` | llmw 업데이트 뒤 `AGENTS.md`의 `llmw` 안내(누가 손댔으면 그대로 두고 알림)와 llmw 훅을 새로 쓰기 ([llmw 업데이트](#llmw-업데이트)) |
 | `llmw serve [--open]` | 읽기 전용 웹 뷰어 (아래) |

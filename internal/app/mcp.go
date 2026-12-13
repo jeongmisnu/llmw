@@ -19,7 +19,7 @@ import (
 )
 
 func init() {
-	register(command{name: "mcp", usage: "mcp [--read-only] [--wiki path] [-p key]",
+	register(command{name: "mcp", usage: "mcp [--read-only] [--repo folder] [--wiki path] [-p key]",
 		summary: "MCP server on stdin/stdout, so local-model apps can use the wiki", v1: true, run: cmdMCP})
 }
 
@@ -354,9 +354,18 @@ var mcpTools = []mcpTool{
 func cmdMCP(e *Env) int {
 	fs := newFlags(e, "mcp")
 	readOnly := fs.Bool("read-only", false, "offer only the reading tools")
+	repo := fs.String("repo", "", "start in this folder, as if the app had started the server there")
 	if args, err := parse(fs, e.Args); err != nil || len(args) > 0 {
 		fmt.Fprintln(e.Err, T("usage: llmw ")+T(lookup("mcp").usage))
 		return ExitUsage
+	}
+	// Cursor and VS Code do not say which folder they start a server in. llmw init writes
+	// --repo ${workspaceFolder} for them, so the server finds the folder's .llmw-link (SPEC-first-run).
+	// An app that leaves the variable as it is gets a note on standard error, and the server goes on.
+	if *repo != "" {
+		if err := os.Chdir(*repo); err != nil {
+			fmt.Fprintln(e.Err, "llmw mcp: --repo:", err)
+		}
 	}
 	s := &mcpServer{global: e.Global, readOnly: *readOnly, out: e.Out, log: e.Err}
 	if err := s.serve(mcpStdin); err != nil {
