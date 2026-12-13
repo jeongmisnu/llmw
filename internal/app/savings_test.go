@@ -30,7 +30,7 @@ func TestSavings(t *testing.T) {
 			t.Fatalf("new: %s", errw)
 		}
 	}
-	before := snapshot(t, w)
+	before := savingsSnapshot(t, w)
 	code, out, errw := run("--wiki", w, "-p", "aa", "--lang", "en", "savings", "-n", "6", "--verbose")
 	if code != ExitOK || !strings.Contains(out, "6 questions from aa + common") || !strings.Contains(out, "Tokens read:") || !strings.Contains(out, "answer line reached") {
 		t.Fatalf("savings: %d %q %q", code, out, errw)
@@ -39,7 +39,7 @@ func TestSavings(t *testing.T) {
 	if again != out {
 		t.Fatalf("결과가 매번 다름:\n%s\n---\n%s", out, again)
 	}
-	if after := snapshot(t, w); after != before {
+	if after := savingsSnapshot(t, w); after != before {
 		t.Fatalf("savings가 파일을 바꿈")
 	}
 	// --docs: 다른 폴더와 비교
@@ -53,7 +53,7 @@ func TestSavings(t *testing.T) {
 	}
 }
 
-func snapshot(t *testing.T, root string) string {
+func savingsSnapshot(t *testing.T, root string) string {
 	var b strings.Builder
 	filepath.Walk(root, func(p string, fi os.FileInfo, err error) error {
 		if err == nil && !fi.IsDir() {
