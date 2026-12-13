@@ -294,7 +294,7 @@ func cmdRenumber(e *Env) int {
 			return e.fail(fmt.Errorf(T("%s already exists"), newRel))
 		}
 	}
-	if err := os.WriteFile(abs, []byte(text), 0o644); err != nil {
+	if err := store.WriteFile(abs, []byte(text), 0o644); err != nil {
 		return e.fail(err)
 	}
 	if newAbs != abs {

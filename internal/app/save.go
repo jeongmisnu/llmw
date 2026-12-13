@@ -388,7 +388,7 @@ func writeFile(root, rel string, b []byte) error {
 	if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
 		return err
 	}
-	return os.WriteFile(full, b, 0o644)
+	return store.WriteFile(full, b, 0o644)
 }
 
 // restoreImages는 저장 n 때 문서 d(본문 body)가 가리키던 이미지 중 지금 없거나 달라진 것을 되돌린다.

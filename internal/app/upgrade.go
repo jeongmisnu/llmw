@@ -6,12 +6,12 @@ package app
 import (
 	"errors"
 	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/jeongmisnu/llmw/internal/i18n"
 	"github.com/jeongmisnu/llmw/internal/locate"
+	"github.com/jeongmisnu/llmw/internal/store"
 	"github.com/jeongmisnu/llmw/internal/wiki"
 )
 
@@ -164,7 +164,7 @@ func cmdUpgrade(e *Env) int {
 				fmt.Fprintf(e.Out, T("~ %s: old version, would update (--dry-run)\n"), t.label)
 				continue
 			}
-			if err := os.WriteFile(t.path, []byte(t.next), 0o644); err != nil {
+			if err := store.WriteFile(t.path, []byte(t.next), 0o644); err != nil {
 				return e.fail(err)
 			}
 			fmt.Fprintf(e.Out, T("~ %s: updated from an old version\n"), t.label)

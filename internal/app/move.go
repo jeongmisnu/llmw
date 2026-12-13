@@ -18,6 +18,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/jeongmisnu/llmw/internal/store"
 	"github.com/jeongmisnu/llmw/internal/wiki"
 )
 
@@ -384,7 +385,7 @@ func cmdMove(e *Env) int {
 		if im.copy {
 			b, err := os.ReadFile(src)
 			if err == nil {
-				err = os.WriteFile(dst, b, 0o644)
+				err = store.WriteFile(dst, b, 0o644)
 			}
 			if err != nil {
 				return e.fail(err)
@@ -414,7 +415,7 @@ func cmdMove(e *Env) int {
 	if err := os.MkdirAll(filepath.Dir(newAbs), 0o755); err != nil {
 		return e.fail(err)
 	}
-	if err := os.WriteFile(newAbs, []byte(text), 0o644); err != nil {
+	if err := store.WriteFile(newAbs, []byte(text), 0o644); err != nil {
 		return e.fail(err)
 	}
 	if err := os.Remove(filepath.Join(r.Root, filepath.FromSlash(p.oldRel))); err != nil {

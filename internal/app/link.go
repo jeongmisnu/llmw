@@ -16,6 +16,7 @@ import (
 
 	"github.com/jeongmisnu/llmw/internal/i18n"
 	"github.com/jeongmisnu/llmw/internal/locate"
+	"github.com/jeongmisnu/llmw/internal/store"
 	"github.com/jeongmisnu/llmw/internal/wiki"
 )
 
@@ -249,7 +250,7 @@ func writeIfChanged(e *Env, base, p, text string) error {
 		rel, _ := filepath.Rel(base, p)
 		fmt.Fprintln(e.Out, e.paint(e.Out).Yellow("~")+" "+filepath.ToSlash(rel))
 	}
-	return os.WriteFile(p, []byte(text), 0o644)
+	return store.WriteFile(p, []byte(text), 0o644)
 }
 
 func ensureImport(text string) string {

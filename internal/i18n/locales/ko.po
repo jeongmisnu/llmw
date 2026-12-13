@@ -1913,3 +1913,9 @@ msgstr "프리셋과 밝게·어둡게 (llmw theme과 같음)"
 
 msgid "theme: %s, %s. Reload the viewer to see it"
 msgstr "테마: %s, %s. 뷰어를 새로고침하면 보입니다"
+
+msgid "waiting: another llmw is writing to this wiki"
+msgstr "기다리는 중: 다른 llmw가 이 위키에 쓰고 있습니다"
+
+msgid "error: another llmw kept this wiki busy for %d seconds, so nothing was written. Run the same command again\n"
+msgstr "오류: 다른 llmw가 %d초 동안 이 위키에 쓰고 있어 아무것도 쓰지 않았습니다. 같은 명령을 다시 실행하세요\n"

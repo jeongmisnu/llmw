@@ -679,6 +679,8 @@ Order: check → index → record the changed documents as one save.
 Stops on errors such as broken links, missing fields, changes without history, missing images
 or images over the size limit (image_max_mb in .llmw/config, default 5 MB).
 Writing rule warnings are only reported.
+When several AI tools use the wiki at once, save and the other writing commands take turns
+(.llmw/lock). After 10 seconds of waiting llmw stops without writing (exit code 5).
 Saves go to .llmw/saves/ (what changed, when, why) and .llmw/objects/ (the contents)
 inside the wiki folder. Images (PNG, JPEG, GIF, WebP) are saved with the documents. llmw does not use git and sends nothing anywhere:
 your records stay on this computer.

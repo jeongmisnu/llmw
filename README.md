@@ -522,6 +522,7 @@ Your plans stay on your computer. `llmw` does not use git and never uploads anyt
 - `llmw status` shows what is not saved yet, `llmw diff` shows the changed lines, `llmw log --saves` lists the saves.
 - `llmw restore <ID> --save N` brings a document back as it was in save N (a deleted one by its path). Finished documents still need your approval.
 - Cloud AI sessions work on the wiki folder on your computer (connected to the session), not on a copy somewhere else.
+- Several AI tools or sessions can use the same wiki at once. Commands that write (`new`, `set`, `fix`, `save` and the others) take turns through a lock file, `.llmw/lock`, so numbers never clash and no change or history entry is lost. Reading never waits, and files are replaced whole, so a reader never sees half a document. If another `llmw` keeps the wiki busy for 10 seconds, the command writes nothing and exits with code 5; run it again.
 - `llmw save` refuses to run when the wiki sits inside the llmw source folder, and this repository's tests fail if any wiki other than the examples is added to it, so your records do not end up in the public llmw repository by mistake.
 
 **Moving from a git-managed wiki.** Run `llmw import-git` once, before the first `llmw save`: it reads the commit history and records each commit as a save (git is only read, remotes are never touched). After that you can delete the wiki's `.git` folder and any remote copy whenever you like.

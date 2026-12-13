@@ -10,9 +10,11 @@ import (
 	"regexp"
 	"runtime/debug"
 	"strings"
+	"time"
 
 	"github.com/jeongmisnu/llmw/internal/i18n"
 	"github.com/jeongmisnu/llmw/internal/locate"
+	"github.com/jeongmisnu/llmw/internal/store"
 	"github.com/jeongmisnu/llmw/internal/term"
 	"github.com/jeongmisnu/llmw/internal/wiki"
 )
@@ -38,6 +40,7 @@ const (
 	ExitFail           = 1 // 실행 실패 또는 check 경고
 	ExitUsage          = 2 // 사용법 오류
 	ExitNotImplemented = 3 // 아직 구현 전 명령
+	ExitBusy           = 5 // 다른 llmw가 위키에 쓰는 중이라 기다리다 멈춤 (아무것도 쓰지 않음)
 )
 
 // Env는 명령 하나가 받는 실행 환경.
@@ -47,7 +50,41 @@ type Env struct {
 	Err    io.Writer
 	Global Global
 	wrote  map[string]bool // writeIfChanged가 이미 알린 파일 (같은 파일을 두 번 알리지 않음)
+	lock   *wikiLock       // 쓰는 명령이면 open이 위키 쓰기 잠금을 잡는다 (SPEC-llmw-concurrency)
 }
+
+// writeCommands는 위키에 쓰는 명령. 위키를 읽기 전에 쓰기 잠금을 잡고 끝날 때 푼다.
+// 여러 AI가 동시에 써도 번호가 겹치거나 고친 내용·변경 이력이 사라지지 않게 한 번에 하나씩 돈다.
+// init은 질문을 기다리는 동안 다른 AI를 막지 않도록 빼고, 그 안의 link·project add도 open에서 잡지 않는다.
+var writeCommands = map[string]bool{"new": true, "note": true, "set": true, "supersede": true, "answer": true,
+	"fix": true, "attach": true, "move": true, "renumber": true, "revert": true, "ack": true, "restore": true,
+	"import": true, "import-git": true, "index": true, "save": true, "project": true, "link": true, "upgrade": true}
+
+// wikiLock은 명령 하나가 잡은 쓰기 잠금. Env를 복사해도 같은 잠금을 쓴다.
+type wikiLock struct {
+	held *store.Lock
+	root string
+}
+
+// lockWiki는 root 위키의 쓰기 잠금을 잡는다 (이미 잡았으면 그대로).
+func (e *Env) lockWiki(root string) error {
+	if e.lock == nil || e.lock.held != nil {
+		return nil
+	}
+	l, err := store.LockWiki(root, func() {
+		fmt.Fprintln(e.Err, T("waiting: another llmw is writing to this wiki"))
+	})
+	if errors.Is(err, store.ErrBusy) {
+		return errBusy
+	}
+	if err != nil {
+		return err
+	}
+	e.lock.held, e.lock.root = l, root
+	return nil
+}
+
+var errBusy = errors.New("busy")
 
 // Global은 어느 위치에 써도 되는 공통 옵션.
 type Global struct {
@@ -125,7 +162,12 @@ func Run(args []string, out, errw io.Writer) int {
 		printCommandHelp(out, c, g.NoColor)
 		return ExitOK
 	}
-	return c.run(&Env{Args: rest[1:], Out: out, Err: errw, Global: g})
+	e := &Env{Args: rest[1:], Out: out, Err: errw, Global: g}
+	if writeCommands[c.name] {
+		e.lock = &wikiLock{}
+		defer func() { e.lock.held.Unlock() }()
+	}
+	return c.run(e)
 }
 
 // langSource는 이번 실행의 출력 언어와 그 근거 (llmw where가 보여준다).
@@ -245,6 +287,9 @@ func (e *Env) open() (*locate.Result, *wiki.Wiki, error) {
 	if !locate.KeyExists(r.Root, r.Key) {
 		return nil, nil, fmt.Errorf(T("no project '%s' (%s). See `llmw project list`"), r.Key, r.KeyFrom)
 	}
+	if err := e.lockWiki(r.Root); err != nil {
+		return nil, nil, err
+	}
 	w, err := wiki.Load(r.Root)
 	if err != nil {
 		return nil, nil, err
@@ -254,6 +299,10 @@ func (e *Env) open() (*locate.Result, *wiki.Wiki, error) {
 
 func (e *Env) fail(err error) int {
 	p := e.paint(e.Err)
+	if errors.Is(err, errBusy) {
+		fmt.Fprint(e.Err, p.Label(fmt.Sprintf(T("error: another llmw kept this wiki busy for %d seconds, so nothing was written. Run the same command again\n"), int(store.LockWait/time.Second)), p.Red))
+		return ExitBusy
+	}
 	fmt.Fprint(e.Err, p.Label(fmt.Sprintf(T("error: %v\n"), err), p.Red))
 	return ExitFail
 }

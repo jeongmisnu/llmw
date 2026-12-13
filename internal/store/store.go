@@ -312,11 +312,7 @@ func (s *Store) Put(b []byte) (string, error) {
 	if err := zw.Close(); err != nil {
 		return "", err
 	}
-	tmp := p + ".tmp"
-	if err := os.WriteFile(tmp, buf.Bytes(), 0o644); err != nil {
-		return "", err
-	}
-	return h, os.Rename(tmp, p)
+	return h, WriteFile(p, buf.Bytes(), 0o644) // 같은 내용을 두 llmw가 동시에 넣어도 임시 파일이 겹치지 않는다
 }
 
 // Read는 해시의 내용을 읽는다.
