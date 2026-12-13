@@ -339,7 +339,7 @@ func glossarySynonyms(w *wiki.Wiki, scopes []*wiki.Scope) map[string][]string {
 	}
 	for _, s := range scopes {
 		for _, d := range s.Docs {
-			if b := filepath.Base(d.Path); b == "glossary.md" || b == "dictionary.md" {
+			if b := filepath.Base(d.Path); b == "glossary.md" || (b == "dictionary.md" && os.Getenv("LLMW_FIND_NODICT") != "1") {
 				files = append(files, filepath.Join(w.Root, filepath.FromSlash(d.Path)))
 			}
 		}
