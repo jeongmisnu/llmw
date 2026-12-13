@@ -6,10 +6,11 @@ package wiki
 
 import (
 	"fmt"
-	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/jeongmisnu/llmw/internal/store"
 )
 
 // RulePrefix는 작성 규칙 경고의 머리. save를 멈추지 않는다.
@@ -174,7 +175,7 @@ func alternativeProblems(body string) []string {
 // LoadGlossary는 쓰지 않는 말 → 대신 쓸 용어.
 func LoadGlossary(root string) map[string]string {
 	out := map[string]string{}
-	b, err := os.ReadFile(filepath.Join(root, "glossary.md"))
+	b, err := store.ReadFile(filepath.Join(root, "glossary.md"))
 	if err != nil {
 		return out
 	}

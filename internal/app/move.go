@@ -383,7 +383,7 @@ func cmdMove(e *Env) int {
 			return e.fail(err)
 		}
 		if im.copy {
-			b, err := os.ReadFile(src)
+			b, err := store.ReadFile(src)
 			if err == nil {
 				err = store.WriteFile(dst, b, 0o644)
 			}

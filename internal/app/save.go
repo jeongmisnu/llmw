@@ -234,7 +234,7 @@ func cmdDiff(e *Env) int {
 			b, err := st.Read(f.Hash)
 			return string(b), err
 		}
-		b, err := os.ReadFile(filepath.Join(r.Root, filepath.FromSlash(f.Path)))
+		b, err := store.ReadFile(filepath.Join(r.Root, filepath.FromSlash(f.Path)))
 		return string(b), err
 	}
 	if *saveN > 0 {
@@ -404,7 +404,7 @@ func restoreImages(e *Env, st *store.Store, w *wiki.Wiki, d *wiki.Doc, body stri
 		}
 		done[im.Path] = true
 		full := filepath.Join(w.Root, filepath.FromSlash(im.Path))
-		cur, err := os.ReadFile(full)
+		cur, err := store.ReadFile(full)
 		if err == nil && store.HashBytes(cur) == h {
 			continue
 		}

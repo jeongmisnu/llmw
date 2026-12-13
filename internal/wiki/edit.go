@@ -5,7 +5,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"os"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -59,7 +58,7 @@ func Template(root, kind string) (string, error) {
 	}
 	if root != "" {
 		UseLanguage(root)
-		if b, err := os.ReadFile(p); err == nil {
+		if b, err := store.ReadFile(p); err == nil {
 			return NormalizeNewlines(string(b)), nil
 		}
 	}

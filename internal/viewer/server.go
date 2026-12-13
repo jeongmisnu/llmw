@@ -400,7 +400,7 @@ func (s *Server) showScope(w http.ResponseWriter, key string) {
 		n := navOf(sc, key)
 		v.Title, v.Status, v.Summary = n.Title, n.Status, sc.Meta.Get("summary")
 		v.CodePath = sc.Meta.Get("code_path")
-		if text, err := os.ReadFile(filepath.Join(sc.Dir, "PROJECT.md")); err == nil {
+		if text, err := store.ReadFile(filepath.Join(sc.Dir, "PROJECT.md")); err == nil {
 			_, body := wiki.ParseFrontMatter(wiki.NormalizeNewlines(string(text)))
 			h, _ := Render(body, &linker{wk: wk, scope: key, dir: "projects/" + key})
 			v.Project = template.HTML(h)
@@ -649,7 +649,7 @@ func (s *Server) raw(w http.ResponseWriter, r *http.Request) {
 		notFound(w, rel)
 		return
 	}
-	b, err := os.ReadFile(real)
+	b, err := store.ReadFile(real)
 	if err != nil {
 		notFound(w, rel)
 		return
@@ -703,7 +703,7 @@ func (s *Server) image(w http.ResponseWriter, r *http.Request) {
 			notFound(w, rel)
 			return
 		}
-		if b, err = os.ReadFile(real); err != nil {
+		if b, err = store.ReadFile(real); err != nil {
 			notFound(w, rel)
 			return
 		}

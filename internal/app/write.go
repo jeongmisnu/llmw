@@ -566,7 +566,7 @@ func cmdHistory(e *Env) int {
 		return ExitOK
 	}
 	if *full {
-		b, _ := os.ReadFile(h.Path)
+		b, _ := store.ReadFile(h.Path)
 		fmt.Fprint(e.Out, string(b))
 		return ExitOK
 	}
