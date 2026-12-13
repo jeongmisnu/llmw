@@ -5,7 +5,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"os"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -15,6 +14,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/jeongmisnu/llmw/internal/i18n"
+	"github.com/jeongmisnu/llmw/internal/store"
 )
 
 // Kind는 `new`로 만드는 문서 종류.
@@ -58,7 +58,7 @@ func Template(root, kind string) (string, error) {
 	}
 	if root != "" {
 		UseLanguage(root)
-		if b, err := os.ReadFile(p); err == nil {
+		if b, err := store.ReadFile(p); err == nil {
 			return NormalizeNewlines(string(b)), nil
 		}
 	}
@@ -255,7 +255,7 @@ func (w *Wiki) ReadDoc(d *Doc) (string, error) {
 
 // WriteDoc은 문서 파일을 쓴다.
 func (w *Wiki) WriteDoc(d *Doc, text string) error {
-	return os.WriteFile(filepath.Join(w.Root, filepath.FromSlash(d.Path)), []byte(text), 0o644)
+	return store.WriteFile(filepath.Join(w.Root, filepath.FromSlash(d.Path)), []byte(text), 0o644)
 }
 
 // Section은 본문에서 `## name` 섹션의 내용(제목 제외)을 돌려준다.

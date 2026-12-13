@@ -88,7 +88,7 @@ func Open(root string) (*Store, error) {
 		if err != nil {
 			continue
 		}
-		b, err := os.ReadFile(s.dir(SavesDir, name))
+		b, err := ReadFile(s.dir(SavesDir, name))
 		if err != nil {
 			return nil, err
 		}
@@ -199,7 +199,7 @@ const DefaultImageMaxMB = 5
 // ImageMaxBytes는 root 위키의 이미지 하나 크기 한도 (바이트).
 func ImageMaxBytes(root string) int64 {
 	mb := int64(DefaultImageMaxMB)
-	if b, err := os.ReadFile(filepath.Join(root, Dir, "config")); err == nil {
+	if b, err := ReadFile(filepath.Join(root, Dir, "config")); err == nil {
 		for _, line := range strings.Split(string(b), "\n") {
 			k, v, ok := strings.Cut(strings.SplitN(line, "#", 2)[0], ":")
 			if ok && strings.TrimSpace(k) == "image_max_mb" {
@@ -246,7 +246,7 @@ func (s *Store) Scan() (map[string]string, error) {
 		if !d.Type().IsRegular() || !Tracked(rel) {
 			return nil
 		}
-		b, err := os.ReadFile(p)
+		b, err := ReadFile(p)
 		if err != nil {
 			return err
 		}
@@ -312,11 +312,7 @@ func (s *Store) Put(b []byte) (string, error) {
 	if err := zw.Close(); err != nil {
 		return "", err
 	}
-	tmp := p + ".tmp"
-	if err := os.WriteFile(tmp, buf.Bytes(), 0o644); err != nil {
-		return "", err
-	}
-	return h, os.Rename(tmp, p)
+	return h, WriteFile(p, buf.Bytes(), 0o644) // 같은 내용을 두 llmw가 동시에 넣어도 임시 파일이 겹치지 않는다
 }
 
 // Read는 해시의 내용을 읽는다.
@@ -344,7 +340,7 @@ func (s *Store) Commit(files []File, meta Save, read func(path string) ([]byte, 
 		return nil, nil
 	}
 	if read == nil {
-		read = func(p string) ([]byte, error) { return os.ReadFile(filepath.Join(s.Root, filepath.FromSlash(p))) }
+		read = func(p string) ([]byte, error) { return ReadFile(filepath.Join(s.Root, filepath.FromSlash(p))) }
 	}
 	sv := &Save{Date: meta.Date, By: meta.By, Message: oneLine(meta.Message), Source: meta.Source, Approved: meta.Approved}
 	if sv.Date == "" {
@@ -462,7 +458,7 @@ func parseSave(text string) (*Save, error) {
 func SourceGuard(root string) error {
 	dir, _ := filepath.Abs(root)
 	for {
-		b, err := os.ReadFile(filepath.Join(dir, "go.mod"))
+		b, err := ReadFile(filepath.Join(dir, "go.mod"))
 		if err == nil && strings.HasPrefix(strings.TrimSpace(string(b)), "module github.com/jeongmisnu/llmw") {
 			return fmt.Errorf("%s", dir)
 		}

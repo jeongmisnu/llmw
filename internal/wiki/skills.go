@@ -11,10 +11,11 @@ package wiki
 
 import (
 	"fmt"
-	"os"
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/jeongmisnu/llmw/internal/store"
 )
 
 const (
@@ -37,7 +38,7 @@ func registry(m Meta) map[string][]string {
 func (w *Wiki) commonSkills() map[string][]string {
 	if w.commonReg == nil {
 		w.commonReg = map[string][]string{}
-		if b, err := os.ReadFile(filepath.Join(w.Root, ".llmw", "config")); err == nil {
+		if b, err := store.ReadFile(filepath.Join(w.Root, ".llmw", "config")); err == nil {
 			m, _ := ParseFrontMatter("---\n" + NormalizeNewlines(string(b)) + "\n---\n")
 			w.commonReg = registry(m)
 		}

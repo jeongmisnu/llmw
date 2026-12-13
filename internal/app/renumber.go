@@ -47,7 +47,7 @@ func sameIDFiles(root, scopeDir, folder, id string) ([]string, error) {
 		if strings.HasPrefix(base, "_") || strings.HasPrefix(base, ".") {
 			continue
 		}
-		b, err := os.ReadFile(f)
+		b, err := store.ReadFile(f)
 		if err != nil {
 			return nil, err
 		}
@@ -231,7 +231,7 @@ func cmdRenumber(e *Env) int {
 		return ExitOK
 	}
 
-	b, err := os.ReadFile(abs)
+	b, err := store.ReadFile(abs)
 	if err != nil {
 		return e.fail(err)
 	}
@@ -294,7 +294,7 @@ func cmdRenumber(e *Env) int {
 			return e.fail(fmt.Errorf(T("%s already exists"), newRel))
 		}
 	}
-	if err := os.WriteFile(abs, []byte(text), 0o644); err != nil {
+	if err := store.WriteFile(abs, []byte(text), 0o644); err != nil {
 		return e.fail(err)
 	}
 	if newAbs != abs {
