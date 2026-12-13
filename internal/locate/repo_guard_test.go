@@ -29,7 +29,8 @@ func TestNoPersonalWikiInRepo(t *testing.T) {
 		case ".git", "dist", "node_modules":
 			return filepath.SkipDir
 		case "saves", "objects":
-			if filepath.Base(filepath.Dir(p)) == MarkerDir {
+			// testdata/compat: 공개 llmw로 만든 시험용 위키의 저장 기록 (업그레이드 회귀 시험, 내용은 지어낸 예시)
+			if filepath.Base(filepath.Dir(p)) == MarkerDir && !strings.Contains("/"+rel+"/", "/testdata/compat/") {
 				t.Errorf("llmw 저장 기록이 저장소 안에 있음: %s (개인 기록일 수 있음, 지우세요)", rel)
 			}
 		}
