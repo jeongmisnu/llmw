@@ -27,6 +27,7 @@ A small CLI that gives AI coding tools a memory of your plans and decisions.
 - [Viewing the wiki in a browser](#viewing-the-wiki-in-a-browser)
 - [Images in documents](#images-in-documents)
 - [Hooks](#hooks)
+- [Using a local LLM](#using-a-local-llm)
 - [Skills per document](#skills-per-document)
 - [Keeping plans out of AI memory](#keeping-plans-out-of-ai-memory)
 - [Safety for finished documents](#safety-for-finished-documents)
@@ -175,22 +176,24 @@ Session start hooks work on Windows as well (see [Hooks](#hooks)).
 
 ## Quick start
 
-**1. Create a wiki** (a new folder of its own, outside any code repository):
+**1. In your code repository, run `llmw init`.** The first time, that is all:
 
 ```sh
-llmw init --wiki ~/my-wiki
-cd ~/my-wiki && llmw save -m "new wiki"
+cd ~/code/myapp
+llmw init
+```
+
+It asks a few questions, and Enter takes the default each time: where to make the wiki (`~/llm-wiki`), the project (named after the folder), the AI tools you use (Claude Code, Codex, Gemini CLI, Cursor, VS Code; the ones found on your computer are picked), and whether they should also use the wiki through MCP (`llmw mcp`). Then it lists every file it will write and asks before writing any. At the end it shows what you got: the wiki, the project, what each tool is connected with, and what to do next.
+
+In the repository it writes `.llmw-link`, an `llmw` block in `AGENTS.md`, `CLAUDE.md` / `GEMINI.md` pointers as needed, the session start hooks, the [skill reminder hooks](#skills-per-document), the [memory reminder hooks](#keeping-plans-out-of-ai-memory) and, with MCP, the `llmw` server in each tool's project settings (`.mcp.json`, `.codex/config.toml`, `.gemini/settings.json`, `.cursor/mcp.json`, `.vscode/mcp.json`). Existing content in those files is left alone, settings in your home folder are not changed, and `llmw unlink` removes it all again.
+
+**2. More repositories or wikis.** Run `llmw init` in each repository and pick a project by number, or type a new key. Without questions (for scripts and AI):
+
+```sh
+llmw link myapp --agents claude,cursor --mcp
+llmw init --wiki ~/my-wiki                  # a wiki somewhere else, made on its own
 llmw project add myapp "My App"
 ```
-
-**2. Link a code repository to a wiki project** (run inside the code repository):
-
-```sh
-llmw init                                   # pick a project by number or key (a new key creates it), then your AIs
-llmw link myapp --agents claude,gpt,gemini  # same thing, no questions (for scripts and AI)
-```
-
-This writes `.llmw-link`, an `llmw` block in `AGENTS.md`, `CLAUDE.md` / `GEMINI.md` pointers as needed, the session start hooks, the [skill reminder hooks](#skills-per-document) and the [memory reminder hooks](#keeping-plans-out-of-ai-memory). `llmw unlink` removes them again. Existing content in those files is left alone.
 
 Prefer menus? Type just `llmw` in a terminal: arrow keys and Enter to list and create projects, link or unlink this folder, turn hooks on or off per AI tool, run `llmw upgrade`, look at the save history, pick the screen language and open the viewer. The menu never edits plan documents. When `llmw` is not run in a terminal (an AI tool or a pipe), it prints the help as before.
 
@@ -268,6 +271,7 @@ my-wiki/
 | Command | What it does |
 | --- | --- |
 | `llmw guide [adr\|q\|spec\|plan\|log\|rules]` | Short usage guide for AI (about 700 tokens), section lists per document type, writing rules |
+| `llmw mcp [--read-only]` | MCP server for apps that run a local model ([details](#apps-without-a-shell-llmw-mcp)) |
 | `llmw context [--budget N] [--full] [--json]` | Session start context within a token budget (default 1,500): confirmed decisions, rejected options, open questions, next steps |
 | `llmw where` | Which wiki root and project key were found, and why |
 | `llmw status` | Drafts, open questions, warnings, fixes awaiting your acknowledgement, unsaved changes |
@@ -319,7 +323,7 @@ my-wiki/
 | Command | What it does |
 | --- | --- |
 | `llmw init` | Link a code repository interactively. `init --wiki [path]` creates a new wiki; `init --hooks` adds hooks to the wiki repo itself |
-| `llmw link <key> --agents claude,gpt,gemini` | Non-interactive `init` |
+| `llmw link <key> --agents claude,gpt,gemini,cursor,vscode [--mcp]` | Non-interactive `init` |
 | `llmw unlink` | Undo `link` |
 | `llmw upgrade [--dry-run] [--show]` | After updating llmw, update the `llmw` text in `AGENTS.md` (unless someone edited it) and the llmw hooks ([Updating llmw](#updating-llmw)) |
 | `llmw serve [--open]` | Read-only web viewer (below) |
@@ -481,6 +485,75 @@ There is no command for the wiki folder: open the three hook files and delete th
 
 ---
 
+## Using a local LLM
+
+llmw never calls an AI and sends nothing anywhere. The wiki is read by whichever AI tool you run in the repository. If that tool runs on a local model (Ollama, LM Studio, vLLM or any OpenAI-compatible server on your own machine or network), your plans never leave it.
+
+### Codex with a local model
+
+Codex can run on a local model, and `llmw link --agents gpt` already sets up Codex (`AGENTS.md` and the hooks in `.codex/hooks.json`). So this works today:
+
+```sh
+llmw link myapp --agents gpt   # or pick Codex in llmw init
+ollama pull gpt-oss:20b
+codex --oss -m gpt-oss:20b     # Codex on Ollama
+```
+
+For LM Studio, vLLM or another OpenAI-compatible server, add it as a model provider in `~/.codex/config.toml` (see the Codex and Ollama documentation). Trust the hooks in `/hooks` as usual. The session start hook then hands the wiki summary to the local model, exactly as with a hosted one.
+
+### Tips for smaller models
+
+- Give the model a context window of at least 32k tokens (Codex asks for 64k). Ollama's default is much smaller.
+- The model has to follow `AGENTS.md` and call shell commands on its own. Models made for tool use and coding do this best. Check with "What has been decided for this project?" in a new session.
+- The start summary is kept to about 1,500 tokens, so it costs a small model little.
+
+### Apps without a shell: `llmw mcp`
+
+Chat apps such as LM Studio, Goose or Continue cannot run `llmw` in a shell, but they can use MCP servers. `llmw mcp` is one: the app starts it and the model calls its tools, which cover every llmw command.
+
+| Tool | Runs |
+| --- | --- |
+| `llmw_context` | `llmw context`: the summary to read first |
+| `llmw_find`, `llmw_show`, `llmw_list` | `llmw find`, `llmw show [--full]`, `llmw ls` |
+| `llmw_status`, `llmw_guide` | `llmw status`, `llmw guide [kind]` |
+| `llmw_note`, `llmw_new` | `llmw note` (a quick draft), `llmw new` |
+| `llmw_set`, `llmw_fix`, `llmw_save` | `llmw set`, `llmw fix`, `llmw save` |
+| `llmw_run` | any other command: `supersede`, `answer`, `move`, `log`, `history`... |
+
+So a model in a chat app works with the wiki exactly like an AI tool with a shell, and the same guards hold: a finished document changes only with your own words in `approved` (`--approved`). Only `serve` and `mcp` itself are not available. `llmw mcp --read-only` offers reading only.
+
+Apps usually start MCP servers outside your repository, so give the wiki and the project. LM Studio (`mcp.json`), and most apps that use the same format:
+
+```json
+{
+  "mcpServers": {
+    "llmw": { "command": "llmw", "args": ["mcp", "--wiki", "/path/to/llm-wiki", "-p", "myapp"] }
+  }
+}
+```
+
+OpenCode (`opencode.json`):
+
+```json
+{
+  "mcp": {
+    "llmw": { "type": "local", "command": ["llmw", "mcp", "--wiki", "/path/to/llm-wiki", "-p", "myapp"] }
+  }
+}
+```
+
+Codex (`~/.codex/config.toml`):
+
+```toml
+[mcp_servers.llmw]
+command = "llmw"
+args = ["mcp", "--wiki", "/path/to/llm-wiki", "-p", "myapp"]
+```
+
+If `llmw` is not on the app's `PATH`, write its full path as the command. Ask "What has been decided for this project?" to check: the model should call `llmw_context`.
+
+---
+
 ## Skills per document
 
 Some documents are best handled with a particular skill of your AI tool: a design skill for UI specs, a review skill for security decisions. Register the skills a project uses once, under short IDs, in the front matter of `projects/<key>/PROJECT.md`, and put the ID in each document:
@@ -569,7 +642,7 @@ Documents are meant to read the same to any AI. `llmw guide rules` has the full 
 
 ## Roadmap
 
-- Local LLMs: let local models in agent tools such as Aider, OpenCode, Continue or Goose use `llmw`, with a shorter guide and context for smaller models
+- Local LLMs: more agent tools (such as `llmw link --agents opencode`). See [Using a local LLM](#using-a-local-llm) for what works today
 - Install with Homebrew (`brew install`) and winget: each release already carries the formula and manifests
 
 ---
