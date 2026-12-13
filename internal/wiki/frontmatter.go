@@ -67,16 +67,19 @@ func ParseFrontMatter(text string) (Meta, string) {
 	}
 	end += 3
 	for _, line := range strings.Split(text[3:end], "\n") {
-		if i := strings.Index(line, "#"); i >= 0 {
-			line = line[:i]
-		}
 		line = strings.TrimRightFunc(line, unicode.IsSpace)
+		if strings.HasPrefix(strings.TrimSpace(line), "#") {
+			continue
+		}
 		key, value, ok := strings.Cut(line, ":")
 		if !ok {
 			continue
 		}
-		key, value = strings.TrimSpace(key), strings.TrimSpace(value)
-		if strings.HasPrefix(value, "[") && strings.HasSuffix(value, "]") {
+		key = strings.TrimSpace(key)
+		value, _, quoted := splitValue(value)
+		if quoted {
+			meta[key] = Value{Str: value}
+		} else if strings.HasPrefix(value, "[") && strings.HasSuffix(value, "]") {
 			inner := ""
 			if len(value) >= 2 {
 				inner = value[1 : len(value)-1]

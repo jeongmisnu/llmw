@@ -24,6 +24,9 @@ type updateCheck struct {
 	Behind                   int
 	Head, HeadDate, HeadMsg  string
 	Error                    string
+	// 릴리스 판끼리 견줬을 때 (Release가 참): 가장 새 릴리스의 태그·날짜·주소
+	Release                 bool
+	NewTag, NewDate, NewURL string
 }
 
 type settingsView struct {
@@ -32,6 +35,8 @@ type settingsView struct {
 	LastSave                 *saveRow
 	Update                   updateCheck
 	Source                   string
+	Release                  bool // 릴리스 판 (업데이트 안내를 릴리스 페이지로)
+	ReleasesPage             string
 }
 
 // buildCommit은 버전 문자열에서 커밋 부분 (예: "c7455db-dirty" → "c7455db"). 커밋이 아니면 "".
@@ -69,11 +74,56 @@ func getJSON(ctx context.Context, u string, out any) error {
 	return json.NewDecoder(res.Body).Decode(out)
 }
 
-// checkUpdate는 공개 저장소 main의 최신 커밋과 지금 버전을 견준다.
+// ReleasesPage는 사용자가 새 llmw를 받는 곳.
+const ReleasesPage = "https://github.com/jeongmisnu/llmw/releases"
+
+// checkUpdate는 새 llmw가 있는지 본다. 릴리스 판이면 GitHub 릴리스와 SemVer로 견주고
+// (지금이 프리릴리스면 프리릴리스까지, 정식이면 정식만), 개발 빌드면 main 최신 커밋과 견준다.
 func checkUpdate(ctx context.Context, version string) updateCheck {
-	u := updateCheck{Checked: true}
 	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
+	if mine, ok := releaseVersion(version); ok {
+		return checkRelease(ctx, mine)
+	}
+	return checkCommit(ctx, version)
+}
+
+func checkRelease(ctx context.Context, mine semver) updateCheck {
+	u := updateCheck{Checked: true, Release: true}
+	var rels []struct {
+		Tag        string `json:"tag_name"`
+		Draft      bool   `json:"draft"`
+		Prerelease bool   `json:"prerelease"`
+		Published  string `json:"published_at"`
+		URL        string `json:"html_url"`
+	}
+	if err := getJSON(ctx, UpdateAPI+"/releases?per_page=30", &rels); err != nil {
+		u.Error = err.Error()
+		return u
+	}
+	best, found := mine, false
+	for _, r := range rels {
+		v, ok := parseSemver(r.Tag)
+		if !ok || r.Draft || (v.prerelease() && !mine.prerelease()) || !best.less(v) {
+			continue
+		}
+		best, found = v, true
+		u.NewTag, u.NewURL = r.Tag, r.URL
+		u.NewDate = ""
+		if len(r.Published) >= 10 {
+			u.NewDate = r.Published[:10]
+		}
+	}
+	u.Latest = !found
+	if u.NewURL == "" {
+		u.NewURL = ReleasesPage
+	}
+	return u
+}
+
+// checkCommit은 공개 저장소 main의 최신 커밋과 지금 버전(개발 빌드의 커밋)을 견준다.
+func checkCommit(ctx context.Context, version string) updateCheck {
+	u := updateCheck{Checked: true}
 	var head struct {
 		SHA    string `json:"sha"`
 		Commit struct {
@@ -122,7 +172,10 @@ func (s *Server) settings(w http.ResponseWriter, r *http.Request) {
 	if wk == nil {
 		return
 	}
-	v := settingsView{Version: s.Version, Lang: i18n.Lang(), Root: s.Root, Source: "https://github.com/jeongmisnu/llmw"}
+	v := settingsView{Version: s.Version, Lang: i18n.Lang(), Root: s.Root, Source: "https://github.com/jeongmisnu/llmw", ReleasesPage: ReleasesPage}
+	if _, ok := releaseVersion(s.Version); ok {
+		v.Release = true
+	}
 	if exe, err := os.Executable(); err == nil {
 		v.Exe = exe
 	}

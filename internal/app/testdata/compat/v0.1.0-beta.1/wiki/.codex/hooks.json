@@ -1,0 +1,40 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "R=\"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\"; for c in \"$R/cli/bin/llmw\" llmw; do command -v \"$c\" >/dev/null 2>&1 && exec \"$c\" skill --hook; done; true",
+            "commandWindows": "if exist \"cli\\bin\\llmw.cmd\" (call \"cli\\bin\\llmw.cmd\" skill --hook) else (where llmw >nul 2>nul && llmw skill --hook || exit /b 0)",
+            "timeout": 10,
+            "type": "command"
+          }
+        ],
+        "matcher": "Bash|apply_patch"
+      },
+      {
+        "hooks": [
+          {
+            "command": "R=\"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\"; for c in \"$R/cli/bin/llmw\" llmw; do command -v \"$c\" >/dev/null 2>&1 && exec \"$c\" memory --hook; done; true",
+            "commandWindows": "if exist \"cli\\bin\\llmw.cmd\" (call \"cli\\bin\\llmw.cmd\" memory --hook) else (where llmw >nul 2>nul && llmw memory --hook || exit /b 0)",
+            "timeout": 10,
+            "type": "command"
+          }
+        ],
+        "matcher": "apply_patch|Bash"
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "command": "R=\"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\"; for c in \"$R/cli/bin/llmw\" llmw; do command -v \"$c\" >/dev/null 2>&1 && exec \"$c\" context --hook; done; true",
+            "commandWindows": "if exist \"cli\\bin\\llmw.cmd\" (call \"cli\\bin\\llmw.cmd\" context --hook) else (where llmw >nul 2>nul && llmw context --hook || exit /b 0)",
+            "timeout": 10,
+            "type": "command"
+          }
+        ]
+      }
+    ]
+  }
+}

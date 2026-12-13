@@ -1913,3 +1913,21 @@ msgstr "프리셋과 밝게·어둡게 (llmw theme과 같음)"
 
 msgid "theme: %s, %s. Reload the viewer to see it"
 msgstr "테마: %s, %s. 뷰어를 새로고침하면 보입니다"
+
+msgid "this wiki uses file format %d, written by a newer llmw. This llmw (%s) knows format %d, so it only reads this wiki. Update llmw, then run the command again"
+msgstr "이 위키는 더 새 llmw가 쓴 파일 형식 %d입니다. 지금 llmw(%s)는 형식 %d까지만 알아서 이 위키를 읽기만 합니다. llmw를 업데이트한 뒤 다시 실행하세요"
+
+msgid "A new llmw is available: %s (%s)."
+msgstr "새 llmw가 나왔어요: %s (%s)."
+
+msgid "release notes and downloads"
+msgstr "릴리스 노트와 내려받기"
+
+msgid "Reads the list of published llmw releases from GitHub. Nothing from the wiki is sent."
+msgstr "GitHub에서 공개된 llmw 릴리스 목록을 읽어요. 위키 내용은 보내지 않아요."
+
+msgid "Download the new llmw for this computer from the release page and put it in place of the old one:"
+msgstr "릴리스 페이지에서 이 컴퓨터에 맞는 새 llmw를 받아 옛 llmw 자리에 넣어요:"
+
+msgid "%s: %s is cut at ' #' (the rest is read as a comment) → llmw set %s %s=\"%s %s\""
+msgstr "%s: %s가 ' #'에서 잘립니다 (뒷부분은 주석으로 읽힘) → llmw set %s %s=\"%s %s\""

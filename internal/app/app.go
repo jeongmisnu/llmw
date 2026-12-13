@@ -125,7 +125,11 @@ func Run(args []string, out, errw io.Writer) int {
 		printCommandHelp(out, c, g.NoColor)
 		return ExitOK
 	}
-	return c.run(&Env{Args: rest[1:], Out: out, Err: errw, Global: g})
+	env := &Env{Args: rest[1:], Out: out, Err: errw, Global: g}
+	if err := formatGuard(c.name, env); err != nil {
+		return env.fail(err)
+	}
+	return c.run(env)
 }
 
 // langSource는 이번 실행의 출력 언어와 그 근거 (llmw where가 보여준다).
