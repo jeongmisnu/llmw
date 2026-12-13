@@ -1,4 +1,5 @@
 import { LANGS, T, useLang } from './i18n.jsx';
+import { ThemeSwitch } from './theme.jsx';
 
 export const REPO = 'https://github.com/jeongmisnu/llmw';
 
@@ -67,6 +68,7 @@ export default function Layout({ page, children }) {
           <div className="right">
             <a className="gh" href={REPO}>GitHub</a>
             <LangSwitch />
+            <ThemeSwitch />
           </div>
         </div>
       </header>
