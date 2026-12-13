@@ -444,6 +444,40 @@ Examples:
   llmw note --q "Do we support offline mode?"
   git log -1 --format=%B | llmw note "Release notes format" -
 
+== savings
+llmw savings — how many tokens llmw saves on your own wiki (estimate, no LLM)
+
+Usage:
+  llmw savings [-n N] [--docs <folder>] [--verbose]
+
+Options:
+  -n N              number of questions (default 20)
+  --docs <folder>   compare with these files (e.g. your repository's docs/) instead of the
+                    wiki's own files
+  --verbose         print every question and how much each side read
+
+Replays the same questions two ways and compares how much text an AI would read. Nothing
+calls an LLM, nothing is sent anywhere, and no file changes. The same wiki always gives
+the same result.
+
+  questions        taken from your current project and common: a body line, and two words
+                   from it that appear in a few documents (the line is the answer)
+  without llmw     grep for both words, then open the best matching file 40 lines at a time
+                   (up to 3 files) until the answer line shows up
+  with llmw        llmw find with the two words; if the answer line is not there, llmw show;
+                   if still not, the same grep and file reads. llmw context is added once
+                   per 5 questions (what an AI reads when a session starts)
+
+Tokens are estimated (Hangul and Han: 1 character ≈ 1 token, other text: 4 characters ≈
+1 token). Only the reading done to find answers is counted, not the fixed part of every
+session (system prompt, tool descriptions). A real AI words its searches differently,
+so treat the percentage as a guide, not a measurement.
+
+Examples:
+  llmw savings
+  llmw savings --docs docs/ --verbose
+  llmw savings -p myapp -n 50
+
 == guide
 llmw guide — a short guide for AI
 

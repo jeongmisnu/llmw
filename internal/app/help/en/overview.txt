@@ -26,6 +26,7 @@ Browsing
   log         decision history, or one document's lineage
   path        a document's file path
   context     the summary an AI gets when a session starts
+  savings     estimate how many tokens llmw saves on your wiki (no LLM)
   skill       skills registered for the project, or a document's skills
   memory      which files count as AI memory (the memory reminder hook)
 

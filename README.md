@@ -265,6 +265,7 @@ my-wiki/
 | `llmw path <ID>` | File path of a document |
 | `llmw skill [<ID>...]` | Skills registered for the scope, or the skills of documents (below) |
 | `llmw memory` | Files counted as AI memory, and the memory/wiki boundary ([below](#keeping-plans-out-of-ai-memory)) |
+| `llmw savings [--docs <folder>]` | Estimate how many tokens llmw saves the AI on your own wiki (replays the same questions with grep and file reads vs. llmw; no LLM) |
 
 **Write**
 

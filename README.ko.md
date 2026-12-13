@@ -262,6 +262,7 @@ my-wiki/
 | `llmw path <ID>` | 문서 파일 경로 |
 | `llmw skill [<ID>...]` | 범위에 등록된 스킬, 또는 문서의 스킬 (아래) |
 | `llmw memory` | AI 메모리로 보는 파일과 메모리·위키 경계 ([아래](#기획을-ai-메모리-대신-위키에)) |
+| `llmw savings [--docs <폴더>]` | 내 위키에서 llmw가 AI가 읽는 토큰을 얼마나 줄이는지 추정 (같은 질문을 grep·파일 읽기와 llmw로 재현, LLM 안 씀) |
 
 **쓰기**
 

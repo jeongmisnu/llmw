@@ -1913,3 +1913,54 @@ msgstr "프리셋과 밝게·어둡게 (llmw theme과 같음)"
 
 msgid "theme: %s, %s. Reload the viewer to see it"
 msgstr "테마: %s, %s. 뷰어를 새로고침하면 보입니다"
+
+msgid "savings [-n N] [--docs <folder>] [--verbose]"
+msgstr "savings [-n N] [--docs <폴더>] [--verbose]"
+
+msgid "estimate how many tokens llmw saves on your own wiki (no LLM, nothing sent)"
+msgstr "내 위키에서 llmw가 줄이는 토큰 추정 (LLM 안 씀, 밖으로 안 보냄)"
+
+msgid "Not enough text to measure yet (%d questions found, need %d). Try again when the wiki has more documents.\n"
+msgstr "아직 잴 만큼 글이 없어요 (질문 %d개, %d개 필요). 문서가 더 쌓이면 다시 해 보세요.\n"
+
+msgid "no .md or .txt files in %s"
+msgstr "%s에 .md나 .txt 파일이 없음"
+
+msgid "without"
+msgstr "llmw 없이"
+
+msgid "this wiki's own files"
+msgstr "위키 파일 그대로"
+
+msgid "%d questions from %s (%d documents), replayed without an LLM\n\n"
+msgstr "질문 %d개, 범위 %s (문서 %d개), LLM 없이 재현\n\n"
+
+msgid "without llmw"
+msgstr "llmw 없이"
+
+msgid "with llmw"
+msgstr "llmw로"
+
+msgid "read per question"
+msgstr "질문당 읽은 양"
+
+msgid "tokens, all questions"
+msgstr "토큰, 질문 전체"
+
+msgid "tool calls"
+msgstr "도구 호출"
+
+msgid "answer line reached"
+msgstr "답 줄에 닿음"
+
+msgid "Tokens read: %d%% fewer with llmw (estimate)"
+msgstr "읽은 토큰: llmw로 %d%% 줄음 (추정)"
+
+msgid "Tokens read: %d%% more with llmw (estimate)"
+msgstr "읽은 토큰: llmw로 %d%% 늘어남 (추정)"
+
+msgid "Compared with: %s. llmw side includes llmw context once per %d questions.\n"
+msgstr "비교 대상: %s. llmw 쪽에는 질문 %d개마다 llmw context 한 번이 들어 있어요.\n"
+
+msgid "Only what the AI reads to find answers is counted, not the fixed part of each session. How it works: llmw savings --help"
+msgstr "AI가 답을 찾으려고 읽은 양만 셌고, 세션마다 고정으로 드는 부분은 빼요. 재는 방법: llmw savings --help"
