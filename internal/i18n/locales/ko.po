@@ -1931,3 +1931,102 @@ msgstr "릴리스 페이지에서 이 컴퓨터에 맞는 새 llmw를 받아 옛
 
 msgid "%s: %s is cut at ' #' (the rest is read as a comment) → llmw set %s %s=\"%s %s\""
 msgstr "%s: %s가 ' #'에서 잘립니다 (뒷부분은 주석으로 읽힘) → llmw set %s %s=\"%s %s\""
+
+msgid "import <folder|file|zip> [--plan file] | import --apply [--plan file]"
+msgstr "import <폴더|파일|zip> [--plan 파일] | import --apply [--plan 파일]"
+
+msgid "bring existing Markdown docs (README, docs/, a Notion export) into the wiki: preview first, then --apply"
+msgstr "이미 쓰던 Markdown 문서(README, docs/, 노션 내보내기)를 위키로 가져오기: 먼저 미리보기, 그다음 --apply"
+
+msgid "%s: give a folder, a Markdown file (.md) or a .zip export"
+msgstr "%s: 폴더, Markdown 파일(.md), 또는 내보내기 .zip을 주세요"
+
+msgid "table (CSV): not imported. Notion also exports each row as its own page"
+msgstr "표(CSV): 가져오지 않습니다. 노션은 각 행을 따로 페이지로도 내보냅니다"
+
+msgid "an llmw wiki"
+msgstr "llmw 위키"
+
+msgid "%s is an llmw wiki. Give the folder of the documents to bring in"
+msgstr "%s는 llmw 위키입니다. 가져올 문서가 있는 폴더를 주세요"
+
+msgid "%s is inside the wiki. Give the folder of the documents to bring in"
+msgstr "%s는 위키 안에 있습니다. 가져올 문서가 있는 폴더를 주세요"
+
+msgid "llmw import plan. Change kind (spec plan adr q skip), name or title, then run: llmw import --apply"
+msgstr "llmw import 계획. 종류(spec plan adr q skip)·이름·제목을 고친 뒤 실행: llmw import --apply"
+
+msgid "no import plan at %s. Run llmw import <folder|file|zip> first"
+msgstr "%s에 가져오기 계획이 없습니다. 먼저 llmw import <폴더|파일|zip>을 실행하세요"
+
+msgid "%s line %d: needs 6 columns separated by tabs (kind name title source lines hash)"
+msgstr "%s %d번째 줄: 탭으로 나눈 열 6개가 있어야 합니다 (kind name title source lines hash)"
+
+msgid "%s line %d: kind must be one of %s"
+msgstr "%s %d번째 줄: 종류는 %s 중 하나여야 합니다"
+
+msgid "%s: the '# from' or '# scope' line is missing"
+msgstr "%s: '# from' 또는 '# scope' 줄이 없습니다"
+
+msgid "import preview: %s → %s (nothing is written to the wiki yet)\n"
+msgstr "가져오기 미리보기: %s → %s (위키에는 아직 아무것도 쓰지 않았습니다)\n"
+
+msgid "(%d lines)"
+msgstr "(%d줄)"
+
+msgid "  = %s (already imported)\n"
+msgstr "  = %s (이미 가져옴)\n"
+
+msgid "  other files not imported: %d (images come along when a document shows them)\n"
+msgstr "  가져오지 않는 다른 파일: %d개 (이미지는 문서가 보여 주면 함께 옵니다)\n"
+
+msgid "nothing to import"
+msgstr "가져올 문서가 없습니다"
+
+msgid "%d document(s). Plan: %s\n"
+msgstr "문서 %d개. 계획: %s\n"
+
+msgid "Show this list to the user. Change kind (spec plan adr q skip), name or title in the plan if needed."
+msgstr "이 목록을 사용자에게 보여 주세요. 필요하면 계획 파일에서 종류(spec plan adr q skip)·이름·제목을 고칩니다."
+
+msgid "When the user agrees: llmw import --apply. The originals are only read, never changed."
+msgstr "사용자가 동의하면: llmw import --apply. 원본은 읽기만 하고 바꾸지 않습니다."
+
+msgid "%s: already imported as %s"
+msgstr "%s: 이미 %s로 가져왔습니다"
+
+msgid "%s: cannot read (%v)"
+msgstr "%s: 읽을 수 없습니다 (%v)"
+
+msgid "%s: changed since the preview"
+msgstr "%s: 미리보기 뒤에 바뀌었습니다"
+
+msgid "%s: name %q: use lowercase letters, digits and hyphens"
+msgstr "%s: 이름 %q: 영문 소문자·숫자·하이픈만 씁니다"
+
+msgid "%s: %s already exists. Change the name in the plan"
+msgstr "%s: %s가 이미 있습니다. 계획에서 이름을 바꾸세요"
+
+msgid "nothing imported. Fix the plan, or preview again: llmw import %s"
+msgstr "아무것도 가져오지 않았습니다. 계획을 고치거나 다시 미리보기 하세요: llmw import %s"
+
+msgid "%d lines checked, %d missing"
+msgstr "%d줄 대조, 빠진 줄 %d"
+
+msgid ", %d image(s)"
+msgstr ", 이미지 %d개"
+
+msgid "  images left as they were (outside address, too big or not found): %s\n"
+msgstr "  그대로 둔 이미지 (바깥 주소, 너무 큼, 또는 없음): %s\n"
+
+msgid "+ %s %s (the table of what went where)\n"
+msgstr "+ %s %s (원본 → 위키 대응표)\n"
+
+msgid "checked %d lines of %d document(s): %d missing\n"
+msgstr "%d줄 대조 (문서 %d개): 빠진 줄 %d\n"
+
+msgid "Some lines are missing: the documents marked ! are not finished. Tell the user before going on."
+msgstr "빠진 줄이 있습니다: ! 표시 문서는 끝나지 않았습니다. 계속하기 전에 사용자에게 알리세요."
+
+msgid "The originals were not changed. Next: read each new document, write its TL;DR and summary, then llmw save."
+msgstr "원본은 바꾸지 않았습니다. 다음: 새 문서를 하나씩 읽고 TL;DR과 summary를 쓴 뒤 llmw save."
