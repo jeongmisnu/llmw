@@ -90,7 +90,23 @@ One wiki can serve many projects: the root holds shared documents, and each proj
 
 `llmw` is a single program file with nothing else to install.
 
-**Download a build.** Each release on the [Releases page](https://github.com/jeongmisnu/llmw/releases) has ready-made files for macOS, Linux and Windows, and `SHA256SUMS` to check them. Releases marked **Pre-release** are betas.
+**One line** (recommended). It picks the build for your computer from the [Releases page](https://github.com/jeongmisnu/llmw/releases), checks it against `SHA256SUMS`, and installs it for your user only (no administrator password). Run the same line again to update.
+
+macOS and Linux (installs to `~/.local/bin`):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/jeongmisnu/llmw/main/install.sh | sh
+```
+
+Windows, in PowerShell (installs to `%LOCALAPPDATA%\Programs\llmw` and adds it to your `PATH`; open a new terminal afterwards):
+
+```powershell
+irm https://raw.githubusercontent.com/jeongmisnu/llmw/main/install.ps1 | iex
+```
+
+The newest release is installed, betas included. To pick one, set `LLMW_VERSION` (`curl ... | LLMW_VERSION=v0.1.0-beta.1 sh`, or `$env:LLMW_VERSION='v0.1.0-beta.1'` in PowerShell first). `LLMW_INSTALL_DIR` changes the folder. If the folder is not on your `PATH`, the script prints the line to add. You can read both scripts before running them: [install.sh](install.sh), [install.ps1](install.ps1).
+
+**Download a build yourself.** Each release on the [Releases page](https://github.com/jeongmisnu/llmw/releases) has ready-made files for macOS, Linux and Windows, and `SHA256SUMS` to check them. Releases marked **Pre-release** are betas.
 
 1. Pick the file for your computer: `llmw-darwin-arm64` (Mac with Apple silicon), `llmw-darwin-amd64` (Intel Mac), `llmw-linux-amd64`, `llmw-linux-arm64`, `llmw-windows-amd64.exe` (most Windows PCs), `llmw-windows-arm64.exe`.
 2. Rename it to `llmw` (Windows: `llmw.exe`) and put it in a folder on your `PATH`, so that the [hooks](#hooks) can find it.
@@ -129,6 +145,8 @@ llmw upgrade
 
 `upgrade` also brings the hooks up to date. A newer `llmw` may add a hook (such as the [memory reminder](#keeping-plans-out-of-ai-memory)) or change a hook command, and the settings files written by `link` do not change by themselves. `upgrade` rewrites only llmw's own hook entries, for the AI tools listed in `.llmw-link` and tools whose settings already have an llmw hook (in the wiki: only tools that already have one). Your other hooks and settings stay. `llmw context` mentions old hooks in one line too. Codex asks you to trust a changed hook again in `/hooks`.
 
+With the one-line installer, run the same line again, then `llmw upgrade` once in each linked repository.
+
 With `go install`, updating is:
 
 ```sh
@@ -140,7 +158,7 @@ cd ~/code/myapp && llmw upgrade   # once in each linked repository
 
 `llmw` runs on Windows 10 and 11 (x64; an ARM64 build is included too) in PowerShell, Command Prompt and Git Bash.
 
-1. Install Go from [go.dev/dl](https://go.dev/dl/), then in PowerShell:
+1. Install with the [one line](#install) in PowerShell (no Go needed). Or install Go from [go.dev/dl](https://go.dev/dl/), then in PowerShell:
 
    ```powershell
    go install github.com/jeongmisnu/llmw/cmd/llmw@latest
@@ -293,6 +311,7 @@ my-wiki/
 | `llmw diff [<ID>] [--save N]` | Changed lines since the last save (or in save N) |
 | `llmw restore <ID\|path> [--save N]` | Bring a document back as it was in a save |
 | `llmw log --saves` | List saves, newest first |
+| `llmw import <folder\|zip>` | Bring existing Markdown docs (README, `docs/`, a Notion export) into the wiki: preview, then `--apply` |
 | `llmw import-git` | One time: copy a git-managed wiki's history into saves |
 
 **Connect**
@@ -525,6 +544,8 @@ Your plans stay on your computer. `llmw` does not use git and never uploads anyt
 - Cloud AI sessions work on the wiki folder on your computer (connected to the session), not on a copy somewhere else.
 - `llmw save` refuses to run when the wiki sits inside the llmw source folder, and this repository's tests fail if any wiki other than the examples is added to it, so your records do not end up in the public llmw repository by mistake.
 
+**Starting from the docs you already have.** An empty wiki helps nobody. `llmw import ~/code/myapp` (a folder, one `.md` file, or a Notion "Markdown & CSV" export `.zip`) shows which documents it would create and writes a plan; nothing changes yet. You can change a row's kind (spec, plan, adr, q or skip), name or title in the plan, then `llmw import --apply` creates them. Each original becomes one draft SPEC with its text kept whole; links between the files become `[[ID]]` and their images are copied into `assets/`. llmw then looks up every line of each original in its new document, prints how many are missing (0), and keeps the table of source → ID in a LOG document. The originals are only read. Ask your AI to write each document's TL;DR and summary afterwards.
+
 **Moving from a git-managed wiki.** Run `llmw import-git` once, before the first `llmw save`: it reads the commit history and records each commit as a save (git is only read, remotes are never touched). After that you can delete the wiki's `.git` folder and any remote copy whenever you like.
 
 ---
@@ -549,7 +570,7 @@ Documents are meant to read the same to any AI. `llmw guide rules` has the full 
 ## Roadmap
 
 - Local LLMs: let local models in agent tools such as Aider, OpenCode, Continue or Goose use `llmw`, with a shorter guide and context for smaller models
-- Prebuilt binaries on GitHub Releases
+- Install with Homebrew (`brew install`) and winget: each release already carries the formula and manifests
 
 ---
 
