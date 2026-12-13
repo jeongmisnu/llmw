@@ -27,6 +27,7 @@ AI 코딩 도구에게 기획과 결정의 기억을 주는 작은 CLI입니다.
 - [브라우저로 위키 보기](#브라우저로-위키-보기)
 - [문서에 이미지 넣기](#문서에-이미지-넣기)
 - [훅](#훅)
+- [로컬 LLM과 함께 쓰기](#로컬-llm과-함께-쓰기)
 - [문서별 스킬](#문서별-스킬)
 - [기획을 AI 메모리 대신 위키에](#기획을-ai-메모리-대신-위키에)
 - [끝맺은 문서 안전장치](#끝맺은-문서-안전장치)
@@ -247,6 +248,7 @@ my-wiki/
 | 명령 | 하는 일 |
 | --- | --- |
 | `llmw guide [adr\|q\|spec\|plan\|log\|rules]` | AI용 짧은 사용법(약 700토큰), 종류별 섹션, 작성 규칙 |
+| `llmw mcp [--read-only]` | 로컬 모델 앱용 MCP 서버 ([자세히](#셸이-없는-앱-llmw-mcp)) |
 | `llmw context [--budget N] [--full] [--json]` | 토큰 예산(기본 1,500) 안의 세션 시작 맥락: 확정 결정, 버린 대안, 열린 질문, 다음 할 일 |
 | `llmw where` | 찾은 위키 루트와 프로젝트 키, 그 근거 |
 | `llmw status` | 초안, 열린 질문, 경고, 확인 대기 표기 수정, 저장 안 된 변경 |
@@ -458,6 +460,75 @@ llmw 자기 훅 항목만 바꾸고 다른 훅과 설정은 그대로 둡니다 
 
 ---
 
+## 로컬 LLM과 함께 쓰기
+
+llmw는 AI를 부르지 않고 어디에도 아무것도 보내지 않습니다. 위키를 읽는 것은 저장소에서 실행하는 AI 도구입니다. 그 도구가 로컬 모델(Ollama, LM Studio, vLLM, 또는 내 컴퓨터나 사내망의 OpenAI 호환 서버)로 돌면 기획은 밖으로 나가지 않습니다.
+
+### Codex를 로컬 모델로
+
+Codex는 로컬 모델로 돌릴 수 있고, `llmw link --agents gpt`가 이미 Codex용 설정(`AGENTS.md`, `.codex/hooks.json` 훅)을 만듭니다. 그래서 지금 바로 됩니다:
+
+```sh
+llmw link myapp --agents gpt   # 또는 llmw init에서 Codex 선택
+ollama pull gpt-oss:20b
+codex --oss -m gpt-oss:20b     # Ollama로 Codex 실행
+```
+
+LM Studio, vLLM 같은 OpenAI 호환 서버는 `~/.codex/config.toml`에 모델 제공자로 추가합니다 (Codex·Ollama 문서 참고). 훅은 평소처럼 `/hooks`에서 신뢰합니다. 그러면 세션 시작 훅이 상용 모델과 똑같이 위키 요약을 로컬 모델에 넘깁니다.
+
+### 작은 모델에서 쓸 때
+
+- 컨텍스트 창을 32k 토큰 이상으로 주세요 (Codex는 64k를 권합니다). Ollama 기본값은 훨씬 작습니다.
+- 모델이 `AGENTS.md`를 따르고 스스로 셸 명령을 불러야 합니다. 도구 호출·코딩용 모델이 잘합니다. 새 세션에서 "이 프로젝트에서 정해진 게 뭐야?"로 확인하세요.
+- 시작 요약은 1,500 토큰 안팎이라 작은 모델에도 부담이 적습니다.
+
+### 셸이 없는 앱: `llmw mcp`
+
+LM Studio, Goose, Continue 같은 채팅 앱은 셸로 `llmw`를 실행하지 못하지만 MCP 서버는 쓸 수 있습니다. `llmw mcp`가 그 서버입니다. 앱이 띄우고 모델이 도구를 부르며, 도구로 llmw의 모든 명령을 쓸 수 있습니다.
+
+| 도구 | 실행하는 것 |
+| --- | --- |
+| `llmw_context` | `llmw context`: 먼저 읽는 요약 |
+| `llmw_find`, `llmw_show`, `llmw_list` | `llmw find`, `llmw show [--full]`, `llmw ls` |
+| `llmw_status`, `llmw_guide` | `llmw status`, `llmw guide [종류]` |
+| `llmw_note`, `llmw_new` | `llmw note`(빠른 초안), `llmw new` |
+| `llmw_set`, `llmw_fix`, `llmw_save` | `llmw set`, `llmw fix`, `llmw save` |
+| `llmw_run` | 그 밖의 모든 명령: `supersede`, `answer`, `move`, `log`, `history` 등 |
+
+그래서 채팅 앱의 모델도 셸이 있는 AI 도구와 똑같이 위키를 다루고, 안전장치도 같습니다: 끝맺은 문서는 사용자 말 원문(`approved`, `--approved`)이 있어야 바뀝니다. `serve`와 `mcp` 자신만 쓸 수 없습니다. `llmw mcp --read-only`는 읽기만 엽니다.
+
+앱은 보통 저장소 밖에서 MCP 서버를 띄우므로 위키와 프로젝트를 적어 줍니다. LM Studio(`mcp.json`)와 같은 형식을 쓰는 앱 대부분:
+
+```json
+{
+  "mcpServers": {
+    "llmw": { "command": "llmw", "args": ["mcp", "--wiki", "/path/to/llm-wiki", "-p", "myapp"] }
+  }
+}
+```
+
+OpenCode (`opencode.json`):
+
+```json
+{
+  "mcp": {
+    "llmw": { "type": "local", "command": ["llmw", "mcp", "--wiki", "/path/to/llm-wiki", "-p", "myapp"] }
+  }
+}
+```
+
+Codex (`~/.codex/config.toml`):
+
+```toml
+[mcp_servers.llmw]
+command = "llmw"
+args = ["mcp", "--wiki", "/path/to/llm-wiki", "-p", "myapp"]
+```
+
+앱의 `PATH`에 `llmw`가 없으면 command에 전체 경로를 적습니다. "이 프로젝트에서 정해진 게 뭐야?"로 확인하세요. 모델이 `llmw_context`를 불러야 합니다.
+
+---
+
 ## 문서별 스킬
 
 어떤 문서는 AI 도구의 특정 스킬로 다루는 게 좋습니다. UI 명세는 디자인 스킬, 보안 결정은 리뷰 스킬처럼요. 프로젝트가 쓰는 스킬을 `projects/<키>/PROJECT.md` 머리말에 짧은 ID로 한 번 등록하고, 문서에는 그 ID를 적습니다:
@@ -544,8 +615,7 @@ AI 도구는 `CLAUDE.md`, `GEMINI.md`, `AGENTS.md`, Claude Code 메모리 폴더
 
 ## 앞으로 할 일
 
-- 로컬 LLM: Aider, OpenCode, Continue, Goose 같은 에이전트 도구에 얹은 로컬 모델도 `llmw`를 쓰게 합니다. 작은 모델용으로 더 짧은 가이드와 context를 둡니다
-- GitHub Releases에 미리 빌드한 바이너리
+- 로컬 LLM: 더 많은 에이전트 도구 (예: `llmw link --agents opencode`). 지금 되는 방법은 [로컬 LLM과 함께 쓰기](#로컬-llm과-함께-쓰기)
 
 ---
 
