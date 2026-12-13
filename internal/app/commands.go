@@ -310,6 +310,9 @@ func findBodyLines(w *wiki.Wiki, scopes []*wiki.Scope, here string, terms []stri
 	var docs []doc
 	for _, s := range scopes {
 		for _, d := range s.Docs {
+			if filepath.Base(d.Path) == "dictionary.md" {
+				continue // 검색 사전은 찾는 데 쓰고, 결과로 내보이지 않는다
+			}
 			b, err := os.ReadFile(filepath.Join(w.Root, filepath.FromSlash(d.Path)))
 			if err != nil {
 				continue

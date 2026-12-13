@@ -63,6 +63,8 @@ func newMatcher(mode string, w *wiki.Wiki, scopes []*wiki.Scope, terms []string,
 	var syn map[string][]string
 	if useSyn {
 		syn = glossarySynonyms(w, scopes)
+		terms = mergePhrases(terms, syn)
+		m.terms = terms
 	}
 	for _, t := range terms {
 		base := t
@@ -260,6 +262,30 @@ func (m *matcher) score(low, docText string) float64 {
 		return 0
 	}
 	return float64(inLine)
+}
+
+// mergePhrases는 사전에 있는 두세 낱말 말("각성 계통")을 한 검색어로 묶는다.
+func mergePhrases(terms []string, syn map[string][]string) []string {
+	var out []string
+	for i := 0; i < len(terms); {
+		merged := false
+		for n := 3; n >= 2; n-- {
+			if i+n <= len(terms) {
+				p := strings.Join(terms[i:i+n], " ")
+				if _, ok := syn[p]; ok {
+					out = append(out, p)
+					i += n
+					merged = true
+					break
+				}
+			}
+		}
+		if !merged {
+			out = append(out, terms[i])
+			i++
+		}
+	}
+	return out
 }
 
 // 한국어 조사 떼기: 3글자 이상 한글 낱말 끝의 흔한 조사 하나.
