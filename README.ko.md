@@ -649,7 +649,7 @@ AI 도구는 `CLAUDE.md`, `GEMINI.md`, `AGENTS.md`, Claude Code 메모리 폴더
 
 ## 기여
 
-이슈와 PR을 환영합니다. 특히 각자의 AI 도구와 위키에서 써 본 경험을 알려 주세요. 이슈는 [버그 신고나 기능 요청 양식](https://github.com/jeongmisnu/llmw/issues/new/choose)으로 남겨 주시고, 큰 변경은 PR 전에 이슈로 먼저 맞춰 주세요. 이슈는 공개되므로 위키 문서나 기획 내용은 붙여 넣지 마세요. 변경을 보내기 전에 `go vet ./... && go test ./...`를 돌려 주세요. 번역도 환영합니다. 고치는 법과 새 언어를 더하는 법은 [TRANSLATING.ko.md](TRANSLATING.ko.md)에 있습니다. `llmw`는 Go 표준 라이브러리만 씁니다. 이 원칙은 지켜 주세요.
+이슈와 PR을 환영합니다. 특히 각자의 AI 도구와 위키에서 써 본 경험을 알려 주세요. 이슈는 [버그 신고나 기능 요청 양식](https://github.com/jeongmisnu/llmw/issues/new/choose)으로 남겨 주시고, 큰 변경은 PR 전에 이슈로 먼저 맞춰 주세요. 이슈는 공개되므로 위키 문서나 기획 내용은 붙여 넣지 마세요. `main`에는 늘 마지막 릴리스의 코드가 있습니다. PR은 다음 릴리스를 모으는 `develop` 브랜치로 보내 주세요. 변경을 보내기 전에 `go vet ./... && go test ./...`를 돌려 주세요. 번역도 환영합니다. 고치는 법과 새 언어를 더하는 법은 [TRANSLATING.ko.md](TRANSLATING.ko.md)에 있습니다. `llmw`는 Go 표준 라이브러리만 씁니다. 이 원칙은 지켜 주세요.
 
 ## 라이선스
 

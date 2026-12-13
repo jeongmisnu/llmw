@@ -74,11 +74,14 @@ func getJSON(ctx context.Context, u string, out any) error {
 	return json.NewDecoder(res.Body).Decode(out)
 }
 
+// DevBranch는 개발 빌드를 견주는 브랜치. main은 릴리스와 같고, 개발 코드는 develop에 모인다 (위키 SPEC-llmw-branches).
+const DevBranch = "develop"
+
 // ReleasesPage는 사용자가 새 llmw를 받는 곳.
 const ReleasesPage = "https://github.com/jeongmisnu/llmw/releases"
 
 // checkUpdate는 새 llmw가 있는지 본다. 릴리스 판이면 GitHub 릴리스와 SemVer로 견주고
-// (지금이 프리릴리스면 프리릴리스까지, 정식이면 정식만), 개발 빌드면 main 최신 커밋과 견준다.
+// (지금이 프리릴리스면 프리릴리스까지, 정식이면 정식만), 개발 빌드면 develop 최신 커밋과 견준다.
 func checkUpdate(ctx context.Context, version string) updateCheck {
 	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
@@ -133,7 +136,7 @@ func checkCommit(ctx context.Context, version string) updateCheck {
 			} `json:"author"`
 		} `json:"commit"`
 	}
-	if err := getJSON(ctx, UpdateAPI+"/commits/main", &head); err != nil {
+	if err := getJSON(ctx, UpdateAPI+"/commits/"+DevBranch, &head); err != nil {
 		u.Error = err.Error()
 		return u
 	}
@@ -158,7 +161,7 @@ func checkCommit(ctx context.Context, version string) updateCheck {
 		Status  string `json:"status"`
 		AheadBy int    `json:"ahead_by"`
 	}
-	if err := getJSON(ctx, UpdateAPI+"/compare/"+mine+"...main", &cmp); err != nil {
+	if err := getJSON(ctx, UpdateAPI+"/compare/"+mine+"..."+DevBranch, &cmp); err != nil {
 		u.Unknown = true // 공개 저장소에 없는 커밋 (직접 고친 빌드 등)
 		return u
 	}
