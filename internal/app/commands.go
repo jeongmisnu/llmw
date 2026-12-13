@@ -161,7 +161,7 @@ func cmdFind(e *Env) int {
 		return e.fail(err)
 	}
 	eng := searchEngine()
-	q := engine.Query{Terms: terms, Scopes: findScopes(w, r.Key, *all)}
+	q := engine.Query{Terms: terms, Scopes: findScopes(w, r.Key, *all), Rank: os.Getenv("LLMW_FIND_RANK")}
 	if !dictOff() {
 		q.Synonyms = dict.Synonyms(scopeDicts(w, q.Scopes, r.Key)...)
 		q.Terms = dict.MergePhrases(q.Terms, q.Synonyms)
