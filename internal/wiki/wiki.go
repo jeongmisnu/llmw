@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/jeongmisnu/llmw/internal/i18n"
+	"github.com/jeongmisnu/llmw/internal/store"
 )
 
 const Common = "common"
@@ -62,7 +63,7 @@ type Wiki struct {
 func skip(name string) bool { return strings.HasPrefix(name, "_") || strings.HasPrefix(name, ".") }
 
 func readText(path string) (string, error) {
-	b, err := os.ReadFile(path)
+	b, err := store.ReadFile(path)
 	if err != nil {
 		return "", err
 	}

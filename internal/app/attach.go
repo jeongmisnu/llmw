@@ -54,7 +54,7 @@ func cmdAttach(e *Env) int {
 	if store.ImageType(ext) == "" {
 		return e.fail(fmt.Errorf(T("%s: unsupported image format (use %s)"), src, strings.Join(store.ImageExts(), " ")))
 	}
-	b, err := os.ReadFile(src)
+	b, err := store.ReadFile(src)
 	if err != nil {
 		return e.fail(err)
 	}
@@ -81,7 +81,7 @@ func cmdAttach(e *Env) int {
 			if !strings.EqualFold(en.Name(), base) {
 				continue
 			}
-			old, err := os.ReadFile(filepath.Join(filepath.Dir(full), en.Name()))
+			old, err := store.ReadFile(filepath.Join(filepath.Dir(full), en.Name()))
 			if err == nil && en.Name() == base && store.HashBytes(old) == store.HashBytes(b) {
 				fmt.Fprintf(e.Out, T("%s: already there with the same content\n"), rel)
 				break
