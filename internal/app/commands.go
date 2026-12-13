@@ -365,7 +365,7 @@ func findBodyLines(w *wiki.Wiki, scopes []*wiki.Scope, here string, terms []stri
 			// 줄이 속한 절의 제목도 그 줄의 색인에 넣는다 (줄에 없는 말이 절 제목에 있으면 덮은 것으로 침)
 			dt := docText
 			if headingIndex {
-				dt += " " + strings.ToLower(heading)
+				dt += " \x00h " + strings.ToLower(heading)
 			}
 			cands = append(cands, cand{di, i + 1, line, tag, dt})
 		}

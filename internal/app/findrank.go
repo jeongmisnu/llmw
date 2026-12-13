@@ -115,7 +115,7 @@ func (m *matcher) missing(lows, docTexts []string) []string {
 	for i, t := range m.terms {
 		found := false
 		for j, l := range lows {
-			if m.tf(i, l) > 0 || strings.Contains(docTexts[j], t) {
+			if m.tf(i, l) > 0 || m.inDoc(i, docTexts[j]) {
 				found = true
 				break
 			}
@@ -212,7 +212,8 @@ const mixFullMin = 5
 // full은 줄(과 문서 제목)이 검색어를 모두 덮는지.
 func (m *matcher) full(low, docText string) bool {
 	for i, t := range m.terms {
-		if m.tf(i, low) == 0 && !strings.Contains(docText, t) && !strings.Contains(docText, m.pats[i][0].text) {
+		_ = t
+		if m.tf(i, low) == 0 && !m.inDoc(i, docText) {
 			return false
 		}
 	}
@@ -228,11 +229,16 @@ func (m *matcher) score(low, docText string) float64 {
 		if tfs[i] > 0 {
 			inLine++
 			covered++
-		} else if strings.Contains(docText, t) || (m.pats[i][0].text != t && strings.Contains(docText, m.pats[i][0].text)) {
+		} else if m.inDoc(i, docText) {
+			_ = t
 			covered++
 		}
 	}
 	if inLine == 0 {
+		// mix2: 줄에는 없어도 문서 제목·절 제목이 검색어를 모두 덮으면 아주 낮은 점수로 후보 (그 절의 줄들)
+		if m.mode == modeMix2 && covered == len(m.terms) && strings.Contains(docText, "\x00h") {
+			return 0.01
+		}
 		return 0
 	}
 	switch m.mode {
@@ -262,6 +268,19 @@ func (m *matcher) score(low, docText string) float64 {
 		return 0
 	}
 	return float64(inLine)
+}
+
+// inDoc은 검색어 i(또는 같은 말)가 문서 ID·제목(·절 제목)에 있는지.
+func (m *matcher) inDoc(i int, docText string) bool {
+	if strings.Contains(docText, m.terms[i]) {
+		return true
+	}
+	for _, p := range m.pats[i] {
+		if !p.id && !p.prefix && strings.Contains(docText, p.text) {
+			return true
+		}
+	}
+	return false
 }
 
 // mergePhrases는 사전에 있는 두세 낱말 말("각성 계통")을 한 검색어로 묶는다.

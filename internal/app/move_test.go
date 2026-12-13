@@ -182,7 +182,9 @@ func TestMoveImages(t *testing.T) {
 	run("--wiki", w, "project", "add", "bb", "비")
 	pb := filepath.Join(w, "projects", "bb", "PROJECT.md")
 	os.WriteFile(pb, []byte(strings.Replace(readF(t, pb), "무엇을 만드는 프로젝트인지 한 줄", "둘째", 1)), 0o644)
-	A := func(args ...string) (int, string, string) { return run(append([]string{"--wiki", w, "-p", "aa"}, args...)...) }
+	A := func(args ...string) (int, string, string) {
+		return run(append([]string{"--wiki", w, "-p", "aa"}, args...)...)
+	}
 	runIn(t, adrBody, "--wiki", w, "-p", "aa", "new", "adr", "그림 결정", "--summary", "a", "--body", "-")
 	runIn(t, adrBody, "--wiki", w, "-p", "aa", "new", "adr", "다른 결정", "--summary", "b", "--body", "-")
 	runIn(t, adrBody, "--wiki", w, "-p", "bb", "new", "adr", "비 결정", "--summary", "c", "--body", "-")
