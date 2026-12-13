@@ -231,13 +231,14 @@ func matchAll(text string, terms []string) bool {
 }
 
 type findLine struct {
-	n, score int
-	text     string
+	n     int
+	score float64
+	text  string
 }
 
 type findGroup struct {
 	ref   string
-	best  int
+	best  float64
 	lines []findLine // 점수 높은 순 (같으면 줄 순서)
 }
 
@@ -315,8 +316,15 @@ func findBodyLines(w *wiki.Wiki, scopes []*wiki.Scope, here string, terms []stri
 			notes = append(notes, fmt.Sprintf(T("(item: %s = %s)"), t, strings.Join(ids, ", ")))
 		}
 	}
-	var groups []findGroup
-	for _, dc := range docs {
+	m := newMatcher(findModeFromEnv(), w, scopes, terms, alias)
+	notes = append(notes, m.notes()...)
+	type cand struct {
+		di, n     int
+		line, tag string
+		docText   string
+	}
+	var cands []cand
+	for di, dc := range docs {
 		d, all := dc.d, dc.lines
 		i := 0
 		if len(all) > 0 && strings.TrimSpace(all[0]) == "---" {
@@ -326,7 +334,6 @@ func findBodyLines(w *wiki.Wiki, scopes []*wiki.Scope, here string, terms []stri
 		}
 		heading := ""
 		docText := strings.ToLower(d.ID + " " + d.Title)
-		g := findGroup{ref: wiki.Ref(d, here)}
 		for ; i < len(all); i++ {
 			line := strings.TrimSpace(all[i])
 			if h := strings.TrimLeft(line, "#"); h != line && strings.HasPrefix(h, " ") {
@@ -335,27 +342,58 @@ func findBodyLines(w *wiki.Wiki, scopes []*wiki.Scope, here string, terms []stri
 			if line == "" {
 				continue
 			}
-			score := matchTerms(line, docText, terms, alias)
-			if score == 0 {
-				continue
-			}
 			tag := ""
 			if heading != "" && !strings.HasPrefix(line, "#") {
 				tag = "[" + clipRunes(heading, findHeadingMax) + "] "
 			}
-			g.lines = append(g.lines, findLine{i + 1, score, tag + clipRunes(line, findLineMax)})
-			if score > g.best {
-				g.best = score
-			}
+			cands = append(cands, cand{di, i + 1, line, tag, docText})
 		}
-		if len(g.lines) > 0 {
-			sort.SliceStable(g.lines, func(a, b int) bool { return g.lines[a].score > g.lines[b].score })
-			groups = append(groups, g)
+	}
+	lows := make([]string, len(cands))
+	for i, c := range cands {
+		lows[i] = strings.ToLower(c.line)
+	}
+	m.prepare(lows)
+	scores := make([]float64, len(cands))
+	fullN := 0
+	full := make([]bool, len(cands))
+	for i, c := range cands {
+		scores[i] = m.score(lows[i], c.docText)
+		if scores[i] > 0 && m.mode == modeMix && m.full(lows[i], c.docText) {
+			full[i] = true
+			fullN++
 		}
+	}
+	byDoc := map[int]*findGroup{}
+	var order []int
+	for i, c := range cands {
+		score := scores[i]
+		if score <= 0 || (m.mode == modeMix && fullN >= mixFullMin && !full[i]) {
+			continue
+		}
+		g := byDoc[c.di]
+		if g == nil {
+			g = &findGroup{ref: wiki.Ref(docs[c.di].d, here)}
+			byDoc[c.di] = g
+			order = append(order, c.di)
+		}
+		g.lines = append(g.lines, findLine{c.n, score, c.tag + clipRunes(c.line, findLineMax)})
+		if score > g.best {
+			g.best = score
+		}
+	}
+	var groups []findGroup
+	for _, di := range order {
+		g := byDoc[di]
+		sort.SliceStable(g.lines, func(a, b int) bool { return g.lines[a].score > g.lines[b].score })
+		groups = append(groups, *g)
 	}
 	sort.SliceStable(groups, func(a, b int) bool { return groups[a].best > groups[b].best })
 	return notes, groups
 }
+
+// itemIDOnlyRE는 낱말 전체가 점 있는 소문자 항목 ID인지 본다.
+var itemIDOnlyRE = regexp.MustCompile(`^[a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+$`)
 
 // itemIDRE는 본문의 항목 정의 "race.dwarf 드워프" · "aq.kelp: 다시마" 꼴을 찾는다 (점 있는 소문자 ID 뒤의 이름).
 var itemIDRE = regexp.MustCompile(`([a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+)\*{0,2}:?\s+\*{0,2}([^\s|,;:()*]+)`)
@@ -383,35 +421,6 @@ func itemAliases(lines [][]string, terms []string) map[string][]string {
 		}
 	}
 	return alias
-}
-
-// matchTerms는 줄에 검색어가 모두 있는지 본다. 검색어 대신 그 항목 ID가 있어도 되고,
-// 문서 ID·제목에 든 검색어는 줄에 없어도 된다 (예: "날씨 시간" → 제목이 날씨인 문서의 "시간" 줄). 단 줄 자체에 하나는 있어야 한다.
-// 돌려주는 값은 줄 안에서 맞은 검색어 수 (0 = 안 맞음).
-func matchTerms(line, docText string, terms []string, alias map[string][]string) int {
-	low := strings.ToLower(line)
-	inLine := 0
-	for _, t := range terms {
-		if strings.Contains(low, t) {
-			inLine++
-			continue
-		}
-		ok := false
-		for _, id := range alias[t] {
-			if containsID(low, id) {
-				ok = true
-				break
-			}
-		}
-		if ok {
-			inLine++
-			continue
-		}
-		if !strings.Contains(docText, t) {
-			return 0
-		}
-	}
-	return inLine
 }
 
 // containsID는 id가 더 긴 ID의 일부가 아닌 자리에 있는지 본다 (race.elf ≠ race.elf_high).
