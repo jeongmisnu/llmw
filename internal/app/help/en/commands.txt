@@ -790,6 +790,45 @@ Examples:
   llmw move ADR-0003 --to web --approved "move it to web"
   llmw move myapp:SPEC-auth --to common --id SPEC-auth-flow --approved "yes, make it common"
 
+== import
+llmw import — bring existing Markdown docs (README, docs/, a Notion export) into the wiki
+
+Usage:
+  llmw import <folder|file|zip> [--plan <file>]
+  llmw import --apply [--plan <file>]
+
+Options:
+  --apply         create the documents from the plan
+  --plan <file>   the plan file. Default: <wiki>/.llmw/import-plan.tsv
+
+A wiki that starts empty helps nobody. llmw import brings in the documents you already have,
+in two steps:
+  1. llmw import <path> reads the .md files under a folder (or one file, or a Notion
+     "Markdown & CSV" export .zip), shows what it would create and writes a plan file.
+     The wiki is not changed yet
+  2. Look at the list. In the plan you can change a row's kind (spec plan adr q skip),
+     name or title. Then llmw import --apply creates the documents
+The originals are only read, never moved, changed or deleted.
+
+Each original becomes one document, kept whole: nothing is summarized or left out.
+  - default kind SPEC (draft). ADR starts proposed and Q open, so nothing becomes a decision
+    without the user
+  - the first "# title" line becomes the title. imported_from: keeps the original path, and
+    running import again skips what is already in
+  - links between imported files become [[ID]]; images next to the files are copied into
+    assets/; other links and outside images stay as they were
+  - Notion: the 32-character IDs at the end of names are dropped; CSV tables are skipped
+    (Notion exports each row as its own page too)
+  - skipped: folders starting with . or _, node_modules, vendor, other llmw wikis
+After --apply, llmw looks up every non-empty line of each original in its new document and
+prints how many are missing (it should be 0). A LOG document keeps the table of source → ID.
+Then write each document's TL;DR and summary, and llmw save.
+
+Examples:
+  llmw import ~/code/myapp
+  llmw import ~/Downloads/Export-1234.zip -p myapp
+  llmw import --apply
+
 == hooks
 llmw help hooks — what the hooks that llmw installs do
 

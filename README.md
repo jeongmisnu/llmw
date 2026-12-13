@@ -292,6 +292,7 @@ my-wiki/
 | `llmw diff [<ID>] [--save N]` | Changed lines since the last save (or in save N) |
 | `llmw restore <ID\|path> [--save N]` | Bring a document back as it was in a save |
 | `llmw log --saves` | List saves, newest first |
+| `llmw import <folder\|zip>` | Bring existing Markdown docs (README, `docs/`, a Notion export) into the wiki: preview, then `--apply` |
 | `llmw import-git` | One time: copy a git-managed wiki's history into saves |
 
 **Connect**
@@ -523,6 +524,8 @@ Your plans stay on your computer. `llmw` does not use git and never uploads anyt
 - `llmw restore <ID> --save N` brings a document back as it was in save N (a deleted one by its path). Finished documents still need your approval.
 - Cloud AI sessions work on the wiki folder on your computer (connected to the session), not on a copy somewhere else.
 - `llmw save` refuses to run when the wiki sits inside the llmw source folder, and this repository's tests fail if any wiki other than the examples is added to it, so your records do not end up in the public llmw repository by mistake.
+
+**Starting from the docs you already have.** An empty wiki helps nobody. `llmw import ~/code/myapp` (a folder, one `.md` file, or a Notion "Markdown & CSV" export `.zip`) shows which documents it would create and writes a plan; nothing changes yet. You can change a row's kind (spec, plan, adr, q or skip), name or title in the plan, then `llmw import --apply` creates them. Each original becomes one draft SPEC with its text kept whole; links between the files become `[[ID]]` and their images are copied into `assets/`. llmw then looks up every line of each original in its new document, prints how many are missing (0), and keeps the table of source → ID in a LOG document. The originals are only read. Ask your AI to write each document's TL;DR and summary afterwards.
 
 **Moving from a git-managed wiki.** Run `llmw import-git` once, before the first `llmw save`: it reads the commit history and records each commit as a save (git is only read, remotes are never touched). After that you can delete the wiki's `.git` folder and any remote copy whenever you like.
 

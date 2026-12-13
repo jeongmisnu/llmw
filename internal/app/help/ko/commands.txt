@@ -777,6 +777,45 @@ llmw move — 문서를 다른 프로젝트나 common으로 옮기기
   llmw move ADR-0003 --to web --approved "web으로 옮겨"
   llmw move myapp:SPEC-auth --to common --id SPEC-auth-flow --approved "응, 공용으로"
 
+== import
+llmw import — 이미 쓰던 Markdown 문서(README, docs/, 노션 내보내기)를 위키로 가져오기
+
+사용법:
+  llmw import <폴더|파일|zip> [--plan <파일>]
+  llmw import --apply [--plan <파일>]
+
+옵션:
+  --apply         계획대로 문서를 만듭니다
+  --plan <파일>   계획 파일. 없으면 <위키>/.llmw/import-plan.tsv
+
+빈 위키로 시작하면 효과를 느끼기 어렵습니다. llmw import는 이미 있는 문서를 두 단계로
+가져옵니다:
+  1. llmw import <경로>가 폴더 아래 .md 파일(또는 파일 하나, 노션 "Markdown & CSV"
+     내보내기 .zip)을 읽고, 무엇을 만들지 보여 주고 계획 파일을 씁니다. 위키는 아직
+     바뀌지 않습니다
+  2. 목록을 봅니다. 계획 파일에서 줄마다 종류(spec plan adr q skip)·이름·제목을 바꿀 수
+     있습니다. 그다음 llmw import --apply가 문서를 만듭니다
+원본은 읽기만 하고 옮기거나 고치거나 지우지 않습니다.
+
+원본 하나가 문서 하나가 되고, 원문은 요약하거나 빼지 않고 통째로 옮깁니다.
+  - 기본 종류는 SPEC(draft). ADR은 proposed, Q는 open으로 시작해 사용자 확인 없이
+    결정이 되지 않습니다
+  - 첫 "# 제목" 줄이 제목이 됩니다. imported_from:에 원본 경로를 남기고, 다시 돌리면
+    이미 가져온 것은 건너뜁니다
+  - 함께 가져오는 파일끼리의 링크는 [[ID]]가 되고, 파일 옆 이미지는 assets/로 복사됩니다.
+    다른 링크와 바깥 이미지는 그대로 둡니다
+  - 노션: 이름 끝의 32자리 ID는 뺍니다. CSV 표는 건너뜁니다 (노션은 각 행을 따로
+    페이지로도 내보냅니다)
+  - 건너뛰는 것: .이나 _로 시작하는 폴더, node_modules, vendor, 다른 llmw 위키
+--apply 뒤에 원본마다 빈 줄이 아닌 모든 줄을 새 문서에서 찾아 빠진 줄 수를 보여 줍니다
+(0이어야 합니다). 원본 → ID 대응표는 LOG 문서 하나에 남습니다.
+그다음 문서마다 TL;DR과 summary를 쓰고 llmw save.
+
+예:
+  llmw import ~/code/myapp
+  llmw import ~/Downloads/Export-1234.zip -p myapp
+  llmw import --apply
+
 == hooks
 llmw help hooks — llmw가 설치하는 훅이 하는 일
 
