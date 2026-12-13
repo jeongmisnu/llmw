@@ -11,12 +11,34 @@ const JUMP = [
   ['tools', 'AI tools', 'AI 도구'],
   ['skills', 'Skills per document', '문서별 스킬'],
   ['upgrade', 'Updating', '업데이트'],
+  ['next', 'Coming next', '다음 버전 예정'],
   ['lang', 'Languages', '언어'],
 ];
 
 function Feat({ id, children, last }) {
   return <section className="feat" id={id} style={last ? { borderBottom: 0 } : undefined}>{children}</section>;
 }
+
+const NEXT = [
+  ['Set up in one step', '한 번에 설정',
+    <>Run <code>llmw init</code> in your project folder and that is all: it makes the wiki too (in <code>~/llm-wiki</code>), and Enter takes the default at each question.</>,
+    <>프로젝트 폴더에서 <code>llmw init</code> 하나면 끝납니다. 위키도 함께 만들고(<code>~/llm-wiki</code>), 질문마다 Enter만 누르면 기본값으로 갑니다.</>],
+  ['Cursor and VS Code', 'Cursor와 VS Code',
+    'Pick Cursor or VS Code in llmw init, along with Claude Code, Codex and Gemini CLI.',
+    'llmw init에서 Claude Code, Codex, Gemini CLI와 함께 Cursor와 VS Code도 고를 수 있습니다.'],
+  ['Chat apps and local models (MCP)', '채팅 앱과 로컬 모델 (MCP)',
+    <>Apps that cannot run commands, such as LM Studio, Goose or Continue, can use the wiki through <code>llmw mcp</code>, with the same safety rules. With a model on your own computer or company server, your plans never leave it.</>,
+    <>LM Studio, Goose, Continue처럼 명령을 실행하지 못하는 앱도 <code>llmw mcp</code>로 위키를 쓸 수 있고, 안전장치도 똑같습니다. 내 컴퓨터나 회사 서버의 모델과 함께 쓰면 기획이 밖으로 나가지 않습니다.</>],
+  ['Several AI tools at once', '여러 AI를 동시에',
+    'Several AI tools or sessions can write to the same wiki at the same time. They take turns, so numbers never clash and no change is lost.',
+    '여러 AI 도구나 세션이 같은 위키에 동시에 써도 됩니다. 차례를 지켜 쓰기 때문에 번호가 겹치거나 변경이 사라지지 않습니다.'],
+  ['Start from the docs you have', '지금 있는 문서에서 시작',
+    <><code>llmw import</code> turns an existing docs folder, or a Notion export, into wiki documents. It shows the plan first, keeps every line of the originals and only reads them.</>,
+    <><code>llmw import</code>로 지금 있는 문서 폴더나 Notion 내보내기 파일을 위키 문서로 옮깁니다. 먼저 계획을 보여 주고, 원본의 모든 줄을 그대로 옮기며, 원본은 읽기만 합니다.</>],
+  ['See what llmw saves you', '얼마나 아끼는지 보기',
+    <><code>llmw savings</code> estimates, on your own wiki, how many tokens your AI saves by using llmw instead of searching and reading files. It uses no AI.</>,
+    <><code>llmw savings</code>는 내 위키에서 AI가 파일을 뒤지고 읽는 대신 llmw를 쓸 때 토큰을 얼마나 아끼는지 추정합니다. AI는 쓰지 않습니다.</>],
+];
 
 export default function Features() {
   return (
@@ -205,6 +227,22 @@ export default function Features() {
           {'  '}repo/.gemini/settings.json: llmw hooks up to date{'\n'}
           <Y>~ wiki .claude/settings.json: llmw hooks are an old version,{'\n'}  would update (--dry-run)</Y>
         </Term>
+      </div></Feat>
+
+      <Feat id="next"><div className="in">
+        <span className="soon"><T en="Coming in the next version" ko="다음 버전 예정" /></span>
+        <h2><T en="Coming next" ko="다음 버전에 들어갈 기능" /></h2>
+        <p className="mute" style={{ maxWidth: 760 }}><T
+          en="These are finished and being tested. They are not in the current release yet and will arrive with the next one."
+          ko="만들어 두고 시험하는 중인 기능입니다. 지금 릴리스에는 아직 없고, 다음 릴리스와 함께 나옵니다." /></p>
+        <div className="rows">
+          {NEXT.map(([ten, tko, en, ko]) => (
+            <div key={ten}>
+              <h3><T en={ten} ko={tko} /></h3>
+              <p><T en={en} ko={ko} /></p>
+            </div>
+          ))}
+        </div>
       </div></Feat>
 
       <Feat id="lang" last><div className="in two">
