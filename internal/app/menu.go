@@ -430,10 +430,10 @@ func (m *menu) chooseProject(title string) (string, bool) {
 	return items[i].label, true
 }
 
-var agentNames = []string{"claude", "gpt", "gemini"}
+var agentNames = []string{"claude", "gpt", "gemini", "cursor", "vscode"}
 
 func agentLabels() []string {
-	return []string{"Claude Code", "Codex (GPT)", "Gemini CLI"}
+	return []string{"Claude Code", "Codex (GPT)", "Gemini CLI", "Cursor", "VS Code"}
 }
 
 func (m *menu) linkFolder() bool {
@@ -442,7 +442,7 @@ func (m *menu) linkFolder() bool {
 		return true
 	}
 	_, _, link, _ := m.where()
-	on := []bool{true, false, false}
+	on := []bool{true, false, false, false, false}
 	if link != nil {
 		on = agentsOn(link.Agents)
 	}

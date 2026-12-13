@@ -82,7 +82,7 @@ say "Installed $("$DIR/llmw" --version 2>/dev/null || echo llmw) to $DIR/llmw"
 case ":$PATH:" in
 	*":$DIR:"*)
 		say ""
-		say "Next: llmw init --wiki ~/my-wiki   (or just run: llmw)"
+		say "Next: go to your code folder and run: llmw init"
 		;;
 	*)
 		case "${SHELL:-}" in
@@ -99,6 +99,6 @@ case ":$PATH:" in
 			say "  echo 'export PATH=\"$DIR:\$PATH\"' >> $rc"
 		fi
 		say ""
-		say "Then: llmw init --wiki ~/my-wiki   (or just run: llmw)"
+		say "Then: go to your code folder and run: llmw init"
 		;;
 esac
