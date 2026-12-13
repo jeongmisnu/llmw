@@ -87,7 +87,23 @@ AI는 약 1,500토큰 요약으로 시작: 확정 결정, 버린 대안, 열린 
 
 `llmw`는 따로 설치할 것이 없는 프로그램 파일 하나입니다.
 
-**만들어 둔 파일 받기.** [Releases 페이지](https://github.com/jeongmisnu/llmw/releases)의 릴리스마다 macOS·Linux·Windows용 파일과, 파일을 확인하는 `SHA256SUMS`가 있습니다. **Pre-release** 표시가 붙은 릴리스는 베타입니다.
+**한 줄 설치** (추천). [Releases 페이지](https://github.com/jeongmisnu/llmw/releases)에서 컴퓨터에 맞는 파일을 골라 받고, `SHA256SUMS`로 확인한 뒤 내 사용자 계정에만 설치합니다 (관리자 비밀번호 필요 없음). 같은 줄을 다시 실행하면 업데이트됩니다.
+
+macOS·Linux (`~/.local/bin`에 설치):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/jeongmisnu/llmw/main/install.sh | sh
+```
+
+Windows, PowerShell에서 (`%LOCALAPPDATA%\Programs\llmw`에 설치하고 `PATH`에 더함. 설치 뒤 터미널을 새로 여세요):
+
+```powershell
+irm https://raw.githubusercontent.com/jeongmisnu/llmw/main/install.ps1 | iex
+```
+
+베타를 포함한 가장 새 릴리스를 설치합니다. 버전을 고르려면 `LLMW_VERSION`을 정합니다 (`curl ... | LLMW_VERSION=v0.1.0-beta.1 sh`, PowerShell은 먼저 `$env:LLMW_VERSION='v0.1.0-beta.1'`). `LLMW_INSTALL_DIR`로 설치 폴더를 바꿉니다. 폴더가 `PATH`에 없으면 더할 한 줄을 보여 줍니다. 실행 전에 두 스크립트를 읽어 볼 수 있습니다: [install.sh](install.sh), [install.ps1](install.ps1).
+
+**파일 직접 받기.** [Releases 페이지](https://github.com/jeongmisnu/llmw/releases)의 릴리스마다 macOS·Linux·Windows용 파일과, 파일을 확인하는 `SHA256SUMS`가 있습니다. **Pre-release** 표시가 붙은 릴리스는 베타입니다.
 
 1. 컴퓨터에 맞는 파일을 고릅니다: `llmw-darwin-arm64` (Apple 실리콘 Mac), `llmw-darwin-amd64` (Intel Mac), `llmw-linux-amd64`, `llmw-linux-arm64`, `llmw-windows-amd64.exe` (대부분의 Windows PC), `llmw-windows-arm64.exe`.
 2. 이름을 `llmw`(Windows는 `llmw.exe`)로 바꿔 `PATH`에 있는 폴더에 둡니다. 그래야 [훅](#훅)이 찾을 수 있습니다.
@@ -126,6 +142,8 @@ llmw upgrade
 
 `upgrade`는 훅도 새 판으로 맞춥니다. 새 `llmw`는 훅을 더하거나([메모리 알림](#기획을-ai-메모리-대신-위키에) 등) 훅 명령을 바꿀 수 있는데, `link`가 써 넣은 설정 파일은 저절로 바뀌지 않습니다. `upgrade`는 llmw가 넣은 훅 항목만 새로 씁니다. 대상은 `.llmw-link`의 AI 도구와 설정에 이미 llmw 훅이 있는 도구이고, 위키에서는 이미 훅이 있는 도구만입니다. 사용자의 다른 훅과 설정은 그대로입니다. 훅이 옛 판이면 `llmw context`가 한 줄로 알려 줍니다. Codex는 바뀐 훅을 `/hooks`에서 다시 신뢰해야 합니다.
 
+한 줄 설치로 설치했다면 같은 줄을 다시 실행한 뒤, 연결한 저장소마다 `llmw upgrade`를 한 번 실행합니다.
+
 `go install`로 설치했다면 업데이트는 이렇게 합니다.
 
 ```sh
@@ -137,7 +155,7 @@ cd ~/code/myapp && llmw upgrade   # 연결된 저장소마다 한 번
 
 `llmw`는 Windows 10·11(x64, ARM64용 빌드도 포함)의 PowerShell, 명령 프롬프트, Git Bash에서 동작합니다.
 
-1. [go.dev/dl](https://go.dev/dl/)에서 Go를 설치한 뒤 PowerShell에서:
+1. PowerShell에서 [한 줄 설치](#설치)로 설치합니다 (Go 필요 없음). 또는 [go.dev/dl](https://go.dev/dl/)에서 Go를 설치한 뒤 PowerShell에서:
 
    ```powershell
    go install github.com/jeongmisnu/llmw/cmd/llmw@latest
@@ -289,6 +307,7 @@ my-wiki/
 | `llmw diff [<ID>] [--save N]` | 마지막 저장 뒤(또는 저장 N에서) 바뀐 줄 |
 | `llmw restore <ID\|경로> [--save N]` | 문서를 어느 저장 때 상태로 되돌리기 |
 | `llmw log --saves` | 저장 목록 (최근 것부터) |
+| `llmw import <폴더\|zip>` | 이미 쓰던 Markdown 문서(README, `docs/`, 노션 내보내기)를 위키로 가져오기: 미리보기 뒤 `--apply` |
 | `llmw import-git` | 한 번만: git으로 관리하던 위키 이력을 저장 기록으로 옮기기 |
 
 **연결**
@@ -522,6 +541,8 @@ AI 도구는 `CLAUDE.md`, `GEMINI.md`, `AGENTS.md`, Claude Code 메모리 폴더
 - 여러 AI 도구·세션이 같은 위키를 동시에 써도 됩니다. 쓰는 명령(`new`, `set`, `fix`, `save` 등)은 잠금 파일 `.llmw/lock`으로 차례를 지켜서 번호가 겹치거나 변경·이력이 사라지지 않습니다. 읽기는 기다리지 않고, 파일은 통째로 바뀌어서 읽는 쪽이 반쪽 문서를 보지 않습니다. 다른 `llmw`가 10초 넘게 위키를 쓰고 있으면 아무것도 쓰지 않고 종료 코드 5로 끝납니다. 다시 실행하면 됩니다.
 - 위키가 llmw 소스 폴더 안에 있으면 `llmw save`가 거부하고, 이 저장소에 예시가 아닌 위키가 들어오면 테스트가 실패합니다. 기록이 실수로 공개 llmw 저장소에 섞이지 않게 하기 위해서입니다.
 
+**이미 있는 문서로 시작하기.** 빈 위키로는 효과를 느끼기 어렵습니다. `llmw import ~/code/myapp`(폴더, `.md` 파일 하나, 또는 노션 "Markdown & CSV" 내보내기 `.zip`)은 어떤 문서를 만들지 보여 주고 계획 파일을 씁니다. 아직 아무것도 바뀌지 않습니다. 계획에서 줄마다 종류(spec, plan, adr, q, skip)·이름·제목을 바꿀 수 있고, `llmw import --apply`가 문서를 만듭니다. 원본 하나가 원문 그대로 SPEC 초안 하나가 되고, 파일끼리의 링크는 `[[ID]]`로, 이미지는 `assets/`로 복사됩니다. 그 뒤 원본마다 모든 줄을 새 문서에서 찾아 빠진 줄 수(0)를 보여 주고, 원본 → ID 대응표를 LOG 문서로 남깁니다. 원본은 읽기만 합니다. 각 문서의 TL;DR과 summary는 가져온 뒤 AI에게 맡기세요.
+
 **git으로 관리하던 위키에서 옮기기.** 첫 `llmw save` 전에 `llmw import-git`을 한 번 실행하세요. 커밋 이력을 읽어 커밋마다 저장 하나로 남깁니다 (git은 읽기만 하고 원격은 건드리지 않음). 그 뒤 위키의 `.git` 폴더와 원격 사본은 원할 때 지우면 됩니다.
 
 ---
@@ -546,7 +567,7 @@ AI 도구는 `CLAUDE.md`, `GEMINI.md`, `AGENTS.md`, Claude Code 메모리 폴더
 ## 앞으로 할 일
 
 - 로컬 LLM: Aider, OpenCode, Continue, Goose 같은 에이전트 도구에 얹은 로컬 모델도 `llmw`를 쓰게 합니다. 작은 모델용으로 더 짧은 가이드와 context를 둡니다
-- GitHub Releases에 미리 빌드한 바이너리
+- Homebrew(`brew install`)와 winget으로 설치: 릴리스마다 formula와 manifest를 이미 만들어 둡니다
 
 ---
 
