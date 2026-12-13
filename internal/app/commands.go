@@ -278,7 +278,7 @@ func printGroups(e *Env, groups []findGroup, limit int) int {
 
 // findBodyLines는 엔진이 찾은 본문 줄을 find 출력 모양으로 바꾼다.
 // 한 줄: <줄 번호> [<가장 가까운 제목>] <줄>. 줄 번호는 머리말을 포함한 파일 기준이라 sed -n으로 바로 열 수 있다.
-// notes는 넓혀 찾은 항목 별칭 안내 ("(item: 드워프 = race.dwarf)").
+// notes는 넓혀 찾은 항목 별칭 안내 ("(item: 사과 = fruit.apple)").
 func findBodyLines(eng engine.Searcher, w *wiki.Wiki, q engine.Query, here string) ([]string, []findGroup) {
 	alias, docs := eng.Lines(w, q)
 	var notes []string
