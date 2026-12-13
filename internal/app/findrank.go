@@ -307,6 +307,10 @@ func isItemID(s string) bool { return itemIDOnlyRE.MatchString(s) }
 func glossarySynonyms(w *wiki.Wiki, scopes []*wiki.Scope) map[string][]string {
 	var files []string
 	files = append(files, filepath.Join(w.Root, "glossary.md"))
+	// 시험용: 위키 밖 사전 파일 (같은 표 형식)
+	if extra := os.Getenv("LLMW_DICT"); extra != "" {
+		files = append(files, extra)
+	}
 	for _, s := range scopes {
 		for _, d := range s.Docs {
 			if filepath.Base(d.Path) == "glossary.md" {

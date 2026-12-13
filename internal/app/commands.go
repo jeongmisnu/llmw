@@ -336,6 +336,7 @@ func findBodyLines(w *wiki.Wiki, scopes []*wiki.Scope, here string, terms []stri
 		docText   string
 	}
 	var cands []cand
+	headingIndex := os.Getenv("LLMW_FIND_HEADING") == "1" // 시험용
 	for di, dc := range docs {
 		d, all := dc.d, dc.lines
 		i := 0
@@ -358,7 +359,12 @@ func findBodyLines(w *wiki.Wiki, scopes []*wiki.Scope, here string, terms []stri
 			if heading != "" && !strings.HasPrefix(line, "#") {
 				tag = "[" + clipRunes(heading, findHeadingMax) + "] "
 			}
-			cands = append(cands, cand{di, i + 1, line, tag, docText})
+			// 줄이 속한 절의 제목도 그 줄의 색인에 넣는다 (줄에 없는 말이 절 제목에 있으면 덮은 것으로 침)
+			dt := docText
+			if headingIndex {
+				dt += " " + strings.ToLower(heading)
+			}
+			cands = append(cands, cand{di, i + 1, line, tag, dt})
 		}
 	}
 	lows := make([]string, len(cands))
