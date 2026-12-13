@@ -84,7 +84,7 @@ function Install-Llmw {
         $env:Path = "$env:Path;$dir"   # this window too; other open terminals need a restart
     }
     Write-Host ''
-    Write-Host 'Next: llmw init --wiki ~/my-wiki   (or just run: llmw)'
+    Write-Host 'Next: go to your code folder and run: llmw init'
 }
 
 Install-Llmw

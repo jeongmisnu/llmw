@@ -3,7 +3,6 @@ package app
 // init·link·unlink: 코드 저장소를 위키 프로젝트와 잇는다 (SPEC-llmw "진입 파일과 자동 주입", ADR-0008).
 
 import (
-	"bufio"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -11,7 +10,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/jeongmisnu/llmw/internal/i18n"
@@ -27,7 +25,8 @@ const (
 )
 
 // Agents는 link --agents 값과 만드는 진입 파일 (gpt·codex는 AGENTS.md를 바로 읽는다).
-var Agents = map[string]string{"claude": "CLAUDE.md", "gemini": "GEMINI.md", "gpt": "", "codex": ""}
+// Cursor와 VS Code(Copilot)도 AGENTS.md를 바로 읽는다. 둘은 훅이 없고 MCP 설정만 쓴다 (SPEC-first-run).
+var Agents = map[string]string{"claude": "CLAUDE.md", "gemini": "GEMINI.md", "gpt": "", "codex": "", "cursor": "", "vscode": ""}
 
 // hookTarget은 AI 도구별 SessionStart 훅 설정 파일.
 // Claude·Codex는 stdout 글을 맥락으로 넣고, Gemini는 stdout이 JSON이어야 한다 (hookSpecificOutput.additionalContext).
@@ -203,7 +202,7 @@ func setHooks(e *Env, repo string, t hookTarget, inWiki, on bool) error {
 
 func init() {
 	register(command{name: "init", usage: "init | init --wiki [path]", summary: "connect a code repository to a wiki project (asks). --wiki makes a new wiki", v1: true, run: cmdInit})
-	register(command{name: "link", usage: "link <key> --agents claude,gpt,gemini [--path wiki-path]", summary: "init without questions (for AI and scripts)", v1: true, run: cmdLink})
+	register(command{name: "link", usage: "link <key> --agents claude,gpt,gemini,cursor,vscode [--mcp | --no-mcp] [--path wiki-path]", summary: "init without questions (for AI and scripts)", v1: true, run: cmdLink})
 	register(command{name: "unlink", usage: "unlink", summary: "undo link (removes .llmw-link, the llmw block, hooks)", v1: true, run: cmdUnlink})
 }
 
@@ -235,9 +234,21 @@ func readOrEmpty(p string) string {
 }
 
 // writeIfChanged는 내용이 바뀔 때만 쓰고, 바뀐 파일을 out에 한 줄로 알린다.
+// e.files가 있으면 알리는 대신 기록하고, e.files.dry면 쓰지 않고 기록만 한다 (init 미리 보기, SPEC-first-run).
 func writeIfChanged(e *Env, base, p, text string) error {
-	if readOrEmpty(p) == text {
+	old, err := os.ReadFile(p)
+	if (err == nil && wiki.NormalizeNewlines(string(old)) == text) || (err != nil && text == "") {
 		return nil
+	}
+	if e.files != nil {
+		kind := changeNew
+		if err == nil {
+			kind = changeEdited
+		}
+		e.files.add(base, p, kind)
+		if e.files.dry {
+			return nil
+		}
 	}
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 		return err
@@ -245,7 +256,7 @@ func writeIfChanged(e *Env, base, p, text string) error {
 	if e.wrote == nil {
 		e.wrote = map[string]bool{}
 	}
-	if !e.wrote[p] {
+	if !e.wrote[p] && e.files == nil {
 		e.wrote[p] = true
 		rel, _ := filepath.Rel(base, p)
 		fmt.Fprintln(e.Out, e.paint(e.Out).Yellow("~")+" "+filepath.ToSlash(rel))
@@ -290,25 +301,40 @@ func (e *Env) cwd() string {
 
 func cmdLink(e *Env) int {
 	fs := newFlags(e, "link")
-	agents := fs.String("agents", "", "AI tools in use: claude,gpt,gemini (comma-separated)")
+	agents := fs.String("agents", "", "AI tools in use: claude,gpt,gemini,cursor,vscode (comma-separated)")
 	path := fs.String("path", "", "wiki path to write in .llmw-link (only when it is the same on every machine)")
+	mcpOn := fs.Bool("mcp", false, "also add the llmw MCP server to each tool's MCP settings in this repository")
+	mcpOff := fs.Bool("no-mcp", false, "remove the llmw MCP server from those settings")
 	args, err := parse(fs, e.Args)
-	if err != nil || len(args) != 1 {
+	if err != nil || len(args) != 1 || (*mcpOn && *mcpOff) {
 		fmt.Fprintln(e.Err, T("usage: llmw ")+T(lookup("link").usage))
 		return ExitUsage
 	}
+	list, err := parseAgents(*agents)
+	if err != nil {
+		return e.fail(err)
+	}
+	var mcp *bool // nil: as before
+	if *mcpOn || *mcpOff {
+		mcp = mcpOn
+	}
+	return doLink(e, args[0], list, *path, mcp)
+}
+
+// parseAgents는 --agents 값을 확인한다.
+func parseAgents(v string) ([]string, error) {
 	var list []string
-	for _, a := range splitList(*agents) {
+	for _, a := range splitList(v) {
 		a = strings.ToLower(a)
 		if _, ok := Agents[a]; !ok {
-			return e.fail(fmt.Errorf(T("unknown AI %q (claude, gpt, gemini)"), a))
+			return nil, fmt.Errorf(T("unknown AI %q (claude, gpt, gemini, cursor, vscode)"), a)
 		}
 		list = append(list, a)
 	}
-	return doLink(e, args[0], list, *path)
+	return list, nil
 }
 
-func doLink(e *Env, key string, agents []string, path string) int {
+func doLink(e *Env, key string, agents []string, path string, mcp *bool) int {
 	g := e.Global
 	g.Project = key
 	e2 := *e
@@ -324,20 +350,44 @@ func doLink(e *Env, key string, agents []string, path string) int {
 	if abs, _ := filepath.Abs(repo); abs == r.Root {
 		return e.fail(errors.New(T("cannot link the wiki repository itself (run this in a code repository)")))
 	}
+	cfgWiki := ""
+	if r.RootFrom == "--wiki" || strings.HasSuffix(r.RootFrom, locate.EnvRoot) {
+		cfgWiki = r.Root
+	}
+	if err := linkRepo(e, repo, key, agents, path, mcp, cfgWiki); err != nil {
+		return e.fail(err)
+	}
+	p := e.paint(e.Out)
+	fmt.Fprint(e.Out, p.Label(fmt.Sprintf(T("linked: %s → %s (%s)\n"), filepath.Base(repo), p.Key(key), strings.Join(agents, ",")), p.Green))
+	return ExitOK
+}
+
+// linkRepo는 코드 저장소 쪽 파일을 모두 쓴다: .llmw-link, AGENTS.md 블록, 진입 파일, 훅, MCP 설정.
+// cfgWiki가 있고 사용자 설정 파일이 아직 없으면 그 위키를 기본 위키로 적는다.
+// mcp가 nil이면 예전 연결 그대로다. e.files.dry면 아무것도 쓰지 않고 바뀔 파일만 모은다.
+func linkRepo(e *Env, repo, key string, agents []string, path string, mcp *bool, cfgWiki string) error {
+	oldKey := ""
+	var oldAgents []string
+	oldMCP := false
+	if l, err := locate.ReadLink(filepath.Join(repo, locate.LinkFile)); err == nil {
+		oldKey, oldAgents, oldMCP = l.Key, l.Agents, l.MCP
+	}
+	mcpOn := oldMCP
+	if mcp != nil {
+		mcpOn = *mcp
+	}
 	link := C("# llmw link. Commit this file.\n") + "key: " + key + "\n"
 	if path != "" {
 		link += "path: " + path + "\n"
 	}
 	link += "agents: " + wiki.FormatList(agents) + "\n"
-	steps := []struct{ p, text string }{{filepath.Join(repo, locate.LinkFile), link}}
-	oldKey := ""
-	var oldAgents []string
-	if l, err := locate.ReadLink(filepath.Join(repo, locate.LinkFile)); err == nil {
-		oldKey, oldAgents = l.Key, l.Agents
+	if mcpOn {
+		link += "mcp: true\n"
 	}
+	steps := []struct{ p, text string }{{filepath.Join(repo, locate.LinkFile), link}}
 	// 손댄 블록은 덮어쓰지 않는다 (SPEC-agents-upgrade). 나머지 연결은 그대로 한다.
 	if text, err := linkBlock(readOrEmpty(filepath.Join(repo, "AGENTS.md")), key, oldKey); err != nil {
-		fmt.Fprintln(e.Out, "  "+err.Error())
+		e.note(err.Error())
 	} else {
 		steps = append(steps, struct{ p, text string }{filepath.Join(repo, "AGENTS.md"), text})
 	}
@@ -349,47 +399,82 @@ func doLink(e *Env, key string, agents []string, path string) int {
 	}
 	for _, s := range steps {
 		if err := writeIfChanged(e, repo, s.p, s.text); err != nil {
-			return e.fail(err)
+			return err
 		}
 	}
 	for _, a := range agents {
 		if t := targetFor(a); t != nil {
 			if err := setHooks(e, repo, *t, false, true); err != nil {
-				return e.fail(fmt.Errorf("%s: %v", t.file, err))
+				return fmt.Errorf("%s: %v", t.file, err)
 			}
-			if t.agent == "gpt" {
+			if t.agent == "gpt" && e.files == nil {
 				fmt.Fprintln(e.Out, T("  Codex: trust this hook once in /hooks before it runs"))
 			}
 		}
 	}
 	// 다시 연결하면서 뺀 AI 도구의 llmw 훅은 지운다 (메뉴의 훅 끄기). 그 도구의 다른 설정은 그대로다.
+	chosen := func(a string) bool {
+		return slices.ContainsFunc(agents, func(b string) bool { return mcpTargetFor(b) == mcpTargetFor(a) })
+	}
 	for _, a := range oldAgents {
 		t := targetFor(a)
 		if t == nil || slices.ContainsFunc(agents, func(b string) bool { return targetFor(b) == t }) {
 			continue
 		}
 		if err := setHooks(e, repo, *t, false, false); err != nil {
-			return e.fail(fmt.Errorf("%s: %v", t.file, err))
+			return fmt.Errorf("%s: %v", t.file, err)
 		}
 	}
-	if old := readOrEmpty(filepath.Join(repo, "CLAUDE.md")); strings.Contains(old, "llm-wiki/CLAUDE.md") {
-		fmt.Fprintln(e.Out, T("  note: CLAUDE.md has an old wiki import line (llm-wiki/CLAUDE.md). The llmw block replaces it, so you can remove it"))
-	}
-	if r.RootFrom == "--wiki" || strings.HasSuffix(r.RootFrom, locate.EnvRoot) {
-		home, _ := os.UserHomeDir()
-		cfg := filepath.Join(home, ".config", "llmw", "config")
-		if x := os.Getenv("XDG_CONFIG_HOME"); x != "" {
-			cfg = filepath.Join(x, "llmw", "config")
-		}
-		if _, err := os.Stat(cfg); os.IsNotExist(err) {
-			if err := writeIfChanged(e, home, cfg, T("# llmw default wiki (step 4 of finding a wiki)\n")+"wiki: "+r.Root+"\n"); err != nil {
-				return e.fail(err)
+	// MCP: 고른 도구에는 넣고, 예전에 넣었던 도구 중 빠진 것(또는 MCP를 끈 경우 전부)에서는 뺀다.
+	for _, a := range agents {
+		if t := mcpTargetFor(a); t != nil && mcpOn {
+			if err := setMCP(e, repo, *t, true); err != nil {
+				e.note(err.Error())
 			}
 		}
 	}
-	p := e.paint(e.Out)
-	fmt.Fprint(e.Out, p.Label(fmt.Sprintf(T("linked: %s → %s (%s)\n"), filepath.Base(repo), p.Key(key), strings.Join(agents, ",")), p.Green))
-	return ExitOK
+	if oldMCP {
+		for _, a := range oldAgents {
+			t := mcpTargetFor(a)
+			if t == nil || (mcpOn && chosen(a)) {
+				continue
+			}
+			if err := setMCP(e, repo, *t, false); err != nil {
+				e.note(err.Error())
+			}
+		}
+	}
+	if old := readOrEmpty(filepath.Join(repo, "CLAUDE.md")); strings.Contains(old, "llm-wiki/CLAUDE.md") {
+		e.note(T("note: CLAUDE.md has an old wiki import line (llm-wiki/CLAUDE.md). The llmw block replaces it, so you can remove it"))
+	}
+	if cfgWiki != "" {
+		cfg := userConfigFile()
+		if _, err := os.Stat(cfg); os.IsNotExist(err) {
+			home, _ := os.UserHomeDir()
+			if err := writeIfChanged(e, home, cfg, T("# llmw default wiki (step 4 of finding a wiki)\n")+"wiki: "+cfgWiki+"\n"); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// userConfigFile은 사용자 설정 파일 (~/.config/llmw/config, XDG_CONFIG_HOME).
+func userConfigFile() string {
+	if x := os.Getenv("XDG_CONFIG_HOME"); x != "" {
+		return filepath.Join(x, "llmw", "config")
+	}
+	home, _ := os.UserHomeDir()
+	return filepath.Join(home, ".config", "llmw", "config")
+}
+
+// note는 연결하며 알릴 말. init 요약이 모으는 중이면 거기에 모은다.
+func (e *Env) note(msg string) {
+	if e.files != nil {
+		e.files.notes = append(e.files.notes, msg)
+		return
+	}
+	fmt.Fprintln(e.Out, "  "+msg)
 }
 
 // setHook은 도구 설정 파일의 k 이벤트에 llmw 훅을 넣거나(on) 뺀다. 명령이 바뀌었으면 새것으로 바꾼다.
@@ -445,9 +530,7 @@ func setHook(e *Env, repo string, t hookTarget, k hookKind, entry map[string]any
 	}
 	if len(kept) == 0 && !on && strings.TrimSpace(raw) != "" && len(settings) == 1 && len(hooks) == 1 {
 		// llmw가 만든 파일이면 지운다
-		rel, _ := filepath.Rel(repo, p)
-		fmt.Fprintln(e.Out, "- "+filepath.ToSlash(rel))
-		return os.Remove(p)
+		return removeFile(e, repo, p)
 	}
 	if on && !found {
 		g := map[string]any{"hooks": []any{entry}}
@@ -529,6 +612,11 @@ func cmdUnlink(e *Env) int {
 			return e.fail(fmt.Errorf("%s: %v", t.file, err))
 		}
 	}
+	for _, t := range mcpTargets {
+		if err := setMCP(e, repo, t, false); err != nil {
+			e.note(err.Error())
+		}
+	}
 	return ExitOK
 }
 
@@ -556,119 +644,7 @@ func cmdInit(e *Env) int {
 		}
 		return initWiki(e, dir)
 	}
-	r, w, err := e.open()
-	if err != nil {
-		return e.fail(err)
-	}
-	in := bufio.NewReader(stdin)
-	key, ok := askProject(e, in, r.Root, w)
-	if !ok {
-		return ExitFail
-	}
-	agents, ok := askAgents(e, in)
-	if !ok {
-		return ExitFail
-	}
-	return doLink(e, key, agents, "")
-}
-
-// ask는 질문 하나를 묻고 답 한 줄을 받는다. 입력이 끝나면(EOF) false.
-func ask(e *Env, in *bufio.Reader, prompt string) (string, bool) {
-	fmt.Fprint(e.Out, prompt)
-	s, err := in.ReadString('\n')
-	if err != nil && s == "" {
-		fmt.Fprintln(e.Out)
-		fmt.Fprintln(e.Err, e.paint(e.Err).Label(T("error: no answer (input ended)"), e.paint(e.Err).Red))
-		return "", false
-	}
-	return strings.TrimSpace(s), true
-}
-
-// askProject는 연결할 프로젝트를 번호나 키로 고르게 한다. 없는 키면 새로 만들지 묻는다 (SPEC-cli-output).
-func askProject(e *Env, in *bufio.Reader, root string, w *wiki.Wiki) (string, bool) {
-	p := e.paint(e.Out)
-	ps := w.Projects()
-	fmt.Fprintln(e.Out, p.Bold(T("projects:")))
-	if p.Rich() {
-		printProjects(e.Out, p, ps, true)
-	} else {
-		for i, l := range w.ProjectLines() {
-			fmt.Fprintf(e.Out, "  %d) %s\n", i+1, strings.TrimPrefix(l, "- "))
-		}
-	}
-	warn := func(format string, a ...any) { fmt.Fprintln(e.Out, p.Yellow(fmt.Sprintf(format, a...))) }
-	for {
-		ans, ok := ask(e, in, p.Bold(T("project number or key (a new key creates a project): ")))
-		if !ok {
-			return "", false
-		}
-		if ans == "" {
-			continue
-		}
-		if n, err := strconv.Atoi(ans); err == nil {
-			if n < 1 || n > len(ps) {
-				warn(T("no project number %d"), n)
-				continue
-			}
-			return ps[n-1].Key, true
-		}
-		if locate.KeyExists(root, ans) && ans != wiki.Common {
-			return ans, true
-		}
-		if !wiki.ValidName(ans) || ans == wiki.Common {
-			warn(T("bad key %q (lowercase letters, digits and hyphens; not 'common')"), ans)
-			continue
-		}
-		yn, ok := ask(e, in, fmt.Sprintf(T("no project '%s'. Create it? [Y/n] "), p.Key(ans)))
-		if !ok {
-			return "", false
-		}
-		if !isYes(yn, true) {
-			continue
-		}
-		title, ok := ask(e, in, fmt.Sprintf(T("project name (Enter: %s): "), ans))
-		if !ok {
-			return "", false
-		}
-		if title == "" {
-			title = ans
-		}
-		if err := addProject(e, root, ans, title); err != nil {
-			warn("%v", err)
-			continue
-		}
-		if code := e.reindex(root); code != ExitOK {
-			return "", false
-		}
-		return ans, true
-	}
-}
-
-// askAgents는 쓰는 AI 도구를 번호로 받는다. 잘못된 번호면 다시 묻는다.
-func askAgents(e *Env, in *bufio.Reader) ([]string, bool) {
-	p := e.paint(e.Out)
-	names := []string{"claude", "gpt", "gemini"}
-	for {
-		ans, ok := ask(e, in, p.Bold(T("AI tools in use (numbers, comma-separated): 1) Claude 2) GPT(Codex) 3) Gemini: ")))
-		if !ok {
-			return nil, false
-		}
-		var agents []string
-		bad := ""
-		for _, s := range splitList(ans) {
-			n, err := strconv.Atoi(s)
-			if err != nil || n < 1 || n > len(names) {
-				bad = s
-				break
-			}
-			agents = append(agents, names[n-1])
-		}
-		if bad != "" {
-			fmt.Fprintln(e.Out, p.Yellow(fmt.Sprintf(T("bad number: %q"), bad)))
-			continue
-		}
-		return agents, true
-	}
+	return initRepo(e)
 }
 
 // isYes는 예/아니오 답. 빈 답은 def.

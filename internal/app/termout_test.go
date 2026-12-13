@@ -80,6 +80,7 @@ func initWith(t *testing.T, w, answers string) (int, string, string, string) {
 	exec.Command("git", "-C", repo, "init", "-q").Run()
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv("XDG_CONFIG_HOME", "")
+	noAgentsFound(t)
 	f := filepath.Join(t.TempDir(), "in")
 	os.WriteFile(f, []byte(answers), 0o644)
 	fh, _ := os.Open(f)
@@ -98,7 +99,7 @@ func initWith(t *testing.T, w, answers string) (int, string, string, string) {
 func TestInitFlow(t *testing.T) {
 	w := newWiki(t)
 	// 번호로 고르기. 잘못된 번호는 다시 묻는다.
-	code, out, errw, repo := initWith(t, w, "7\n1\n9\n1\n")
+	code, out, errw, repo := initWith(t, w, "7\n1\n9\n1\nn\n\n")
 	if code != ExitOK || !strings.Contains(out, "7번 프로젝트는 없습니다") || !strings.Contains(out, `번호 오류: "9"`) {
 		t.Fatalf("by number: %d %q %q", code, out, errw)
 	}
@@ -106,8 +107,8 @@ func TestInitFlow(t *testing.T) {
 		t.Fatalf("link: %q", b)
 	}
 	// 없는 키면 새로 만들지 묻고 만든다. AI 도구는 그다음에 묻는다.
-	code, out, errw, repo = initWith(t, w, "Bad Key\nnewone\n\n새 프로젝트\n1\n")
-	if code != ExitOK || !strings.Contains(out, "'newone' 프로젝트가 없습니다") || !strings.Contains(out, "+ projects/newone/") {
+	code, out, errw, repo = initWith(t, w, "Bad Key\nnewone\n\n새 프로젝트\n1\nn\n\n")
+	if code != ExitOK || !strings.Contains(out, "'newone' 프로젝트가 없습니다") || !strings.Contains(out, "projects/newone/  위키에 새 프로젝트") {
 		t.Fatalf("create: %d %q %q", code, out, errw)
 	}
 	if b, _ := os.ReadFile(filepath.Join(w, "projects", "newone", "PROJECT.md")); !strings.Contains(string(b), "title: 새 프로젝트") {
