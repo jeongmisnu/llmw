@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"github.com/jeongmisnu/llmw/internal/dict"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -107,7 +108,7 @@ func cmdCheck(e *Env) int {
 	if err != nil {
 		return e.fail(err)
 	}
-	warns := append(w.SkillWarnings(), w.RuleWarnings(*strict)...)
+	warns := append(append(w.SkillWarnings(), w.RuleWarnings(*strict)...), dictWarnings(w)...)
 	if *strict {
 		warns = append(warns, w.UnusedImages()...)
 	}
@@ -161,6 +162,10 @@ func cmdFind(e *Env) int {
 	}
 	eng := searchEngine()
 	q := engine.Query{Terms: terms, Scopes: findScopes(w, r.Key, *all)}
+	if !dictOff() {
+		q.Synonyms = dict.Synonyms(scopeDicts(w, q.Scopes, r.Key)...)
+		q.Terms = dict.MergePhrases(q.Terms, q.Synonyms)
+	}
 	hits := 0
 	for _, d := range eng.Meta(w, q) {
 		fmt.Fprintf(e.Out, "%s [%s] %s — %s%s\n", wiki.Ref(d, wiki.Common), d.Status, d.Title, d.Summary, w.SkillNote(d))
@@ -285,6 +290,9 @@ func findBodyLines(eng engine.Searcher, w *wiki.Wiki, q engine.Query, here strin
 	for _, t := range q.Terms {
 		if ids := alias[t]; len(ids) > 0 {
 			notes = append(notes, fmt.Sprintf(T("(item: %s = %s)"), t, strings.Join(ids, ", ")))
+		}
+		if syn := q.Synonyms[t]; len(syn) > 0 {
+			notes = append(notes, fmt.Sprintf(T("(dictionary: %s = %s)"), t, strings.Join(syn, ", ")))
 		}
 	}
 	groups := make([]findGroup, 0, len(docs))

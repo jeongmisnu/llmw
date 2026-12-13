@@ -26,7 +26,7 @@ func (Engine) Meta(w *wiki.Wiki, q engine.Query) []*wiki.Doc {
 	var out []*wiki.Doc
 	for _, s := range q.Scopes {
 		for _, d := range s.Docs {
-			if matchAll(d.ID+" "+d.Title+" "+d.Summary, q.Terms) {
+			if matchAll(d.ID+" "+d.Title+" "+d.Summary, q.Terms, q.Synonyms) {
 				out = append(out, d)
 			}
 		}
@@ -34,10 +34,45 @@ func (Engine) Meta(w *wiki.Wiki, q engine.Query) []*wiki.Doc {
 	return out
 }
 
-func matchAll(text string, terms []string) bool {
+func matchAll(text string, terms []string, syn map[string][]string) bool {
 	low := strings.ToLower(text)
 	for _, t := range terms {
-		if !strings.Contains(low, t) {
+		if !strings.Contains(low, t) && !synIn(low, syn[t]) {
+			return false
+		}
+	}
+	return true
+}
+
+// synIn은 같은 말 중 하나가 s에 있는지 본다. `*`로 끝나면 항목 ID 앞부분 맞추기.
+func synIn(s string, syn []string) bool {
+	for _, x := range syn {
+		if p, ok := strings.CutSuffix(x, "*"); ok {
+			if p != "" && strings.Contains(s, p) {
+				return true
+			}
+			continue
+		}
+		if isID(x) {
+			if containsID(s, x) {
+				return true
+			}
+			continue
+		}
+		if strings.Contains(s, x) {
+			return true
+		}
+	}
+	return false
+}
+
+// isID는 race.dwarf처럼 점 있는 소문자 ID 모양인지.
+func isID(x string) bool {
+	if !strings.Contains(x, ".") {
+		return false
+	}
+	for i := 0; i < len(x); i++ {
+		if !isIDByte(x[i]) {
 			return false
 		}
 	}
@@ -86,7 +121,7 @@ func (Engine) Lines(w *wiki.Wiki, q engine.Query) (map[string][]string, []engine
 			if line == "" {
 				continue
 			}
-			score := matchTerms(line, docText, q.Terms, alias)
+			score := matchTerms(line, docText, q.Terms, alias, q.Synonyms)
 			if score == 0 {
 				continue
 			}
@@ -139,11 +174,11 @@ func itemAliases(lines [][]string, terms []string) map[string][]string {
 // matchTerms는 줄에 검색어가 모두 있는지 본다. 검색어 대신 그 항목 ID가 있어도 되고,
 // 문서 ID·제목에 든 검색어는 줄에 없어도 된다 (예: "날씨 시간" → 제목이 날씨인 문서의 "시간" 줄). 단 줄 자체에 하나는 있어야 한다.
 // 돌려주는 값은 줄 안에서 맞은 검색어 수 (0 = 안 맞음).
-func matchTerms(line, docText string, terms []string, alias map[string][]string) int {
+func matchTerms(line, docText string, terms []string, alias, syn map[string][]string) int {
 	low := strings.ToLower(line)
 	inLine := 0
 	for _, t := range terms {
-		if strings.Contains(low, t) {
+		if strings.Contains(low, t) || synIn(low, syn[t]) {
 			inLine++
 			continue
 		}
@@ -158,7 +193,7 @@ func matchTerms(line, docText string, terms []string, alias map[string][]string)
 			inLine++
 			continue
 		}
-		if !strings.Contains(docText, t) {
+		if !strings.Contains(docText, t) && !synIn(docText, syn[t]) {
 			return 0
 		}
 	}

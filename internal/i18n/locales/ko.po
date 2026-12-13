@@ -2240,3 +2240,30 @@ msgstr "빠진 줄이 있습니다: ! 표시 문서는 끝나지 않았습니다
 
 msgid "The originals were not changed. Next: read each new document, write its TL;DR and summary, then llmw save."
 msgstr "원본은 바꾸지 않았습니다. 다음: 새 문서를 하나씩 읽고 TL;DR과 summary를 쓴 뒤 llmw save."
+
+msgid "(dictionary: %s = %s)"
+msgstr "(사전: %s = %s)"
+
+msgid "%s: dictionary edited outside llmw. Restore it, or redo the change with llmw dict add"
+msgstr "%s: 사전을 llmw 밖에서 고쳤습니다. 되돌리거나 llmw dict add로 다시 하세요"
+
+msgid "%s: dictionary unreadable: %v"
+msgstr "%s: 사전을 읽을 수 없음: %v"
+
+msgid "dict (%s): %s = %s. Run llmw save to keep it\n"
+msgstr "사전 (%s): %s = %s. 남기려면 llmw save\n"
+
+msgid "dict [<word>] | dict add <word> <same word>... [--item ID]..."
+msgstr "dict [<낱말>] | dict add <낱말> <같은 말>... [--item ID]..."
+
+msgid "dict: already there, nothing changed"
+msgstr "사전: 이미 있어 바꾼 것 없음"
+
+msgid "no dictionary entries. Add one: llmw dict add <word> <same word>..."
+msgstr "사전에 줄이 없습니다. 더하기: llmw dict add <낱말> <같은 말>..."
+
+msgid "the search dictionary: same words that find also searches for"
+msgstr "검색 사전: find가 함께 찾는 같은 말"
+
+msgid "usage: llmw dict add <word> <same word>... [--item ID]..."
+msgstr "사용법: llmw dict add <낱말> <같은 말>... [--item ID]..."
