@@ -34,6 +34,7 @@ type Link struct {
 	Remote string // 옛 연결 파일에만 있다. 쓰지 않는다
 	Path   string
 	Agents []string
+	MCP    bool // mcp: true면 AI 도구의 저장소 안 MCP 설정에 llmw 서버가 있다 (SPEC-first-run)
 }
 
 // Result는 찾은 위키.
@@ -120,6 +121,8 @@ func ReadLink(path string) (*Link, error) {
 			l.Remote = v
 		case "path":
 			l.Path = v
+		case "mcp":
+			l.MCP = v == "true" || v == "yes"
 		case "agents":
 			for _, a := range strings.Split(strings.Trim(v, "[]"), ",") {
 				if a = strings.TrimSpace(a); a != "" {

@@ -2,36 +2,47 @@
 llmw init — connect a code repository to a wiki project
 
 Usage:
-  llmw init                  run inside a code repository. Asks for the project (number or key) and the AI tools you use
+  llmw init                  run inside a code repository. Asks a few questions, shows what it will write, then links
   llmw init --wiki [path]    create a new wiki (in the current folder when no path is given)
   llmw init --hooks          add the llmw hooks to the wiki repository itself
+
+The first time, llmw init alone is enough:
+  1. no wiki yet: asks where to make one (Enter: ~/llm-wiki)
+  2. the project: a number, a key, or Enter for a new project named after the folder
+  3. the AI tools you use: Claude Code, Codex, Gemini CLI, Cursor, VS Code.
+     The ones found on this computer are the default
+  4. whether those tools should also use the wiki through MCP (llmw mcp)
+  5. the list of files it will write, and "Go ahead?". No: nothing changes
+Then it sums up: the wiki, the project, what each tool got, the files, and what to do next.
 
 Connecting creates these in the code repository:
   - .llmw-link: the project key this repository uses (commit it)
   - an llmw block in AGENTS.md, and an @AGENTS.md line in CLAUDE.md or GEMINI.md when needed
   - session start hooks, skill reminder hooks and memory reminder hooks for the AI tools you chose
     (Claude Code, Codex, Gemini CLI). See llmw help memory
-Existing content in those files is left alone. llmw unlink undoes it.
-Pick a project by its number or key. Type a new key and init offers to create the project
-(the same as llmw project add).
+  - with MCP: the llmw server in .mcp.json (Claude Code), .codex/config.toml (Codex),
+    .gemini/settings.json (Gemini CLI), .cursor/mcp.json (Cursor), .vscode/mcp.json (VS Code)
+Existing content in those files is left alone. Settings in your home folder are not changed.
+llmw unlink undoes it.
 
-Codex runs the hooks only after you trust them inside Codex with /hooks (again after they change).
+Codex runs the hooks only after you trust them inside Codex with /hooks (again after they change),
+and reads .codex/config.toml only in a project you trust.
 What the hooks do, how to check them and what they cannot reach: llmw help hooks
 
 Examples:
-  llmw init --wiki ~/my-wiki
-  cd ~/my-wiki && llmw save -m "new wiki"
-  llmw project add myapp "My App"
   cd ~/code/myapp && llmw init
+  llmw init --wiki ~/my-wiki
 
 == link
 llmw link — connect a code repository without questions (same as init)
 
 Usage:
-  llmw link <key> --agents claude,gpt,gemini [--path <wiki path>]
+  llmw link <key> --agents claude,gpt,gemini,cursor,vscode [--mcp | --no-mcp] [--path <wiki path>]
 
 Options:
-  --agents <list>   AI tools you use, comma-separated: claude, gpt (Codex), gemini
+  --agents <list>   AI tools you use, comma-separated: claude, gpt (Codex), gemini, cursor, vscode
+  --mcp             also add the llmw MCP server to those tools' settings in this repository
+  --no-mcp          remove it again (without either, it stays as it was)
   --path <path>     also write the wiki path in .llmw-link. Use it only when the path is the same on every machine
 
 An init that suits scripts and AI. For the files it creates, see llmw help init.
@@ -39,6 +50,7 @@ An init that suits scripts and AI. For the files it creates, see llmw help init.
 Examples:
   llmw link myapp --agents claude
   llmw link myapp --agents claude,gemini --path ~/my-wiki
+  llmw link myapp --agents claude,cursor --mcp
 
 == unlink
 llmw unlink — undo link
@@ -448,10 +460,12 @@ Examples:
 llmw mcp — MCP server, so apps running a local model can use the wiki
 
 Usage:
-  llmw mcp [--read-only] [--wiki path] [-p key]
+  llmw mcp [--read-only] [--repo folder] [--wiki path] [-p key]
 
 Options:
   --read-only   offer only reading: no writing tools, and llmw_run runs only reading commands
+  --repo <dir>  start in this folder, so its .llmw-link picks the wiki and project
+                (llmw init writes --repo ${workspaceFolder} for Cursor and VS Code)
   --wiki <path> the wiki to serve (apps often start servers outside your repository, so give it)
   -p <key>      the project scope
 
@@ -465,6 +479,9 @@ other command (supersede, answer, move, log, history...). Each one runs the llmw
 the same name, so the model works with the wiki exactly like an AI tool with a shell.
 The same guards hold: a finished document changes only with the user's own words in
 approved (--approved). Only serve and mcp itself are not available.
+
+In a linked repository, llmw init (or llmw link --mcp) writes the settings for Claude Code,
+Codex, Gemini CLI, Cursor and VS Code. For other apps, add it yourself.
 
 Example, in an app's MCP settings (LM Studio: mcp.json):
   {"mcpServers": {"llmw": {"command": "llmw",

@@ -193,8 +193,8 @@ msgstr "init | init --wiki [경로]"
 msgid "connect a code repository to a wiki project (asks). --wiki makes a new wiki"
 msgstr "코드 저장소를 위키 프로젝트와 연결 (묻기). --wiki는 새 위키"
 
-msgid "link <key> --agents claude,gpt,gemini [--path wiki-path]"
-msgstr "link <키> --agents claude,gpt,gemini [--path 위키경로]"
+msgid "link <key> --agents claude,gpt,gemini,cursor,vscode [--mcp | --no-mcp] [--path wiki-path]"
+msgstr "link <키> --agents claude,gpt,gemini,cursor,vscode [--mcp | --no-mcp] [--path 위키경로]"
 
 msgid "init without questions (for AI and scripts)"
 msgstr "init을 묻지 않고 실행 (AI·스크립트용)"
@@ -202,14 +202,14 @@ msgstr "init을 묻지 않고 실행 (AI·스크립트용)"
 msgid "undo link (removes .llmw-link, the llmw block, hooks)"
 msgstr "link 되돌리기 (.llmw-link, llmw 블록, 훅 제거)"
 
-msgid "unknown AI %q (claude, gpt, gemini)"
-msgstr "모르는 AI %q (claude, gpt, gemini)"
+msgid "unknown AI %q (claude, gpt, gemini, cursor, vscode)"
+msgstr "모르는 AI %q (claude, gpt, gemini, cursor, vscode)"
 
 msgid "  Codex: trust this hook once in /hooks before it runs"
 msgstr "  Codex: 처음 한 번 /hooks에서 이 훅을 신뢰(trust)해야 돈다"
 
-msgid "  note: CLAUDE.md has an old wiki import line (llm-wiki/CLAUDE.md). The llmw block replaces it, so you can remove it"
-msgstr "  참고: CLAUDE.md에 옛 위키 임포트 줄(llm-wiki/CLAUDE.md)이 있음. llmw 블록이 대신하므로 지워도 된다"
+msgid "note: CLAUDE.md has an old wiki import line (llm-wiki/CLAUDE.md). The llmw block replaces it, so you can remove it"
+msgstr "참고: CLAUDE.md에 옛 위키 임포트 줄(llm-wiki/CLAUDE.md)이 있음. llmw 블록이 대신하므로 지워도 된다"
 
 msgid "linked: %s → %s (%s)\n"
 msgstr "연결: %s → %s (%s)\n"
@@ -237,9 +237,6 @@ msgstr "오류: 답이 없습니다 (입력이 끝남)"
 
 msgid "docs %d · open questions %d"
 msgstr "문서 %d · 열린 질문 %d"
-
-msgid "AI tools in use (numbers, comma-separated): 1) Claude 2) GPT(Codex) 3) Gemini: "
-msgstr "쓰는 AI 번호 (여러 개는 쉼표): 1) Claude 2) GPT(Codex) 3) Gemini: "
 
 msgid "bad number: %q"
 msgstr "번호 오류: %q"
@@ -1914,8 +1911,160 @@ msgstr "프리셋과 밝게·어둡게 (llmw theme과 같음)"
 msgid "theme: %s, %s. Reload the viewer to see it"
 msgstr "테마: %s, %s. 뷰어를 새로고침하면 보입니다"
 
-msgid "mcp [--read-only] [--wiki path] [-p key]"
-msgstr "mcp [--read-only] [--wiki 경로] [-p 키]"
+msgid "mcp [--read-only] [--repo folder] [--wiki path] [-p key]"
+msgstr "mcp [--read-only] [--repo 폴더] [--wiki 경로] [-p 키]"
 
 msgid "MCP server on stdin/stdout, so local-model apps can use the wiki"
 msgstr "표준입출력 MCP 서버: 로컬 모델 앱이 위키를 쓰게"
+
+# llmw init first run (SPEC-first-run)
+
+msgid "%s already has [mcp_servers.llmw] written by hand, so llmw left it alone"
+msgstr "%s에 손으로 쓴 [mcp_servers.llmw]가 있어 llmw가 건드리지 않았습니다"
+
+msgid "%s is not plain JSON (comments?), so llmw left it alone: %v"
+msgstr "%s가 순수 JSON이 아니라(주석?) llmw가 건드리지 않았습니다: %v"
+
+msgid "  AI tool settings in your home folder are not changed."
+msgstr "  홈 폴더의 AI 도구 설정은 바꾸지 않습니다."
+
+msgid "  Files you already have keep their content; llmw adds its own part. llmw unlink undoes it."
+msgstr "  이미 있는 파일은 내용을 그대로 두고 llmw 부분만 더합니다. llmw unlink로 되돌릴 수 있습니다."
+
+msgid "  nothing to change: this folder is already linked this way"
+msgstr "  바꿀 것 없음: 이 폴더는 이미 이렇게 연결되어 있습니다"
+
+msgid "(found on this computer)"
+msgstr "(이 컴퓨터에 있음)"
+
+msgid "(new)"
+msgstr "(새로 만듦)"
+
+msgid "AI tools in use:"
+msgstr "쓰는 AI 도구:"
+
+msgid "AI tools"
+msgstr "AI 도구"
+
+msgid "Claude Code MCP server"
+msgstr "Claude Code MCP 서버"
+
+msgid "Claude Code hooks: wiki context at session start, reminders"
+msgstr "Claude Code 훅: 세션 시작 때 위키 맥락, 알림"
+
+msgid "Claude Code: start it again in this folder"
+msgstr "Claude Code: 이 폴더에서 다시 시작하세요"
+
+msgid "Claude Code: start it again in this folder. It asks once whether to use the llmw server in .mcp.json"
+msgstr "Claude Code: 이 폴더에서 다시 시작하세요. .mcp.json의 llmw 서버를 쓸지 한 번 묻습니다"
+
+msgid "Codex MCP server (Codex reads it in trusted projects)"
+msgstr "Codex MCP 서버 (신뢰한 프로젝트에서 읽음)"
+
+msgid "Codex hooks: wiki context at session start, reminders"
+msgstr "Codex 훅: 세션 시작 때 위키 맥락, 알림"
+
+msgid "Codex: trust this project, then trust the hooks once with /hooks"
+msgstr "Codex: 이 프로젝트를 신뢰하고, /hooks에서 훅을 한 번 신뢰하세요"
+
+msgid "Commit .llmw-link, AGENTS.md and the tool settings so your team gets the same setup"
+msgstr ".llmw-link, AGENTS.md, 도구 설정을 커밋하면 팀도 같은 연결을 씁니다"
+
+msgid "Cursor MCP server"
+msgstr "Cursor MCP 서버"
+
+msgid "Cursor: turn on llmw under Settings › MCP"
+msgstr "Cursor: 설정 › MCP에서 llmw를 켜세요"
+
+msgid "Done: %s is linked to the wiki."
+msgstr "끝: %s 폴더를 위키에 연결했습니다."
+
+msgid "Enter: %s"
+msgstr "Enter: %s"
+
+msgid "Enter: new project %s"
+msgstr "Enter: 새 프로젝트 %s"
+
+msgid "Gemini CLI hooks and MCP server"
+msgstr "Gemini CLI 훅과 MCP 서버"
+
+msgid "Gemini CLI hooks: wiki context at session start, reminders"
+msgstr "Gemini CLI 훅: 세션 시작 때 위키 맥락, 알림"
+
+msgid "Gemini CLI: start it again in this folder"
+msgstr "Gemini CLI: 이 폴더에서 다시 시작하세요"
+
+msgid "Go ahead? [Y/n] "
+msgstr "이대로 진행할까요? [Y/n] "
+
+msgid "Let these tools use the wiki through MCP too (llmw mcp)? [Y/n] "
+msgstr "이 도구들이 MCP로도 위키를 쓰게 할까요 (llmw mcp)? [Y/n] "
+
+msgid "Next:"
+msgstr "다음에 할 일:"
+
+msgid "No wiki yet."
+msgstr "아직 위키가 없습니다."
+
+msgid "Stopped. Nothing was changed."
+msgstr "멈췄습니다. 아무것도 바꾸지 않았습니다."
+
+msgid "Try asking the AI: \"Read the wiki context with llmw and tell me what is there\""
+msgstr "AI에게 물어보세요: \"llmw로 위키 맥락을 읽고 무엇이 있는지 알려 줘\""
+
+msgid "VS Code MCP server"
+msgstr "VS Code MCP 서버"
+
+msgid "VS Code: open .vscode/mcp.json and press Start above llmw, then use Copilot in agent mode"
+msgstr "VS Code: .vscode/mcp.json을 열어 llmw 위의 Start를 누르고, Copilot을 에이전트 모드로 쓰세요"
+
+msgid "Where should it go? (Enter: %s): "
+msgstr "어디에 만들까요? (Enter: %s): "
+
+msgid "hooks"
+msgstr "훅"
+
+msgid "instructions"
+msgstr "지침"
+
+msgid "llmw is not on your PATH, so AI tools cannot start it. Add the folder that holds llmw to PATH, then open a new terminal."
+msgstr "llmw가 PATH에 없어 AI 도구가 실행하지 못합니다. llmw가 있는 폴더를 PATH에 넣고 새 터미널을 여세요."
+
+msgid "llmw keeps the plans and decisions of your projects in one wiki folder that every AI tool reads."
+msgstr "llmw는 프로젝트의 기획과 결정을 모든 AI 도구가 읽는 위키 폴더 하나에 모읍니다."
+
+msgid "llmw settings: where your wiki is"
+msgstr "llmw 설정: 위키 위치"
+
+msgid "llmw will do this:"
+msgstr "llmw가 할 일:"
+
+msgid "new project %q in the wiki"
+msgstr "위키에 새 프로젝트 %q"
+
+msgid "new wiki"
+msgstr "새 위키"
+
+msgid "no change"
+msgstr "바뀐 것 없음"
+
+msgid "numbers, comma-separated (Enter: %s): "
+msgstr "번호, 여러 개는 쉼표 (Enter: %s): "
+
+msgid "numbers, comma-separated: "
+msgstr "번호, 여러 개는 쉼표: "
+
+msgid "one line that points to AGENTS.md"
+msgstr "AGENTS.md를 가리키는 한 줄"
+
+msgid "project key for this folder (lowercase letters, digits, hyphens): "
+msgstr "이 폴더의 프로젝트 키 (영문 소문자·숫자·하이픈): "
+
+msgid "project"
+msgstr "프로젝트"
+
+msgid "the llmw guide AI tools read (one block)"
+msgstr "AI 도구가 읽는 llmw 안내 (블록 하나)"
+
+msgid "which wiki project this folder uses"
+msgstr "이 폴더가 쓰는 위키 프로젝트"

@@ -158,22 +158,24 @@ Session start hooks work on Windows as well (see [Hooks](#hooks)).
 
 ## Quick start
 
-**1. Create a wiki** (a new folder of its own, outside any code repository):
+**1. In your code repository, run `llmw init`.** The first time, that is all:
 
 ```sh
-llmw init --wiki ~/my-wiki
-cd ~/my-wiki && llmw save -m "new wiki"
+cd ~/code/myapp
+llmw init
+```
+
+It asks a few questions, and Enter takes the default each time: where to make the wiki (`~/llm-wiki`), the project (named after the folder), the AI tools you use (Claude Code, Codex, Gemini CLI, Cursor, VS Code; the ones found on your computer are picked), and whether they should also use the wiki through MCP (`llmw mcp`). Then it lists every file it will write and asks before writing any. At the end it shows what you got: the wiki, the project, what each tool is connected with, and what to do next.
+
+In the repository it writes `.llmw-link`, an `llmw` block in `AGENTS.md`, `CLAUDE.md` / `GEMINI.md` pointers as needed, the session start hooks, the [skill reminder hooks](#skills-per-document), the [memory reminder hooks](#keeping-plans-out-of-ai-memory) and, with MCP, the `llmw` server in each tool's project settings (`.mcp.json`, `.codex/config.toml`, `.gemini/settings.json`, `.cursor/mcp.json`, `.vscode/mcp.json`). Existing content in those files is left alone, settings in your home folder are not changed, and `llmw unlink` removes it all again.
+
+**2. More repositories or wikis.** Run `llmw init` in each repository and pick a project by number, or type a new key. Without questions (for scripts and AI):
+
+```sh
+llmw link myapp --agents claude,cursor --mcp
+llmw init --wiki ~/my-wiki                  # a wiki somewhere else, made on its own
 llmw project add myapp "My App"
 ```
-
-**2. Link a code repository to a wiki project** (run inside the code repository):
-
-```sh
-llmw init                                   # pick a project by number or key (a new key creates it), then your AIs
-llmw link myapp --agents claude,gpt,gemini  # same thing, no questions (for scripts and AI)
-```
-
-This writes `.llmw-link`, an `llmw` block in `AGENTS.md`, `CLAUDE.md` / `GEMINI.md` pointers as needed, the session start hooks, the [skill reminder hooks](#skills-per-document) and the [memory reminder hooks](#keeping-plans-out-of-ai-memory). `llmw unlink` removes them again. Existing content in those files is left alone.
 
 Prefer menus? Type just `llmw` in a terminal: arrow keys and Enter to list and create projects, link or unlink this folder, turn hooks on or off per AI tool, run `llmw upgrade`, look at the save history, pick the screen language and open the viewer. The menu never edits plan documents. When `llmw` is not run in a terminal (an AI tool or a pipe), it prints the help as before.
 
@@ -301,7 +303,7 @@ my-wiki/
 | Command | What it does |
 | --- | --- |
 | `llmw init` | Link a code repository interactively. `init --wiki [path]` creates a new wiki; `init --hooks` adds hooks to the wiki repo itself |
-| `llmw link <key> --agents claude,gpt,gemini` | Non-interactive `init` |
+| `llmw link <key> --agents claude,gpt,gemini,cursor,vscode [--mcp]` | Non-interactive `init` |
 | `llmw unlink` | Undo `link` |
 | `llmw upgrade [--dry-run] [--show]` | After updating llmw, update the `llmw` text in `AGENTS.md` (unless someone edited it) and the llmw hooks ([Updating llmw](#updating-llmw)) |
 | `llmw serve [--open]` | Read-only web viewer (below) |
