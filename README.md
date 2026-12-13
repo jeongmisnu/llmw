@@ -91,7 +91,23 @@ One wiki can serve many projects: the root holds shared documents, and each proj
 
 `llmw` is a single program file with nothing else to install.
 
-**Download a build.** Each release on the [Releases page](https://github.com/jeongmisnu/llmw/releases) has ready-made files for macOS, Linux and Windows, and `SHA256SUMS` to check them. Releases marked **Pre-release** are betas.
+**One line** (recommended). It picks the build for your computer from the [Releases page](https://github.com/jeongmisnu/llmw/releases), checks it against `SHA256SUMS`, and installs it for your user only (no administrator password). Run the same line again to update.
+
+macOS and Linux (installs to `~/.local/bin`):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/jeongmisnu/llmw/main/install.sh | sh
+```
+
+Windows, in PowerShell (installs to `%LOCALAPPDATA%\Programs\llmw` and adds it to your `PATH`; open a new terminal afterwards):
+
+```powershell
+irm https://raw.githubusercontent.com/jeongmisnu/llmw/main/install.ps1 | iex
+```
+
+The newest release is installed, betas included. To pick one, set `LLMW_VERSION` (`curl ... | LLMW_VERSION=v0.1.0-beta.1 sh`, or `$env:LLMW_VERSION='v0.1.0-beta.1'` in PowerShell first). `LLMW_INSTALL_DIR` changes the folder. If the folder is not on your `PATH`, the script prints the line to add. You can read both scripts before running them: [install.sh](install.sh), [install.ps1](install.ps1).
+
+**Download a build yourself.** Each release on the [Releases page](https://github.com/jeongmisnu/llmw/releases) has ready-made files for macOS, Linux and Windows, and `SHA256SUMS` to check them. Releases marked **Pre-release** are betas.
 
 1. Pick the file for your computer: `llmw-darwin-arm64` (Mac with Apple silicon), `llmw-darwin-amd64` (Intel Mac), `llmw-linux-amd64`, `llmw-linux-arm64`, `llmw-windows-amd64.exe` (most Windows PCs), `llmw-windows-arm64.exe`.
 2. Rename it to `llmw` (Windows: `llmw.exe`) and put it in a folder on your `PATH`, so that the [hooks](#hooks) can find it.
@@ -130,6 +146,8 @@ llmw upgrade
 
 `upgrade` also brings the hooks up to date. A newer `llmw` may add a hook (such as the [memory reminder](#keeping-plans-out-of-ai-memory)) or change a hook command, and the settings files written by `link` do not change by themselves. `upgrade` rewrites only llmw's own hook entries, for the AI tools listed in `.llmw-link` and tools whose settings already have an llmw hook (in the wiki: only tools that already have one). Your other hooks and settings stay. `llmw context` mentions old hooks in one line too. Codex asks you to trust a changed hook again in `/hooks`.
 
+With the one-line installer, run the same line again, then `llmw upgrade` once in each linked repository.
+
 With `go install`, updating is:
 
 ```sh
@@ -141,7 +159,7 @@ cd ~/code/myapp && llmw upgrade   # once in each linked repository
 
 `llmw` runs on Windows 10 and 11 (x64; an ARM64 build is included too) in PowerShell, Command Prompt and Git Bash.
 
-1. Install Go from [go.dev/dl](https://go.dev/dl/), then in PowerShell:
+1. Install with the [one line](#install) in PowerShell (no Go needed). Or install Go from [go.dev/dl](https://go.dev/dl/), then in PowerShell:
 
    ```powershell
    go install github.com/jeongmisnu/llmw/cmd/llmw@latest
@@ -621,6 +639,7 @@ Documents are meant to read the same to any AI. `llmw guide rules` has the full 
 ## Roadmap
 
 - Local LLMs: more agent tools (such as `llmw link --agents opencode`). See [Using a local LLM](#using-a-local-llm) for what works today
+- Install with Homebrew (`brew install`) and winget: each release already carries the formula and manifests
 
 ---
 
