@@ -11,7 +11,7 @@ import (
 // 손으로 고친 사전은 save가 멈춘다. 사전 파일은 저장 기록에 들어간다.
 func TestDictionaryFindAndSave(t *testing.T) {
 	w := newWiki(t)
-	runIn(t, "## 결정\n- 날씨 주기은 1시간\n- 바람 반지름 3칸\n", "--wiki", w, "-p", "aa", "new", "adr", "날씨", "--summary", "요약", "--body", "-")
+	runIn(t, "## 결정\n- 날씨 주기는 1시간\n- 바람 반지름 3칸\n", "--wiki", w, "-p", "aa", "new", "adr", "날씨", "--summary", "요약", "--body", "-")
 	_, out, _ := run("--wiki", w, "-p", "aa", "find", "날씨", "사이클")
 	if strings.Contains(out, "1시간") {
 		t.Fatalf("사전 없이 맞음: %q", out)
@@ -23,7 +23,7 @@ func TestDictionaryFindAndSave(t *testing.T) {
 		t.Fatalf("프로젝트 사전 파일: %v", err)
 	}
 	_, out, _ = run("--wiki", w, "-p", "aa", "find", "날씨", "사이클")
-	if !strings.Contains(out, "주기은 1시간") || !strings.Contains(out, "사이클 = 주기, 간격") {
+	if !strings.Contains(out, "주기는 1시간") || !strings.Contains(out, "사이클 = 주기, 간격") {
 		t.Fatalf("같은 말로 찾기: %q", out)
 	}
 	t.Setenv("LLMW_DICT_OFF", "1")
