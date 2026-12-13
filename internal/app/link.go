@@ -26,7 +26,8 @@ const (
 
 // Agents는 link --agents 값과 만드는 진입 파일 (gpt·codex는 AGENTS.md를 바로 읽는다).
 // Cursor와 VS Code(Copilot)도 AGENTS.md를 바로 읽는다. 둘은 훅이 없고 MCP 설정만 쓴다 (SPEC-first-run).
-var Agents = map[string]string{"claude": "CLAUDE.md", "gemini": "GEMINI.md", "gpt": "", "codex": "", "cursor": "", "vscode": ""}
+// Grok Build도 AGENTS.md를 바로 읽는다. 훅은 있지만 SessionStart 출력을 맥락에 넣지 않아 MCP 설정만 쓴다.
+var Agents = map[string]string{"claude": "CLAUDE.md", "gemini": "GEMINI.md", "gpt": "", "codex": "", "cursor": "", "vscode": "", "grok": ""}
 
 // hookTarget은 AI 도구별 SessionStart 훅 설정 파일.
 // Claude·Codex는 stdout 글을 맥락으로 넣고, Gemini는 stdout이 JSON이어야 한다 (hookSpecificOutput.additionalContext).
@@ -202,7 +203,7 @@ func setHooks(e *Env, repo string, t hookTarget, inWiki, on bool) error {
 
 func init() {
 	register(command{name: "init", usage: "init | init --wiki [path]", summary: "connect a code repository to a wiki project (asks). --wiki makes a new wiki", v1: true, run: cmdInit})
-	register(command{name: "link", usage: "link <key> --agents claude,gpt,gemini,cursor,vscode [--mcp | --no-mcp] [--path wiki-path]", summary: "init without questions (for AI and scripts)", v1: true, run: cmdLink})
+	register(command{name: "link", usage: "link <key> --agents claude,gpt,gemini,cursor,vscode,grok [--mcp | --no-mcp] [--path wiki-path]", summary: "init without questions (for AI and scripts)", v1: true, run: cmdLink})
 	register(command{name: "unlink", usage: "unlink", summary: "undo link (removes .llmw-link, the llmw block, hooks)", v1: true, run: cmdUnlink})
 }
 
@@ -301,7 +302,7 @@ func (e *Env) cwd() string {
 
 func cmdLink(e *Env) int {
 	fs := newFlags(e, "link")
-	agents := fs.String("agents", "", "AI tools in use: claude,gpt,gemini,cursor,vscode (comma-separated)")
+	agents := fs.String("agents", "", "AI tools in use: claude,gpt,gemini,cursor,vscode,grok (comma-separated)")
 	path := fs.String("path", "", "wiki path to write in .llmw-link (only when it is the same on every machine)")
 	mcpOn := fs.Bool("mcp", false, "also add the llmw MCP server to each tool's MCP settings in this repository")
 	mcpOff := fs.Bool("no-mcp", false, "remove the llmw MCP server from those settings")
@@ -327,7 +328,7 @@ func parseAgents(v string) ([]string, error) {
 	for _, a := range splitList(v) {
 		a = strings.ToLower(a)
 		if _, ok := Agents[a]; !ok {
-			return nil, fmt.Errorf(T("unknown AI %q (claude, gpt, gemini, cursor, vscode)"), a)
+			return nil, fmt.Errorf(T("unknown AI %q (claude, gpt, gemini, cursor, vscode, grok)"), a)
 		}
 		list = append(list, a)
 	}

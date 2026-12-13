@@ -99,6 +99,8 @@ func describeFile(rel string, mcp bool) string {
 		return T("Cursor MCP server")
 	case ".vscode/mcp.json":
 		return T("VS Code MCP server")
+	case ".grok/config.toml":
+		return T("Grok Build MCP server (Grok reads it in trusted folders)")
 	}
 	if strings.HasSuffix(rel, "llmw/config") {
 		return T("llmw settings: where your wiki is")
@@ -333,6 +335,10 @@ func printInitSummary(e *Env, r initResult) {
 		case "vscode":
 			if r.mcp {
 				step(T("VS Code: open .vscode/mcp.json and press Start above llmw, then use Copilot in agent mode"))
+			}
+		case "grok":
+			if r.mcp {
+				step(T("Grok Build: start it in this folder and trust the folder once with /hooks-trust, so it starts the llmw server"))
 			}
 		}
 	}
