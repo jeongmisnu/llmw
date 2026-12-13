@@ -70,7 +70,7 @@ func shortPath(repo, home, p string) string {
 			return "~/" + filepath.ToSlash(rel)
 		}
 	}
-	return p
+	return filepath.ToSlash(p)
 }
 
 // describeFile says in a few words what a file llmw writes is for.

@@ -26,6 +26,7 @@ func firstRun(t *testing.T, name, answers string, found ...string) (code int, ou
 	t.Helper()
 	home = t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // os.UserHomeDir on Windows
 	t.Setenv("XDG_CONFIG_HOME", "")
 	t.Setenv(locate.EnvRoot, "")
 	noAgentsFound(t, found...)
