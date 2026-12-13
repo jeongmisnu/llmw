@@ -172,7 +172,10 @@ func cmdFind(e *Env) int {
 		}
 		return ExitOK
 	}
-	notes, groups := findBodyLines(w, scopes, r.Key, terms)
+	notes, groups, partial := findBodyLines(w, scopes, r.Key, terms)
+	if partial && (*limit <= 0 || *limit > mix2PartialMax) && !limitSet(e.Args) {
+		*limit = mix2PartialMax
+	}
 	total := 0
 	for _, g := range groups {
 		total += len(g.lines)
@@ -191,6 +194,15 @@ func cmdFind(e *Env) int {
 		fmt.Fprintln(e.Out, T("no matches in front matter or bodies"))
 	}
 	return ExitOK
+}
+
+func limitSet(args []string) bool {
+	for _, a := range args {
+		if a == "--limit" || strings.HasPrefix(a, "--limit=") || a == "-limit" {
+			return true
+		}
+	}
+	return false
 }
 
 // findScopes는 find가 찾는 범위: 현재 프로젝트 → 공용. 공용 세션이거나 --all이면 모든 범위.
@@ -290,7 +302,7 @@ func printGroups(e *Env, groups []findGroup, limit int) int {
 // findBodyLines는 본문에서 검색어가 모두 든 줄을 문서별로 묶어 찾는다.
 // 한 줄: <줄 번호> [<가장 가까운 제목>] <줄>. 줄 번호는 머리말을 포함한 파일 기준이라 sed -n으로 바로 열 수 있다.
 // 문서는 가장 잘 맞은 줄의 점수 순 (같으면 범위·문서 순서).
-func findBodyLines(w *wiki.Wiki, scopes []*wiki.Scope, here string, terms []string) ([]string, []findGroup) {
+func findBodyLines(w *wiki.Wiki, scopes []*wiki.Scope, here string, terms []string) ([]string, []findGroup, bool) {
 	type doc struct {
 		d     *wiki.Doc
 		lines []string
@@ -359,7 +371,7 @@ func findBodyLines(w *wiki.Wiki, scopes []*wiki.Scope, here string, terms []stri
 	full := make([]bool, len(cands))
 	for i, c := range cands {
 		scores[i] = m.score(lows[i], c.docText)
-		if scores[i] > 0 && m.mode == modeMix && m.full(lows[i], c.docText) {
+		if scores[i] > 0 && isMixMode(m.mode) && m.full(lows[i], c.docText) {
 			full[i] = true
 			fullN++
 		}
@@ -368,7 +380,7 @@ func findBodyLines(w *wiki.Wiki, scopes []*wiki.Scope, here string, terms []stri
 	var order []int
 	for i, c := range cands {
 		score := scores[i]
-		if score <= 0 || (m.mode == modeMix && fullN >= mixFullMin && !full[i]) {
+		if score <= 0 || (m.mode == modeMix && fullN >= mixFullMin && !full[i]) || (m.mode == modeMix2 && fullN > 0 && !full[i]) {
 			continue
 		}
 		g := byDoc[c.di]
@@ -389,7 +401,19 @@ func findBodyLines(w *wiki.Wiki, scopes []*wiki.Scope, here string, terms []stri
 		groups = append(groups, *g)
 	}
 	sort.SliceStable(groups, func(a, b int) bool { return groups[a].best > groups[b].best })
-	return notes, groups
+	partial := m.mode == modeMix2 && fullN == 0 && len(groups) > 0
+	if partial {
+		docTexts := make([]string, len(cands))
+		for i, c := range cands {
+			docTexts[i] = c.docText
+		}
+		if miss := m.missing(lows, docTexts); len(miss) > 0 {
+			notes = append(notes, "(no line has every word; not found anywhere: "+strings.Join(miss, ", ")+" — showing lines with some of the words)")
+		} else {
+			notes = append(notes, "(no line has every word — showing lines with some of the words)")
+		}
+	}
+	return notes, groups, partial
 }
 
 // itemIDOnlyRE는 낱말 전체가 점 있는 소문자 항목 ID인지 본다.

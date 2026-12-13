@@ -23,11 +23,17 @@ const (
 	modeBigram = "bigram"
 	modeSyn    = "syn"
 	modeMix    = "mix"
+	modeMix2   = "mix2" // mix + 작은 출력: 다 맞는 줄이 있으면 그것만, 없을 때만 일부만 맞은 줄을 mix2PartialMax줄
 )
+
+// mix2PartialMax: mix2에서 낱말이 모두 든 줄이 하나도 없을 때 보여 주는 일부만 맞은 줄 수.
+const mix2PartialMax = 8
+
+func isMixMode(m string) bool { return m == modeMix || m == modeMix2 }
 
 func findModeFromEnv() string {
 	switch m := os.Getenv("LLMW_FIND_MODE"); m {
-	case modeBM25, modeBigram, modeSyn, modeMix:
+	case modeBM25, modeBigram, modeSyn, modeMix, modeMix2:
 		return m
 	}
 	return modeBase
@@ -52,8 +58,8 @@ type matcher struct {
 
 func newMatcher(mode string, w *wiki.Wiki, scopes []*wiki.Scope, terms []string, alias map[string][]string) *matcher {
 	m := &matcher{mode: mode, terms: terms}
-	useSyn := mode == modeSyn || mode == modeMix
-	useBigram := mode == modeBigram || mode == modeMix
+	useSyn := mode == modeSyn || isMixMode(mode)
+	useBigram := mode == modeBigram || isMixMode(mode)
 	var syn map[string][]string
 	if useSyn {
 		syn = glossarySynonyms(w, scopes)
@@ -101,11 +107,29 @@ func (m *matcher) definesTerm(low string) bool {
 	return false
 }
 
+// missing는 어느 줄에도, 어느 문서 제목에도 없는 검색어.
+func (m *matcher) missing(lows, docTexts []string) []string {
+	var out []string
+	for i, t := range m.terms {
+		found := false
+		for j, l := range lows {
+			if m.tf(i, l) > 0 || strings.Contains(docTexts[j], t) {
+				found = true
+				break
+			}
+		}
+		if !found {
+			out = append(out, t)
+		}
+	}
+	return out
+}
+
 func (m *matcher) notes() []string { return m.synNotes }
 
 // prepare는 BM25용 통계(줄마다 검색어가 든 비율, 평균 길이)를 모은다.
 func (m *matcher) prepare(lines []string) {
-	if m.mode != modeBM25 && m.mode != modeMix {
+	if m.mode != modeBM25 && !isMixMode(m.mode) {
 		return
 	}
 	df := make([]int, len(m.terms))
@@ -210,7 +234,7 @@ func (m *matcher) score(low, docText string) float64 {
 		return 0
 	}
 	switch m.mode {
-	case modeBM25, modeMix:
+	case modeBM25, modeMix, modeMix2:
 		// 표 한 줄에 정보가 몰린 위키라 길이 벌점(b)을 보통(0.75)보다 약하게
 		const k1, b = 1.2, 0.3
 		l := float64(len([]rune(low)))
@@ -222,7 +246,7 @@ func (m *matcher) score(low, docText string) float64 {
 			f := float64(tfs[i])
 			s += m.idf[i] * f * (k1 + 1) / (f + k1*(1-b+b*l/m.avgLen))
 		}
-		if m.mode == modeMix {
+		if isMixMode(m.mode) {
 			c := float64(covered) / float64(len(m.terms))
 			s *= c * c
 			// 항목을 정의하는 줄("aq.kelp: 다시마")은 그 항목의 본 줄이라 두 배 (검색 엔진의 제목 가중치처럼)
