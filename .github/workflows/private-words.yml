@@ -12,7 +12,9 @@ on:
 permissions:
   contents: read
 jobs:
+  # Pull requests: "check" (require this one in the ruleset). Pushes and manual runs: "tree".
   check:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     env:
       LLMW_PRIVATE_WORDS: ${{ secrets.LLMW_PRIVATE_WORDS }}
@@ -21,7 +23,6 @@ jobs:
         with:
           fetch-depth: 0
       - name: Pull request title, body and branch
-        if: github.event_name == 'pull_request'
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
@@ -31,8 +32,13 @@ jobs:
           printf '%s' "$PR_BODY" | python3 .github/scripts/private_words.py text "PR body"
           printf '%s' "$PR_BRANCH" | python3 .github/scripts/private_words.py text "branch name"
       - name: Added lines and commit messages
-        if: github.event_name == 'pull_request'
         run: python3 .github/scripts/private_words.py diff "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}"
+  tree:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      LLMW_PRIVATE_WORDS: ${{ secrets.LLMW_PRIVATE_WORDS }}
+    steps:
+      - uses: actions/checkout@v4
       - name: Whole tree
-        if: github.event_name != 'pull_request'
         run: python3 .github/scripts/private_words.py tree
