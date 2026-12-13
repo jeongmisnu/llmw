@@ -101,6 +101,15 @@ func (Engine) Lines(w *wiki.Wiki, q engine.Query) (map[string][]string, []engine
 		texts[i] = dc.lines
 	}
 	alias := itemAliases(texts, q.Terms)
+	if q.Rank != "" {
+		var rd []rDoc
+		var rl []rLine
+		for i, dc := range docs {
+			rd = append(rd, newRDoc(dc.d))
+			rl = append(rl, bodyLines(i, dc.lines)...)
+		}
+		return alias, rankedLines(rd, rl, q, alias)
+	}
 	var groups []engine.DocLines
 	for _, dc := range docs {
 		d, all := dc.d, dc.lines
