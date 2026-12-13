@@ -279,8 +279,8 @@ find는 현재 프로젝트와 공용 사전의 같은 말도 함께 찾습니�
 
 예:
   llmw dict
-  llmw dict add 걸음 틱 스텝
-  llmw dict add 혼혈 하프 --item q.race_mixing
+  llmw dict add 주기 사이클 간격
+  llmw dict add 회의 미팅 --item q.meeting
 
 == show
 llmw show — 문서 머리말과 첫 섹션 보기

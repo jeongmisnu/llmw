@@ -285,7 +285,7 @@ Then llmw save.
 Examples:
   llmw dict
   llmw dict add step tick
-  llmw dict add "mixed race" half --item q.race_mixing
+  llmw dict add meeting sync --item q.meeting
 
 == show
 llmw show — show a document's front matter and first section

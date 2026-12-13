@@ -10,12 +10,12 @@ import (
 func TestSynonymsAndPhrases(t *testing.T) {
 	common := &File{Words: []Word{{Term: "step", Same: []string{"tick"}}}}
 	proj := &File{
-		Words: []Word{{Term: "Mixed", Same: []string{"half", "mixed child"}, Items: []string{"q.mix", "power.*"}}, {Term: "tick", Same: []string{"frame"}}},
+		Words: []Word{{Term: "Meeting", Same: []string{"sync", "stand up"}, Items: []string{"q.meet", "power.*"}}, {Term: "tick", Same: []string{"frame"}}},
 		Items: []Item{{ID: "i3", Doc: "SPEC-x", Title: "Weather", Same: []string{"climate"}}},
 	}
 	s := Synonyms(common, proj)
-	if !reflect.DeepEqual(s["half"], []string{"mixed", "mixed child", "q.mix", "power.*"}) {
-		t.Errorf("half: %v", s["half"])
+	if !reflect.DeepEqual(s["sync"], []string{"meeting", "stand up", "q.meet", "power.*"}) {
+		t.Errorf("sync: %v", s["sync"])
 	}
 	if !reflect.DeepEqual(s["tick"], []string{"frame"}) { // 프로젝트가 이긴다
 		t.Errorf("tick: %v", s["tick"])
@@ -26,7 +26,7 @@ func TestSynonymsAndPhrases(t *testing.T) {
 	if !reflect.DeepEqual(s["climate"], []string{"weather"}) {
 		t.Errorf("item same: %v", s["climate"])
 	}
-	if got := MergePhrases([]string{"a", "mixed", "child", "b"}, s); !reflect.DeepEqual(got, []string{"a", "mixed child", "b"}) {
+	if got := MergePhrases([]string{"a", "stand", "up", "b"}, s); !reflect.DeepEqual(got, []string{"a", "stand up", "b"}) {
 		t.Errorf("phrases: %v", got)
 	}
 }

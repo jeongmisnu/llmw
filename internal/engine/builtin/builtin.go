@@ -66,7 +66,7 @@ func synIn(s string, syn []string) bool {
 	return false
 }
 
-// isID는 race.dwarf처럼 점 있는 소문자 ID 모양인지.
+// isID는 fruit.apple처럼 점 있는 소문자 ID 모양인지.
 func isID(x string) bool {
 	if !strings.Contains(x, ".") {
 		return false
