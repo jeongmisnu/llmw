@@ -16,6 +16,10 @@ func TestMain(m *testing.M) {
 		fmt.Printf("ARGS[%s] STDIN[%s]", strings.Join(os.Args[1:], " "), strings.TrimSpace(string(in)))
 		os.Exit(0)
 	}
+	if os.Getenv("LLMW_TEST_RUN") == "1" {
+		// concurrent_test.go가 이 테스트 바이너리를 진짜 llmw 프로세스 여럿으로 동시에 돌린다.
+		os.Exit(Run(os.Args[1:], os.Stdout, os.Stderr))
+	}
 	os.Setenv("LLMW_LANG", "ko")
 	os.Exit(m.Run())
 }

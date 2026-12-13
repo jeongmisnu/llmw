@@ -7,7 +7,6 @@ import (
 	"html/template"
 	"net/http"
 	"net/url"
-	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -149,7 +148,7 @@ func readHash(st *store.Store, h string) (string, error) {
 
 // readNow는 위키 폴더의 지금 내용. 경로는 저장 기록이나 문서 목록에서 온 것만 쓴다.
 func (s *Server) readNow(p string) (string, bool) {
-	b, err := os.ReadFile(filepath.Join(s.Root, filepath.FromSlash(p)))
+	b, err := store.ReadFile(filepath.Join(s.Root, filepath.FromSlash(p)))
 	if err != nil {
 		return "", false
 	}

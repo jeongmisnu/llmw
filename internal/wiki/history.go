@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/jeongmisnu/llmw/internal/i18n"
+	"github.com/jeongmisnu/llmw/internal/store"
 )
 
 // 수정 이력 (ADR-0006, SPEC-llmw "수정 이력"): <범위>/history/<ID>.md, 덧붙이기만 한다.
@@ -123,7 +124,7 @@ func (h *History) Save() error {
 		b.WriteString("\n")
 		b.WriteString(e.render())
 	}
-	return os.WriteFile(h.Path, []byte(b.String()), 0o644)
+	return store.WriteFile(h.Path, []byte(b.String()), 0o644)
 }
 
 func (e *Entry) render() string {

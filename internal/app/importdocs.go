@@ -562,7 +562,7 @@ func (p *importPlan) write(file string) error {
 	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
 		return err
 	}
-	return os.WriteFile(file, []byte(b.String()), 0o644)
+	return store.WriteFile(file, []byte(b.String()), 0o644)
 }
 
 func readPlan(file string) (*importPlan, error) {

@@ -234,7 +234,7 @@ func cmdDiff(e *Env) int {
 			b, err := st.Read(f.Hash)
 			return string(b), err
 		}
-		b, err := os.ReadFile(filepath.Join(r.Root, filepath.FromSlash(f.Path)))
+		b, err := store.ReadFile(filepath.Join(r.Root, filepath.FromSlash(f.Path)))
 		return string(b), err
 	}
 	if *saveN > 0 {
@@ -388,7 +388,7 @@ func writeFile(root, rel string, b []byte) error {
 	if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
 		return err
 	}
-	return os.WriteFile(full, b, 0o644)
+	return store.WriteFile(full, b, 0o644)
 }
 
 // restoreImages는 저장 n 때 문서 d(본문 body)가 가리키던 이미지 중 지금 없거나 달라진 것을 되돌린다.
@@ -404,7 +404,7 @@ func restoreImages(e *Env, st *store.Store, w *wiki.Wiki, d *wiki.Doc, body stri
 		}
 		done[im.Path] = true
 		full := filepath.Join(w.Root, filepath.FromSlash(im.Path))
-		cur, err := os.ReadFile(full)
+		cur, err := store.ReadFile(full)
 		if err == nil && store.HashBytes(cur) == h {
 			continue
 		}

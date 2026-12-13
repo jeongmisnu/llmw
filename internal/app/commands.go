@@ -12,6 +12,7 @@ import (
 	_ "github.com/jeongmisnu/llmw/internal/engine/builtin" // 기본 검색 엔진 등록
 	"github.com/jeongmisnu/llmw/internal/i18n"
 	"github.com/jeongmisnu/llmw/internal/locate"
+	"github.com/jeongmisnu/llmw/internal/store"
 	"github.com/jeongmisnu/llmw/internal/wiki"
 )
 
@@ -362,7 +363,7 @@ func cmdShow(e *Env) int {
 		}
 		return ExitOK
 	}
-	b, err := os.ReadFile(filepath.Join(w.Root, filepath.FromSlash(d.Path)))
+	b, err := store.ReadFile(filepath.Join(w.Root, filepath.FromSlash(d.Path)))
 	if err != nil {
 		return e.fail(err)
 	}

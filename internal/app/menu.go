@@ -16,6 +16,7 @@ import (
 
 	"github.com/jeongmisnu/llmw/internal/i18n"
 	"github.com/jeongmisnu/llmw/internal/locate"
+	"github.com/jeongmisnu/llmw/internal/store"
 	"github.com/jeongmisnu/llmw/internal/term"
 	"github.com/jeongmisnu/llmw/internal/viewer"
 	"github.com/jeongmisnu/llmw/internal/wiki"
@@ -572,5 +573,5 @@ func setConfigLine(file, key, val string) error {
 	if text != "" {
 		text += "\n"
 	}
-	return os.WriteFile(file, []byte(text), 0o644)
+	return store.WriteFile(file, []byte(text), 0o644)
 }

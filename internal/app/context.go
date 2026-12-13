@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/jeongmisnu/llmw/internal/store"
-	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -208,7 +207,7 @@ func dropBoilerplateAlts(in []*ctxAlt) []*ctxAlt {
 }
 
 func wikiReadProject(root, key string) (string, error) {
-	b, err := os.ReadFile(filepath.Join(root, "projects", key, "PROJECT.md"))
+	b, err := store.ReadFile(filepath.Join(root, "projects", key, "PROJECT.md"))
 	return wiki.NormalizeNewlines(string(b)), err
 }
 
