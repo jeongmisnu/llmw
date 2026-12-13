@@ -313,7 +313,7 @@ func glossarySynonyms(w *wiki.Wiki, scopes []*wiki.Scope) map[string][]string {
 	}
 	for _, s := range scopes {
 		for _, d := range s.Docs {
-			if filepath.Base(d.Path) == "glossary.md" {
+			if b := filepath.Base(d.Path); b == "glossary.md" || b == "dictionary.md" {
 				files = append(files, filepath.Join(w.Root, filepath.FromSlash(d.Path)))
 			}
 		}
@@ -361,9 +361,9 @@ func glossarySynonyms(w *wiki.Wiki, scopes []*wiki.Scope) map[string][]string {
 				}
 				hl := strings.ToLower(h)
 				switch {
-				case strings.Contains(h, "쓰지 않는") || strings.Contains(hl, "not used") || strings.Contains(hl, "avoid"):
+				case strings.Contains(h, "쓰지 않는") || strings.Contains(h, "같은 말") || strings.Contains(hl, "not used") || strings.Contains(hl, "avoid") || strings.Contains(hl, "synonym") || strings.Contains(hl, "alias"):
 					group = append(group, splitTerms(cells[i])...)
-				case hl == "id":
+				case hl == "id" || strings.HasSuffix(hl, " id"):
 					for _, id := range strings.Fields(strings.NewReplacer(",", " ", "/", " ").Replace(cells[i])) {
 						id = strings.ToLower(strings.Trim(id, "`"))
 						if strings.HasSuffix(id, ".*") {
