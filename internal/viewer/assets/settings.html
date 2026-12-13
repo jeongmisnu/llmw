@@ -11,16 +11,18 @@
 {{with .Update}}{{if .Checked}}<div class="notice">
 {{if .Error}}{{printf (t "Could not check for a new version. Check your internet connection and press the button again. (%s)") .Error}}
 {{else if .Latest}}{{t "Your llmw is up to date. There is nothing to update."}}
+{{else if .Release}}{{printf (t "A new llmw is available: %s (%s).") .NewTag .NewDate}} <a href="{{.NewURL}}">{{t "release notes and downloads"}}</a>
 {{else if .Unknown}}{{printf (t "Your llmw is a development or test build, so it can't be compared with the published one. The newest published llmw is from %s. To switch to it, follow the update steps below.") .HeadDate}}
 {{else}}{{printf (t "A new llmw is available (%s). It has %d change(s) your llmw does not have. Update it with the steps below.") .HeadDate .Behind}}{{end}}
 </div>{{end}}{{end}}
 <form class="filters" action="/settings" method="get"><input type="hidden" name="check" value="1"><button type="submit">{{t "check for a new version"}}</button>
-<span class="where">{{t "Reads the latest commit of the public llmw repository from GitHub. Nothing from the wiki is sent."}}</span></form>
+<span class="where">{{if .Release}}{{t "Reads the list of published llmw releases from GitHub. Nothing from the wiki is sent."}}{{else}}{{t "Reads the latest commit of the public llmw repository from GitHub. Nothing from the wiki is sent."}}{{end}}</span></form>
 <h3>{{t "to update, give AI"}}</h3>
 <ol class="steps">
-<li>{{t "Build the new llmw from its source:"}} <code class="cmd">./build.sh</code></li>
+{{if .Release}}<li>{{t "Download the new llmw for this computer from the release page and put it in place of the old one:"}} <a href="{{.ReleasesPage}}">{{.ReleasesPage}}</a></li>
+{{else}}<li>{{t "Build the new llmw from its source:"}} <code class="cmd">./build.sh</code></li>
 <li>{{t "Copy the built files into the wiki:"}} <code class="cmd">cp dist/llmw-* {{.Root}}/cli/bin/</code></li>
-<li>{{t "Update the text llmw wrote into AGENTS.md:"}} <code class="cmd">llmw upgrade</code></li>
+{{end}}<li>{{t "Update the text llmw wrote into AGENTS.md:"}} <code class="cmd">llmw upgrade</code></li>
 </ol>
 <h2>{{t "wiki"}}</h2>
 <table class="meta">

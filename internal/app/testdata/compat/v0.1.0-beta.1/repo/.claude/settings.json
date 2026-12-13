@@ -1,0 +1,37 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "set x `# <#`\nR=\"$CLAUDE_PROJECT_DIR\"; for c in llmw \"$R/../llm-wiki/cli/bin/llmw\" \"$HOME/llm-wiki/cli/bin/llmw\" /home/user/llm-wiki/cli/bin/llmw /home/claude/llm-wiki/cli/bin/llmw; do command -v \"$c\" >/dev/null 2>&1 && exec \"$c\" skill --hook; done; true; exit 0\n#>\n$R = $env:CLAUDE_PROJECT_DIR; $a = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'amd64' }\nforeach ($c in @('llmw', \"$R\\..\\llm-wiki\\cli\\bin\\llmw-windows-$a.exe\", \"$HOME\\llm-wiki\\cli\\bin\\llmw-windows-$a.exe\")) { if (Get-Command $c -ErrorAction SilentlyContinue) { & $c skill --hook; exit $LASTEXITCODE } }\nexit 0",
+            "timeout": 10,
+            "type": "command"
+          }
+        ],
+        "matcher": "Read|Edit|MultiEdit|Write|Bash"
+      },
+      {
+        "hooks": [
+          {
+            "command": "set x `# <#`\nR=\"$CLAUDE_PROJECT_DIR\"; for c in llmw \"$R/../llm-wiki/cli/bin/llmw\" \"$HOME/llm-wiki/cli/bin/llmw\" /home/user/llm-wiki/cli/bin/llmw /home/claude/llm-wiki/cli/bin/llmw; do command -v \"$c\" >/dev/null 2>&1 && exec \"$c\" memory --hook; done; true; exit 0\n#>\n$R = $env:CLAUDE_PROJECT_DIR; $a = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'amd64' }\nforeach ($c in @('llmw', \"$R\\..\\llm-wiki\\cli\\bin\\llmw-windows-$a.exe\", \"$HOME\\llm-wiki\\cli\\bin\\llmw-windows-$a.exe\")) { if (Get-Command $c -ErrorAction SilentlyContinue) { & $c memory --hook; exit $LASTEXITCODE } }\nexit 0",
+            "timeout": 10,
+            "type": "command"
+          }
+        ],
+        "matcher": "Write|Edit|MultiEdit"
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "command": "set x `# <#`\nR=\"$CLAUDE_PROJECT_DIR\"; for c in llmw \"$R/../llm-wiki/cli/bin/llmw\" \"$HOME/llm-wiki/cli/bin/llmw\" /home/user/llm-wiki/cli/bin/llmw /home/claude/llm-wiki/cli/bin/llmw; do command -v \"$c\" >/dev/null 2>&1 && exec \"$c\" context --hook; done; true; exit 0\n#>\n$R = $env:CLAUDE_PROJECT_DIR; $a = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'amd64' }\nforeach ($c in @('llmw', \"$R\\..\\llm-wiki\\cli\\bin\\llmw-windows-$a.exe\", \"$HOME\\llm-wiki\\cli\\bin\\llmw-windows-$a.exe\")) { if (Get-Command $c -ErrorAction SilentlyContinue) { & $c context --hook; exit $LASTEXITCODE } }\nexit 0",
+            "timeout": 10,
+            "type": "command"
+          }
+        ]
+      }
+    ]
+  }
+}

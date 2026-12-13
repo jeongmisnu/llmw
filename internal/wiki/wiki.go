@@ -185,6 +185,11 @@ func (w *Wiki) loadDocs(s *Scope) error {
 			if isPlaceholder(meta.Get("summary")) {
 				w.warn(T("%s: summary is still the template (write a one-line summary)"), rel)
 			}
+			for _, f := range []string{"title", "summary"} {
+				if raw, c, _ := fieldComment(text, f); c != "" {
+					w.warn(T("%s: %s is cut at ' #' (the rest is read as a comment) → llmw set %s %s=\"%s %s\""), rel, f, id, f, UnquoteValue(raw), c)
+				}
+			}
 			if prev, ok := s.byID[id]; ok {
 				w.warn(T("%s: duplicate ID %s (%s)"), rel, id, prev.Path)
 				continue

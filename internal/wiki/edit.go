@@ -138,20 +138,15 @@ func splitHead(text string) (head, rest string, ok bool) {
 	return text[3:end], text[end:], true
 }
 
-func fieldRE(key string) *regexp.Regexp {
-	return regexp.MustCompile(`^` + regexp.QuoteMeta(key) + `:\s*([^#]*?)(\s*#.*)?$`)
-}
-
 // RawField는 머리말에 적힌 그대로의 값(주석 제외)과 필드가 있는지를 돌려준다.
 func RawField(text, key string) (string, bool) {
 	head, _, ok := splitHead(text)
 	if !ok {
 		return "", false
 	}
-	re := fieldRE(key)
 	for _, line := range strings.Split(head, "\n") {
-		if m := re.FindStringSubmatch(line); m != nil {
-			return m[1], true
+		if raw, _, ok := cutField(line, key); ok {
+			return UnquoteValue(raw), true
 		}
 	}
 	return "", false
@@ -171,15 +166,16 @@ func SetFields(text string, updates []Update) (string, error) {
 	}
 	lines := strings.Split(head, "\n")
 	for _, u := range updates {
-		re := fieldRE(u.Key)
-		kv := u.Key + ": " + u.Value
+		kv := u.Key + ": " + QuoteValue(u.Value)
 		found := false
 		for n, line := range lines {
-			m := re.FindStringSubmatch(line)
-			if m == nil {
+			_, comment, ok := cutField(line, u.Key)
+			if !ok {
 				continue
 			}
-			comment := strings.TrimSpace(m[2])
+			if u.Key == "title" || u.Key == "summary" {
+				comment = "" // 템플릿 주석이 없는 필드: 주석은 옛 llmw가 ` #`에서 자른 값의 뒷부분이다
+			}
 			lines[n] = strings.TrimRight(kv, " \t")
 			if comment != "" {
 				pad := 26 - utf8.RuneCountInString(kv)

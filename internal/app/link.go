@@ -675,7 +675,8 @@ func initWiki(e *Env, dir string) int {
 	agentsText, _ := i18n.ContentFile("AGENTS.md")
 	files := map[string]string{
 		filepath.Join(locate.MarkerDir, "config"): C("# llmw wiki root marker. The folder that holds this one is the wiki root.\n") +
-			C("# lang: the language of the wiki's documents, templates and AI guide.\n") + "lang: " + lang + "\n",
+			C("# lang: the language of the wiki's documents, templates and AI guide.\n") + "lang: " + lang + "\n" +
+			C("# format: the wiki file format. Set by llmw; do not change it by hand.\n") + fmt.Sprintf("format: %d\n", wiki.KnownFormat),
 		"AGENTS.md":   agentsText,
 		"CLAUDE.md":   importLine + "\n",
 		"GEMINI.md":   importLine + "\n",

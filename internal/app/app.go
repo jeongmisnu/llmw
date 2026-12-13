@@ -164,6 +164,9 @@ func Run(args []string, out, errw io.Writer) int {
 		return ExitOK
 	}
 	e := &Env{Args: rest[1:], Out: out, Err: errw, Global: g}
+	if err := formatGuard(c.name, e); err != nil {
+		return e.fail(err)
+	}
 	if writeCommands[c.name] {
 		e.lock = &wikiLock{}
 		defer func() { e.lock.held.Unlock() }()
