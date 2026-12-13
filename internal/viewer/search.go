@@ -6,11 +6,13 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/jeongmisnu/llmw/internal/engine"
+	_ "github.com/jeongmisnu/llmw/internal/engine/builtin" // 기본 검색 엔진 등록
 	"github.com/jeongmisnu/llmw/internal/wiki"
 )
 
 // 키워드 검색: 낱말을 모두 포함하는 문서(AND)를 점수순으로. "따옴표"는 한 낱말로 본다.
-// 점수: ID 일치 > 제목 > 요약·머리말 > 본문 (본문은 나온 횟수, 상한 있음).
+// 찾기와 점수는 검색 엔진(engine.Searcher.Docs)이, 하이라이트·발췌·정렬은 여기서 한다.
 
 // SearchOptions는 검색 조건.
 type SearchOptions struct {
@@ -58,28 +60,30 @@ func search(wk *wiki.Wiki, o SearchOptions) []searchHit {
 	if browse && o.Scope == "" && o.Kind == "" && o.Status == "" {
 		return nil
 	}
-	var hits []searchHit
+	q := engine.Query{Terms: ts, Kind: o.Kind, Status: o.Status}
 	for _, sc := range wk.Scopes {
-		if o.Scope != "" && sc.Key != o.Scope {
+		if o.Scope == "" || sc.Key == o.Scope {
+			q.Scopes = append(q.Scopes, sc)
+		}
+	}
+	var hits []searchHit
+	for _, eh := range searchEngine().Docs(wk, q) {
+		d := eh.Doc
+		h := searchHit{docRow: rowOf(d, wiki.Common), Score: eh.Score}
+		if browse {
+			h.TitleHL, h.SumHL = template.HTML(template.HTMLEscapeString(d.Title)), template.HTML(template.HTMLEscapeString(d.Summary))
+			hits = append(hits, h)
 			continue
 		}
-		for _, d := range sc.Docs {
-			if (o.Kind != "" && d.Folder != o.Kind) || (o.Status != "" && d.Status != o.Status) {
-				continue
-			}
-			if browse {
-				r := rowOf(d, wiki.Common)
-				hits = append(hits, searchHit{docRow: r, TitleHL: template.HTML(template.HTMLEscapeString(d.Title)),
-					SumHL: template.HTML(template.HTMLEscapeString(d.Summary))})
-				continue
-			}
-			body, _ := wk.Body(d)
-			if h, ok := score(d, body, ts); ok {
-				h.docRow = rowOf(d, wiki.Common)
-				h.TitleHL, h.SumHL = mark(d.Title, ts), mark(d.Summary, ts)
-				hits = append(hits, h)
+		h.TitleHL, h.SumHL = mark(d.Title, ts), mark(d.Summary, ts)
+		for _, f := range eh.Fields {
+			h.Fields = append(h.Fields, T(f))
+			if f == "body" {
+				body, _ := wk.Body(d)
+				h.Snippets = snippets(body, ts, 2)
 			}
 		}
+		hits = append(hits, h)
 	}
 	sort.SliceStable(hits, func(i, j int) bool {
 		if hits[i].Score != hits[j].Score {
@@ -90,59 +94,8 @@ func search(wk *wiki.Wiki, o SearchOptions) []searchHit {
 	return hits
 }
 
-func score(d *wiki.Doc, body string, ts []string) (searchHit, bool) {
-	var h searchHit
-	id, title, summary := strings.ToLower(d.ID), strings.ToLower(d.Title), strings.ToLower(d.Summary)
-	var meta []string
-	for k, v := range d.Meta {
-		if k != "id" && k != "title" && k != "summary" {
-			meta = append(meta, strings.ToLower(v.String()))
-		}
-	}
-	metaText := strings.Join(meta, " ")
-	lowBody := strings.ToLower(body)
-	fields := map[string]bool{}
-	for _, t := range ts {
-		s := 0
-		switch {
-		case id == t:
-			s += 100
-			fields["ID"] = true
-		case strings.Contains(id, t):
-			s += 40
-			fields["ID"] = true
-		}
-		if strings.Contains(title, t) {
-			s += 20
-			fields["title"] = true
-		}
-		if strings.Contains(summary, t) {
-			s += 10
-			fields["summary"] = true
-		}
-		if strings.Contains(metaText, t) {
-			s += 5
-			fields["front matter"] = true
-		}
-		if n := strings.Count(lowBody, t); n > 0 {
-			s += min(n, 10)
-			fields["body"] = true
-		}
-		if s == 0 {
-			return h, false // 모든 낱말이 있어야 한다
-		}
-		h.Score += s
-	}
-	for _, f := range []string{"ID", "title", "summary", "front matter", "body"} {
-		if fields[f] {
-			h.Fields = append(h.Fields, T(f))
-		}
-	}
-	if fields["body"] {
-		h.Snippets = snippets(body, ts, 2)
-	}
-	return h, true
-}
+// searchEngine은 뷰어 검색이 쓰는 엔진. 지금은 늘 기본 엔진 (고르기는 SPEC-llmw-engines 2단계).
+func searchEngine() engine.Searcher { return engine.Default() }
 
 // snippets는 낱말이 나온 본문 줄을 limit개까지, 낱말을 <mark>로 강조해 돌려준다.
 func snippets(body string, ts []string, limit int) []template.HTML {
