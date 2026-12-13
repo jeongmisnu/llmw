@@ -143,11 +143,11 @@ func (Engine) Lines(w *wiki.Wiki, q engine.Query) (map[string][]string, []engine
 	return alias, groups
 }
 
-// itemIDRE는 본문의 항목 정의 "race.dwarf 드워프" · "aq.kelp: 다시마" 꼴을 찾는다 (점 있는 소문자 ID 뒤의 이름).
+// itemIDRE는 본문의 항목 정의 "fruit.apple 사과" · "veg.kale: 케일" 꼴을 찾는다 (점 있는 소문자 ID 뒤의 이름).
 var itemIDRE = regexp.MustCompile(`([a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+)\*{0,2}:?\s+\*{0,2}([^\s|,;:()*]+)`)
 
 // itemAliases는 검색어마다, 그 말을 이름으로 쓰는 항목 ID를 모은다.
-// 예: "드워프" → race.dwarf. 그러면 이름 없이 ID만 쓴 줄 ("race.dwarf: awaken.mana")도 찾는다.
+// 예: "사과" → fruit.apple. 그러면 이름 없이 ID만 쓴 줄 ("fruit.apple: color.red")도 찾는다.
 func itemAliases(lines [][]string, terms []string) map[string][]string {
 	alias := map[string][]string{}
 	seen := map[string]bool{}
@@ -200,7 +200,7 @@ func matchTerms(line, docText string, terms []string, alias, syn map[string][]st
 	return inLine
 }
 
-// containsID는 id가 더 긴 ID의 일부가 아닌 자리에 있는지 본다 (race.elf ≠ race.elf_high).
+// containsID는 id가 더 긴 ID의 일부가 아닌 자리에 있는지 본다 (fruit.apple ≠ fruit.apple_green).
 func containsID(s, id string) bool {
 	for i := 0; ; {
 		j := strings.Index(s[i:], id)
