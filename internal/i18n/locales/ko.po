@@ -268,11 +268,11 @@ msgstr "링크·ID·필수 필드·작성 규칙 검사 (파일 안 바꿈)"
 msgid "show the INDEX of the current scope"
 msgstr "현재 범위의 INDEX 보기"
 
-msgid "find <query>"
-msgstr "find <검색어>"
+msgid "find <word>... [--limit N] [--meta] [--all]"
+msgstr "find <낱말>... [--limit N] [--meta] [--all]"
 
-msgid "search IDs, titles and summaries in every scope"
-msgstr "모든 범위의 ID·제목·요약 검색"
+msgid "search IDs, titles, summaries and body lines of the current project and common"
+msgstr "현재 프로젝트와 공용의 ID·제목·요약·본문 줄 검색"
 
 msgid "front matter + first section"
 msgstr "머리말 + 첫 섹션"
@@ -315,6 +315,18 @@ msgstr "검사"
 
 msgid "usage: llmw find <query>"
 msgstr "사용법: llmw find <검색어>"
+
+msgid "  … %d more lines in %s\n"
+msgstr "  … %d줄 더 (%s)\n"
+
+msgid "(item: %s = %s)"
+msgstr "(항목: %s = %s)"
+
+msgid "no matches in front matter or bodies"
+msgstr "머리말에도 본문에도 없음"
+
+msgid "… %d more body lines (--limit 0 for all, or add a word)\n"
+msgstr "… 본문 줄 %d개 더 있음 (전부: --limit 0, 좁히기: 낱말 추가)\n"
 
 msgid "not in any front matter. To search bodies too: grep -rn '<query>' --include='*.md' ."
 msgstr "머리말에는 없음. 본문까지 찾으려면: grep -rn '<검색어>' --include='*.md' ."

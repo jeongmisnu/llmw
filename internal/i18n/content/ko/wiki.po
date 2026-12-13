@@ -193,6 +193,9 @@ msgstr " — llmw find·show로 찾기"
 msgid " · about %d tokens"
 msgstr " · 약 %d토큰"
 
+msgid "- common: %d more confirmed decisions (llmw ls -p common)"
+msgstr "- 공용: 확정 결정 %d개 더 (llmw ls -p common)"
+
 msgid "confirmed summaries"
 msgstr "확정 요약"
 
