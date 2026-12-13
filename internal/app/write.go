@@ -342,6 +342,25 @@ func fieldChange(text, key, val string) wiki.FieldChange {
 	return wiki.FieldChange{Key: key, Old: old, New: val, HadOld: had}
 }
 
+// fieldIndex는 fs에서 key를 바꾸는 항목의 자리. 없으면 -1.
+func fieldIndex(fs []wiki.FieldChange, key string) int {
+	for i, f := range fs {
+		if f.Key == key {
+			return i
+		}
+	}
+	return -1
+}
+
+// putField는 같은 키를 바꾸는 항목이 이미 있으면 새 값만 바꾸고 (옛 값은 처음 것), 없으면 더한다.
+func putField(fs []wiki.FieldChange, f wiki.FieldChange) []wiki.FieldChange {
+	if i := fieldIndex(fs, f.Key); i >= 0 {
+		fs[i].New = f.New
+		return fs
+	}
+	return append(fs, f)
+}
+
 func describe(fs []wiki.FieldChange) string {
 	var parts []string
 	for _, f := range fs {
@@ -393,7 +412,10 @@ func cmdSet(e *Env) int {
 				return e.fail(fmt.Errorf(T("+= works only on list fields (%s)"), strings.Join(wiki.SortedKeys(wiki.ListFields), ", ")))
 			}
 			raw, _ := wiki.RawField(text, key)
-			c.fields = append(c.fields, fieldChange(text, key, wiki.AddToList(raw, splitList(val)...)))
+			if i := fieldIndex(c.fields, key); i >= 0 {
+				raw = c.fields[i].New // 같은 키를 앞에서 이미 바꿨으면 그 값에 더한다 (related+=a related+=b)
+			}
+			c.fields = putField(c.fields, fieldChange(text, key, wiki.AddToList(raw, splitList(val)...)))
 			continue
 		}
 		key, val, ok := strings.Cut(a, "=")
@@ -411,7 +433,7 @@ func cmdSet(e *Env) int {
 		if key != wiki.SkillField { // 스킬 지정은 뜻을 바꾸지 않는다 (끝맺은 문서도 표기 수정처럼)
 			c.relAdd = false
 		}
-		c.fields = append(c.fields, fieldChange(text, key, val))
+		c.fields = putField(c.fields, fieldChange(text, key, val))
 	}
 	tag, code := apply(e, w, d, c, o)
 	if code != ExitOK {
