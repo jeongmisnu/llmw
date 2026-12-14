@@ -70,6 +70,10 @@ def check_diff(c, base, head):
             line += 1
     for sha in git("rev-list", f"{base}..{head}").split():
         c.check(f"commit {sha[:9]} message", git("log", "-1", "--format=%B", sha))
+        # A merge made on GitHub (web or API) is committed by GitHub and carries the account's
+        # public profile name as author; that name is already on every such commit, so skip it.
+        if git("log", "-1", "--format=%ce", sha).strip() == "noreply@github.com":
+            continue
         c.check(f"commit {sha[:9]} author", git("log", "-1", "--format=%an %ae", sha))
 
 
