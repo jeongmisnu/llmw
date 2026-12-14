@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -131,7 +132,7 @@ func TestPin(t *testing.T) {
 	if string(b) != "wiki: /tmp/w\npin: v0.2.0\ntheme: paper\n" {
 		t.Errorf("다른 줄은 그대로: %q", b)
 	}
-	if st, _ := os.Stat(f); st.Mode().Perm() != 0o600 {
+	if st, _ := os.Stat(f); runtime.GOOS != "windows" && st.Mode().Perm() != 0o600 { // Windows에는 유닉스 권한이 없다
 		t.Errorf("파일 권한 유지: %v", st.Mode())
 	}
 	SetPin(f, "")
