@@ -46,6 +46,9 @@ jobs:
               -o "dist/llmw-$os-$arch$ext" ./cmd/llmw
           done
           ./dist/llmw-linux-amd64 --version | tee /dev/stderr | grep -qx "llmw ${TAG#v}"
+          # The wiki format this version reads, for `llmw versions` and `llmw use` in other versions.
+          ./dist/llmw-linux-amd64 versions --meta > dist/llmw-meta.json && cat dist/llmw-meta.json
+          grep -q "\"tag\": \"$TAG\"" dist/llmw-meta.json
           cd dist && sha256sum llmw-* > SHA256SUMS && cat SHA256SUMS
       - name: Homebrew formula and winget manifests
         # Written after SHA256SUMS so they are not listed in it. Copy them to the tap and winget-pkgs.

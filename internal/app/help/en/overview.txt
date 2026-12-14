@@ -14,6 +14,8 @@ First setup
   link        same as init, without questions (for scripts and AI)
   unlink      undo link
   upgrade     after updating llmw, update the llmw text in AGENTS.md and the hooks (keeps edited text)
+  versions    the published llmw versions, the one in use, and which work with this wiki
+  use         switch llmw to another published version, or back to the previous one
   where       show which wiki, project and language llmw uses
 
 Browsing

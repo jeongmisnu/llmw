@@ -241,18 +241,21 @@ func TestCheckRelease(t *testing.T) {
 	}
 }
 
-func TestSemverOrder(t *testing.T) {
-	order := []string{"0.1.0-alpha", "0.1.0-beta.1", "0.1.0-beta.2", "0.1.0-beta.10", "0.1.0-rc.1", "0.1.0", "0.1.1", "1.0.0-beta.1", "1.0.0"}
-	for i := 0; i+1 < len(order); i++ {
-		a, _ := parseSemver(order[i])
-		b, _ := parseSemver(order[i+1])
-		if !a.less(b) || b.less(a) {
-			t.Errorf("%s < %s", order[i], order[i+1])
-		}
-	}
-	for _, bad := range []string{"0.0.1-dev-dirty", "abcdef1", "1.2", "1.2.3-4-gabc1234"} {
-		if _, ok := parseSemver(bad); ok {
-			t.Errorf("%s parsed as a release", bad)
-		}
+// 판을 고정하면 설정 화면은 새 판을 확인하지 않고 고정을 알린다 (SPEC-llmw-versions).
+func TestSettingsPinned(t *testing.T) {
+	gh := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		t.Errorf("고정했는데 GitHub에 물음: %s", r.URL.Path)
+	}))
+	defer gh.Close()
+	old := UpdateAPI
+	UpdateAPI = gh.URL
+	defer func() { UpdateAPI = old }()
+	root, _ := filepath.Abs("../wiki/testdata/fixture")
+	s, _ := New(root, "0.1.0-beta.2")
+	s.UserConfig = filepath.Join(t.TempDir(), "config")
+	os.WriteFile(s.UserConfig, []byte("pin: v0.1.0-beta.2\n"), 0o644)
+	code, body := get(t, s.Handler(), "GET", "/settings?check=1")
+	if code != 200 || !strings.Contains(body, "v0.1.0-beta.2로 고정돼 있어") || !strings.Contains(body, "llmw use --unpin") || strings.Contains(body, "새 버전 확인</button>") {
+		t.Errorf("고정된 설정 화면: %d", code)
 	}
 }

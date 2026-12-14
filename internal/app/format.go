@@ -13,6 +13,7 @@ import (
 var readOnlyCommands = map[string]bool{
 	"where": true, "check": true, "ls": true, "find": true, "show": true, "path": true,
 	"log": true, "context": true, "status": true, "guide": true, "diff": true, "serve": true,
+	"versions": true, "use": true, // llmw 실행 파일만 바꾼다. 새 형식 위키에서도 llmw를 바꿀 수 있어야 한다
 	"mcp": true, // 서버 자체는 읽기. 도구 호출은 Run을 거쳐 명령마다 검사한다
 }
 

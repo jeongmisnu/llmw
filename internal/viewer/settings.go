@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/jeongmisnu/llmw/internal/i18n"
+	"github.com/jeongmisnu/llmw/internal/release"
 	"github.com/jeongmisnu/llmw/internal/store"
 )
 
@@ -35,7 +36,8 @@ type settingsView struct {
 	LastSave                 *saveRow
 	Update                   updateCheck
 	Source                   string
-	Release                  bool // 릴리스 판 (업데이트 안내를 릴리스 페이지로)
+	Release                  bool   // 릴리스 판 (업데이트 안내를 릴리스 페이지로)
+	Pin                      string // 사용자가 고정한 판 (새 판 알림을 끈다, SPEC-llmw-versions)
 	ReleasesPage             string
 }
 
@@ -78,46 +80,32 @@ func getJSON(ctx context.Context, u string, out any) error {
 const DevBranch = "develop"
 
 // ReleasesPage는 사용자가 새 llmw를 받는 곳.
-const ReleasesPage = "https://github.com/jeongmisnu/llmw/releases"
+const ReleasesPage = release.Page
 
 // checkUpdate는 새 llmw가 있는지 본다. 릴리스 판이면 GitHub 릴리스와 SemVer로 견주고
 // (지금이 프리릴리스면 프리릴리스까지, 정식이면 정식만), 개발 빌드면 develop 최신 커밋과 견준다.
 func checkUpdate(ctx context.Context, version string) updateCheck {
 	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
-	if mine, ok := releaseVersion(version); ok {
+	if mine, ok := release.FromBuild(version); ok {
 		return checkRelease(ctx, mine)
 	}
 	return checkCommit(ctx, version)
 }
 
-func checkRelease(ctx context.Context, mine semver) updateCheck {
+func checkRelease(ctx context.Context, mine release.Version) updateCheck {
 	u := updateCheck{Checked: true, Release: true}
-	var rels []struct {
-		Tag        string `json:"tag_name"`
-		Draft      bool   `json:"draft"`
-		Prerelease bool   `json:"prerelease"`
-		Published  string `json:"published_at"`
-		URL        string `json:"html_url"`
-	}
-	if err := getJSON(ctx, UpdateAPI+"/releases?per_page=30", &rels); err != nil {
+	old := release.API
+	release.API = UpdateAPI
+	defer func() { release.API = old }()
+	rels, err := release.List(ctx)
+	if err != nil {
 		u.Error = err.Error()
 		return u
 	}
-	best, found := mine, false
-	for _, r := range rels {
-		v, ok := parseSemver(r.Tag)
-		if !ok || r.Draft || (v.prerelease() && !mine.prerelease()) || !best.less(v) {
-			continue
-		}
-		best, found = v, true
-		u.NewTag, u.NewURL = r.Tag, r.URL
-		u.NewDate = ""
-		if len(r.Published) >= 10 {
-			u.NewDate = r.Published[:10]
-		}
-	}
+	r, found := release.Newest(rels, mine)
 	u.Latest = !found
+	u.NewTag, u.NewDate, u.NewURL = r.Tag, r.Date, r.URL
 	if u.NewURL == "" {
 		u.NewURL = ReleasesPage
 	}
@@ -176,7 +164,7 @@ func (s *Server) settings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	v := settingsView{Version: s.Version, Lang: i18n.Lang(), Root: s.Root, Source: "https://github.com/jeongmisnu/llmw", ReleasesPage: ReleasesPage}
-	if _, ok := releaseVersion(s.Version); ok {
+	if _, ok := release.FromBuild(s.Version); ok {
 		v.Release = true
 	}
 	if exe, err := os.Executable(); err == nil {
@@ -192,7 +180,10 @@ func (s *Server) settings(w http.ResponseWriter, r *http.Request) {
 			v.Unsaved = len(ch)
 		}
 	}
-	if r.URL.Query().Get("check") == "1" {
+	if s.UserConfig != "" {
+		v.Pin = release.Pin(s.UserConfig)
+	}
+	if r.URL.Query().Get("check") == "1" && v.Pin == "" {
 		v.Update = checkUpdate(r.Context(), s.Version)
 	}
 	p := s.base(wk, T("settings"), "")

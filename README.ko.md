@@ -157,6 +157,20 @@ go install github.com/jeongmisnu/llmw/cmd/llmw@latest
 cd ~/code/myapp && llmw upgrade   # 연결된 저장소마다 한 번
 ```
 
+
+### 판 고르기
+
+`llmw`는 스스로 업데이트하지 않습니다. 공개된 판을 보고 직접 바꾸려면:
+
+```sh
+llmw versions                  # 날짜, 베타 여부, 지금 쓰는 판(*), 이 위키와 맞는지
+llmw use v0.1.0-beta.2         # 받아서 SHA256SUMS로 확인한 뒤 지금 llmw 자리에 넣기
+llmw use --previous            # 마지막으로 바꾸기 전 판으로 되돌리기
+llmw use v0.1.0-beta.2 --pin   # 이 판에 머물기: 새 판을 알리지 않음 (풀기: llmw use --unpin)
+```
+
+`llmw use`는 바꾸기 전 llmw를 `~/.config/llmw/previous`에 하나만 남기고, 내 위키보다 옛 위키 형식만 아는 판으로는 바꾸지 않습니다. 바꾼 뒤에는 `llmw upgrade --dry-run` 결과를 보여 줍니다. 옛 판으로 내리면 새 `AGENTS.md` 안내를 "손댄 글"로 보고 그대로 두는데, 정상입니다. v0.1.0-beta.3보다 옛 판에는 `llmw use`가 없어서, 그런 판으로 바꾸면 남겨 둔 판을 되돌려 놓는 복사 명령을 알려 줍니다. 판 고정은 `~/.config/llmw/config`의 `pin: v0.1.0-beta.2` 한 줄이고, 이 줄이 있으면 `llmw versions`와 뷰어 설정 화면이 새 판을 알리지 않습니다. Homebrew나 `go install`로 설치했다면 `llmw use`는 프로그램을 바꾸지 않고 그 도구의 명령(`brew upgrade llmw`, `brew pin llmw`, `go install ...@v0.1.0-beta.2`)을 알려 줍니다. 터미널에서 직접 실행하세요. MCP로는 쓸 수 없습니다.
+
 ### Windows
 
 `llmw`는 Windows 10·11(x64, ARM64용 빌드도 포함)의 PowerShell, 명령 프롬프트, Git Bash에서 동작합니다.
@@ -328,6 +342,8 @@ my-wiki/
 | `llmw link <키> --agents claude,gpt,gemini,cursor,vscode,grok [--mcp]` | 묻지 않는 `init` |
 | `llmw unlink` | `link` 되돌리기 |
 | `llmw upgrade [--dry-run] [--show]` | llmw 업데이트 뒤 `AGENTS.md`의 `llmw` 안내(누가 손댔으면 그대로 두고 알림)와 llmw 훅을 새로 쓰기 ([llmw 업데이트](#llmw-업데이트)) |
+| `llmw versions [--all]` | 공개된 llmw 판 목록, 지금 쓰는 판, 이 위키와 맞는 판 ([판 고르기](#판-고르기)) |
+| `llmw use <판> \| --previous \| --unpin` | llmw를 다른 공개 판으로 바꾸거나 바로 전 판으로 되돌리기. `--pin`은 그 판에 머물기 |
 | `llmw serve [--open]` | 읽기 전용 웹 뷰어 (아래) |
 | `llmw theme [<프리셋>] [--mode 모드] [--set 키=값]` | 뷰어 테마 보기·바꾸기 (사용자 설정에 저장) |
 
