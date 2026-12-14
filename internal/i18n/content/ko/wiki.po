@@ -294,3 +294,6 @@ msgstr "대조한 줄"
 
 msgid "Missing"
 msgstr "빠진 줄"
+
+msgid "- The llmw skill file (SKILL.md) is missing or an old version: `llmw upgrade` writes it (tell the user)"
+msgstr "- llmw 스킬 파일(SKILL.md)이 없거나 옛 판이다: `llmw upgrade`로 쓸 수 있다 (사용자에게 알린다)"

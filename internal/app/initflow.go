@@ -99,6 +99,11 @@ func describeFile(rel string, mcp bool) string {
 		return T("Cursor MCP server")
 	case ".vscode/mcp.json":
 		return T("VS Code MCP server")
+	case ".grok/config.toml":
+		return T("Grok Build MCP server (Grok reads it in trusted folders)")
+	}
+	if strings.HasSuffix(rel, "/"+skillName+"/SKILL.md") {
+		return T("the llmw skill: the guide AI tools load when they work with the wiki")
 	}
 	if strings.HasSuffix(rel, "llmw/config") {
 		return T("llmw settings: where your wiki is")
@@ -286,6 +291,9 @@ func printInitSummary(e *Env, r initResult) {
 		if targetFor(a) != nil {
 			parts = append(parts, T("hooks"))
 		}
+		if d, ok := skillDirs[a]; ok && !refused(skillFileRel(d)) {
+			parts = append(parts, T("skill"))
+		}
 		if t := mcpTargetFor(a); r.mcp && t != nil && !refused(t.file) {
 			parts = append(parts, "MCP")
 		}
@@ -333,6 +341,10 @@ func printInitSummary(e *Env, r initResult) {
 		case "vscode":
 			if r.mcp {
 				step(T("VS Code: open .vscode/mcp.json and press Start above llmw, then use Copilot in agent mode"))
+			}
+		case "grok":
+			if r.mcp {
+				step(T("Grok Build: start it in this folder and trust the folder once with /hooks-trust, so it starts the llmw server"))
 			}
 		}
 	}

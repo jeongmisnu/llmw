@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"github.com/jeongmisnu/llmw/internal/dict"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -107,7 +108,7 @@ func cmdCheck(e *Env) int {
 	if err != nil {
 		return e.fail(err)
 	}
-	warns := append(w.SkillWarnings(), w.RuleWarnings(*strict)...)
+	warns := append(append(w.SkillWarnings(), w.RuleWarnings(*strict)...), dictWarnings(w)...)
 	if *strict {
 		warns = append(warns, w.UnusedImages()...)
 	}
@@ -160,10 +161,14 @@ func cmdFind(e *Env) int {
 		return e.fail(err)
 	}
 	eng := searchEngine()
-	q := engine.Query{Terms: terms, Scopes: findScopes(w, r.Key, *all)}
+	q := engine.Query{Terms: terms, Scopes: findScopes(w, r.Key, *all), Rank: os.Getenv("LLMW_FIND_RANK")}
+	if !dictOff() {
+		q.Synonyms = dict.Synonyms(scopeDicts(w, q.Scopes, r.Key)...)
+		q.Terms = dict.MergePhrases(q.Terms, q.Synonyms)
+	}
 	hits := 0
 	for _, d := range eng.Meta(w, q) {
-		fmt.Fprintf(e.Out, "%s [%s] %s — %s%s\n", wiki.Ref(d, wiki.Common), d.Status, d.Title, d.Summary, w.SkillNote(d))
+		fmt.Fprintf(e.Out, "%s [%s] %s — %s%s\n", wiki.Ref(d, r.Key), d.Status, d.Title, d.Summary, w.SkillNote(d))
 		hits++
 	}
 	if *metaOnly {
@@ -278,13 +283,16 @@ func printGroups(e *Env, groups []findGroup, limit int) int {
 
 // findBodyLines는 엔진이 찾은 본문 줄을 find 출력 모양으로 바꾼다.
 // 한 줄: <줄 번호> [<가장 가까운 제목>] <줄>. 줄 번호는 머리말을 포함한 파일 기준이라 sed -n으로 바로 열 수 있다.
-// notes는 넓혀 찾은 항목 별칭 안내 ("(item: 드워프 = race.dwarf)").
+// notes는 넓혀 찾은 항목 별칭 안내 ("(item: 사과 = fruit.apple)").
 func findBodyLines(eng engine.Searcher, w *wiki.Wiki, q engine.Query, here string) ([]string, []findGroup) {
 	alias, docs := eng.Lines(w, q)
 	var notes []string
 	for _, t := range q.Terms {
 		if ids := alias[t]; len(ids) > 0 {
 			notes = append(notes, fmt.Sprintf(T("(item: %s = %s)"), t, strings.Join(ids, ", ")))
+		}
+		if syn := q.Synonyms[t]; len(syn) > 0 {
+			notes = append(notes, fmt.Sprintf(T("(dictionary: %s = %s)"), t, strings.Join(syn, ", ")))
 		}
 	}
 	groups := make([]findGroup, 0, len(docs))

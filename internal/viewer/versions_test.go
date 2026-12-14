@@ -156,9 +156,9 @@ func TestVersions(t *testing.T) {
 func TestCheckUpdate(t *testing.T) {
 	gh := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/commits/main":
+		case "/commits/develop":
 			w.Write([]byte(`{"sha":"abcdef1234567890","commit":{"message":"Add things\n\nbody","author":{"date":"2026-12-12T01:02:03Z"}}}`))
-		case "/compare/1234567...main":
+		case "/compare/1234567...develop":
 			w.Write([]byte(`{"status":"ahead","ahead_by":3}`))
 		default:
 			http.NotFound(w, r)

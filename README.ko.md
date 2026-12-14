@@ -7,9 +7,9 @@ AI 코딩 도구에게 기획과 결정의 기억을 주는 작은 CLI입니다.
 
 > **기획은 사용자 컴퓨터에만 남습니다.** llmw는 git을 쓰지 않고, 위키를 GitHub나 어떤 원격에도 올리지 않습니다. 저장과 이력은 llmw가 직접 맡습니다 (`llmw save`, `llmw diff`, `llmw restore`). [git 없이 저장하고 이력 관리하기](#git-없이-저장하고-이력-관리하기)를 보세요.
 >
-> **이번 버전에서 바뀐 점:** 이전 버전의 `llmw sync`는 `git pull`과 `git push`를 실행해서, 원격이 있는 위키는 그 원격에 올라갔습니다. 이제 그러지 않습니다. `llmw sync`는 없어졌고 `llmw save`는 이 컴퓨터 밖으로 나가지 않습니다. 이전 버전을 썼다면 위키에 원격이 있는지 확인하고(`git -C <위키> remote -v`), 원하지 않았다면 원격이나 원격 사본을 정리한 뒤, `llmw import-git`을 한 번 실행해 이력을 옮기세요.
+> **0.1.0-beta.1 이전 버전을 썼다면:** 그때의 `llmw sync`는 `git pull`과 `git push`를 실행해서, 원격이 있는 위키는 그 원격에 올라갔습니다. 이제 그러지 않습니다. `llmw sync`는 없어졌고 `llmw save`는 이 컴퓨터 밖으로 나가지 않습니다. 위키에 원격이 있는지 확인하고(`git -C <위키> remote -v`), 원하지 않았다면 원격이나 원격 사본을 정리한 뒤, `llmw import-git`을 한 번 실행해 이력을 옮기세요.
 
-> **초기 공개판입니다.** 만든 사용자가 매일 쓰는 상태 그대로, 다른 사용자의 반응을 듣고 고쳐 나가려고 일찍 공개했습니다. 다듬어지지 않은 곳이 있습니다.
+> **베타입니다** (0.1.0-beta.x). 만든 사용자가 매일 쓰는 상태 그대로, 다른 사용자의 반응을 듣고 고쳐 나가려고 일찍 공개했습니다. 다듬어지지 않은 곳이 있습니다. 무엇을 호환되게 지키는지는 [llmw 업데이트](#llmw-업데이트)에 있습니다.
 > **언어:** 도움말, 메시지, 오류, 웹 뷰어는 **영어**(기본)와 **한국어**를 지원합니다. `--lang ko`, `LLMW_LANG=ko`, 또는 `~/.config/llmw/config`의 `lang: ko` 줄로 고르고, 없으면 시스템 로캘을 따릅니다 (`LANG=ko_KR.UTF-8` → 한국어, Windows는 Windows 표시 언어). 자세히는 `llmw help lang`.
 > **색:** 터미널에서는 색과 정렬된 목록으로 보여 줍니다. `--no-color`나 `NO_COLOR=1`이면 색을 끕니다. 파이프로 읽는 출력(AI 도구가 `llmw`를 부르는 방식)은 늘 색 없이 예전 그대로입니다.
 > 위키마다 자기 언어(`.llmw/config`의 `lang:`)도 있습니다. llmw가 위키에 쓰는 글과 AI가 읽는 것(템플릿, `INDEX.md`, 수정 이력, `llmw guide`, `llmw context`)이 이 언어를 따릅니다. `llmw init --wiki`는 그때의 출력 언어로 위키를 만듭니다. 예시 위키는 영어 [`example/`](example/)와 한국어 [`example-ko/`](example-ko/)가 있습니다. 다른 언어를 더하려면 [TRANSLATING.ko.md](TRANSLATING.ko.md)를 보세요.
@@ -28,6 +28,7 @@ AI 코딩 도구에게 기획과 결정의 기억을 주는 작은 CLI입니다.
 - [문서에 이미지 넣기](#문서에-이미지-넣기)
 - [훅](#훅)
 - [로컬 LLM과 함께 쓰기](#로컬-llm과-함께-쓰기)
+- [llmw 스킬과 플러그인](#llmw-스킬과-플러그인)
 - [문서별 스킬](#문서별-스킬)
 - [기획을 AI 메모리 대신 위키에](#기획을-ai-메모리-대신-위키에)
 - [끝맺은 문서 안전장치](#끝맺은-문서-안전장치)
@@ -102,20 +103,22 @@ Windows, PowerShell에서 (`%LOCALAPPDATA%\Programs\llmw`에 설치하고 `PATH`
 irm https://raw.githubusercontent.com/jeongmisnu/llmw/main/install.ps1 | iex
 ```
 
-베타를 포함한 가장 새 릴리스를 설치합니다. 버전을 고르려면 `LLMW_VERSION`을 정합니다 (`curl ... | LLMW_VERSION=v0.1.0-beta.1 sh`, PowerShell은 먼저 `$env:LLMW_VERSION='v0.1.0-beta.1'`). `LLMW_INSTALL_DIR`로 설치 폴더를 바꿉니다. 폴더가 `PATH`에 없으면 더할 한 줄을 보여 줍니다. 실행 전에 두 스크립트를 읽어 볼 수 있습니다: [install.sh](install.sh), [install.ps1](install.ps1).
+베타를 포함한 가장 새 릴리스를 설치합니다. 버전을 고르려면 `LLMW_VERSION`을 정합니다 (`curl ... | LLMW_VERSION=v0.1.0-beta.2 sh`, PowerShell은 먼저 `$env:LLMW_VERSION='v0.1.0-beta.2'`). `LLMW_INSTALL_DIR`로 설치 폴더를 바꿉니다. 폴더가 `PATH`에 없으면 더할 한 줄을 보여 줍니다. 실행 전에 두 스크립트를 읽어 볼 수 있습니다: [install.sh](install.sh), [install.ps1](install.ps1).
+
+**Homebrew** (macOS·Linux): `brew install jeongmisnu/tap/llmw`, 업데이트는 `brew upgrade llmw`.
 
 **파일 직접 받기.** [Releases 페이지](https://github.com/jeongmisnu/llmw/releases)의 릴리스마다 macOS·Linux·Windows용 파일과, 파일을 확인하는 `SHA256SUMS`가 있습니다. **Pre-release** 표시가 붙은 릴리스는 베타입니다.
 
 1. 컴퓨터에 맞는 파일을 고릅니다: `llmw-darwin-arm64` (Apple 실리콘 Mac), `llmw-darwin-amd64` (Intel Mac), `llmw-linux-amd64`, `llmw-linux-arm64`, `llmw-windows-amd64.exe` (대부분의 Windows PC), `llmw-windows-arm64.exe`.
 2. 이름을 `llmw`(Windows는 `llmw.exe`)로 바꿔 `PATH`에 있는 폴더에 둡니다. 그래야 [훅](#훅)이 찾을 수 있습니다.
 3. macOS와 Linux에서는 실행할 수 있게 합니다: `chmod +x llmw`. macOS에서 브라우저로 받은 파일은 처음에 막히므로 `xattr -d com.apple.quarantine llmw`로 풀어 줍니다.
-4. 확인: `llmw --version`이 릴리스 버전을 보여 줍니다 (예: `llmw 0.1.0-beta.1`).
+4. 확인: `llmw --version`이 릴리스 버전을 보여 줍니다 (예: `llmw 0.1.0-beta.2`).
 
 **Go로 설치** (Go 1.22 이상):
 
 ```sh
 go install github.com/jeongmisnu/llmw/cmd/llmw@latest           # 최신 릴리스
-go install github.com/jeongmisnu/llmw/cmd/llmw@v0.1.0-beta.1    # 특정 릴리스
+go install github.com/jeongmisnu/llmw/cmd/llmw@v0.1.0-beta.2    # 특정 릴리스
 ```
 
 소스에서 빌드:
@@ -182,9 +185,9 @@ cd ~/code/myapp
 llmw init
 ```
 
-몇 가지를 묻고, 매번 Enter면 기본값으로 갑니다: 위키를 만들 곳(`~/llm-wiki`), 프로젝트(폴더 이름), 쓰는 AI 도구(Claude Code, Codex, Gemini CLI, Cursor, VS Code 중 이 컴퓨터에서 찾은 것), 그 도구들이 MCP(`llmw mcp`)로도 위키를 쓸지. 그다음 쓸 파일을 모두 보여 주고, 쓰기 전에 묻습니다. 끝나면 위키, 프로젝트, 도구마다 연결된 것, 다음에 할 일을 요약해 보여 줍니다.
+몇 가지를 묻고, 매번 Enter면 기본값으로 갑니다: 위키를 만들 곳(`~/llm-wiki`), 프로젝트(폴더 이름), 쓰는 AI 도구(Claude Code, Codex, Gemini CLI, Cursor, VS Code, Grok Build 중 이 컴퓨터에서 찾은 것), 그 도구들이 MCP(`llmw mcp`)로도 위키를 쓸지. 그다음 쓸 파일을 모두 보여 주고, 쓰기 전에 묻습니다. 끝나면 위키, 프로젝트, 도구마다 연결된 것, 다음에 할 일을 요약해 보여 줍니다.
 
-저장소에는 `.llmw-link`, `AGENTS.md`의 `llmw` 블록, 필요하면 `CLAUDE.md` / `GEMINI.md` 포인터, 세션 시작 훅, [스킬 알림 훅](#문서별-스킬), [메모리 알림 훅](#기획을-ai-메모리-대신-위키에), MCP를 고르면 도구별 프로젝트 설정의 `llmw` 서버(`.mcp.json`, `.codex/config.toml`, `.gemini/settings.json`, `.cursor/mcp.json`, `.vscode/mcp.json`)를 만듭니다. 파일의 기존 내용은 건드리지 않고, 홈 폴더의 설정은 바꾸지 않으며, `llmw unlink`로 모두 되돌릴 수 있습니다.
+저장소에는 `.llmw-link`, `AGENTS.md`의 `llmw` 블록, 필요하면 `CLAUDE.md` / `GEMINI.md` 포인터, 세션 시작 훅, [스킬 알림 훅](#문서별-스킬), [메모리 알림 훅](#기획을-ai-메모리-대신-위키에), [llmw 스킬](#llmw-스킬과-플러그인)(`SKILL.md`), MCP를 고르면 도구별 프로젝트 설정의 `llmw` 서버(`.mcp.json`, `.codex/config.toml`, `.gemini/settings.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.grok/config.toml`)를 만듭니다. 파일의 기존 내용은 건드리지 않고, 홈 폴더의 설정은 바꾸지 않으며, `llmw unlink`로 모두 되돌릴 수 있습니다.
 
 **2. 저장소나 위키를 더 늘릴 때.** 저장소마다 `llmw init`을 실행하고 프로젝트를 번호로 고르거나 새 키를 넣으세요. 묻지 않고 하려면 (스크립트·AI용):
 
@@ -200,7 +203,7 @@ llmw project add myapp "My App"
 
 ```sh
 llmw context                          # 훅이 자동으로 실행
-llmw find "로그인"                     # ID·제목·요약 검색
+llmw find "로그인"                     # ID·제목·요약과 본문 줄 검색
 llmw show ADR-0007                    # 머리말 + 요약 섹션
 llmw new adr "CLI는 Go로 만든다" --summary "한 줄" --body - <<'EOF'
 ## 결정
@@ -279,7 +282,7 @@ my-wiki/
 
 | 명령 | 하는 일 |
 | --- | --- |
-| `llmw find <말>` | 모든 범위의 ID·제목·요약 검색 |
+| `llmw find <말>` | 지금 프로젝트와 공용에서 ID·제목·요약과 본문 줄 검색 (`--all`: 모든 프로젝트) |
 | `llmw show <ID> [--full]` | 머리말과 첫 섹션 (`--full`은 전체) |
 | `llmw ls` | 현재 범위의 INDEX |
 | `llmw log [<ID>]` | 결정 이력. ID를 주면 대체 계보, 수정 이력, 관련 세션 |
@@ -322,7 +325,7 @@ my-wiki/
 | 명령 | 하는 일 |
 | --- | --- |
 | `llmw init` | 코드 저장소를 묻기 방식으로 연결. `init --wiki [경로]`는 새 위키, `init --hooks`는 위키 저장소 자체의 훅 |
-| `llmw link <키> --agents claude,gpt,gemini,cursor,vscode [--mcp]` | 묻지 않는 `init` |
+| `llmw link <키> --agents claude,gpt,gemini,cursor,vscode,grok [--mcp]` | 묻지 않는 `init` |
 | `llmw unlink` | `link` 되돌리기 |
 | `llmw upgrade [--dry-run] [--show]` | llmw 업데이트 뒤 `AGENTS.md`의 `llmw` 안내(누가 손댔으면 그대로 두고 알림)와 llmw 훅을 새로 쓰기 ([llmw 업데이트](#llmw-업데이트)) |
 | `llmw serve [--open]` | 읽기 전용 웹 뷰어 (아래) |
@@ -553,6 +556,35 @@ args = ["mcp", "--wiki", "/path/to/llm-wiki", "-p", "myapp"]
 
 ---
 
+## llmw 스킬과 플러그인
+
+요즘 AI 코딩 도구는 대부분 같은 스킬 형식([Agent Skills](https://agentskills.io), `SKILL.md`가 든 폴더)을 읽습니다. 스킬은 필요할 때까지 100토큰쯤만 쓰고, 작업에 필요해지면 도구가 글 전체를 불러옵니다. llmw는 사용법(`llmw guide`)을 이런 스킬로 제공합니다. 이름은 `llmw`입니다.
+
+**저장소 안에.** `llmw init`과 `llmw link`가 고른 도구가 찾는 곳에 스킬을 씁니다.
+
+| 파일 | 읽는 도구 |
+| --- | --- |
+| `.claude/skills/llmw/SKILL.md` | Claude Code |
+| `.agents/skills/llmw/SKILL.md` | Codex, Cursor, Grok Build, Antigravity CLI (Gemini CLI의 뒤를 이음) |
+| `.github/skills/llmw/SKILL.md` | VS Code의 Copilot |
+
+다른 파일과 함께 커밋하세요. `AGENTS.md` 블록처럼, 스킬 파일도 llmw가 쓴 판과 글자까지 같을 때만 새로 씁니다. `llmw upgrade`가 새 판으로 바꾸고(스킬이 생기기 전에 연결한 저장소에는 새로 쓰고), 누가 고친 파일은 그대로 둡니다. `llmw unlink`가 지웁니다. 홈 폴더처럼 다른 곳에 넣으려면 `llmw guide --skill`로 출력하세요.
+
+**플러그인으로.** 이 저장소는 플러그인 마켓이기도 합니다. `llmw` 플러그인은 스킬, [`llmw mcp`](#셸이-없는-앱-llmw-mcp) 서버, [훅](#훅)을 묶어서 한 번 설치로 셋을 모두 넣습니다. `llmw` 프로그램은 들어 있지 않으니 먼저 [llmw를 설치](#설치)해 `PATH`에 두세요.
+
+```sh
+# Claude Code
+claude plugin marketplace add jeongmisnu/llmw
+claude plugin install llmw@llmw
+
+# Codex
+codex plugin marketplace add jeongmisnu/llmw
+```
+
+플러그인은 llmw와 같은 방법(`.llmw-link`, 그다음 기본 위키)으로 위키와 프로젝트를 찾습니다. `llmw link`로 llmw 훅이 이미 들어간 저장소에서는 같은 말을 두 번 하지 않도록 플러그인 훅이 조용히 있습니다. Codex 플러그인에는 스킬과 MCP 서버가 들어 있고, Codex 훅은 `llmw link`가 넣습니다.
+
+브라우저의 채팅 앱(claude.ai, ChatGPT)은 사용자 컴퓨터의 위키에 닿지 못해서 아직 플러그인 대상이 아닙니다.
+
 ## 문서별 스킬
 
 어떤 문서는 AI 도구의 특정 스킬로 다루는 게 좋습니다. UI 명세는 디자인 스킬, 보안 결정은 리뷰 스킬처럼요. 프로젝트가 쓰는 스킬을 `projects/<키>/PROJECT.md` 머리말에 짧은 ID로 한 번 등록하고, 문서에는 그 ID를 적습니다:
@@ -643,13 +675,13 @@ AI 도구는 `CLAUDE.md`, `GEMINI.md`, `AGENTS.md`, Claude Code 메모리 폴더
 ## 앞으로 할 일
 
 - 로컬 LLM: 더 많은 에이전트 도구 (예: `llmw link --agents opencode`). 지금 되는 방법은 [로컬 LLM과 함께 쓰기](#로컬-llm과-함께-쓰기)
-- Homebrew(`brew install`)와 winget으로 설치: 릴리스마다 formula와 manifest를 이미 만들어 둡니다
+- Windows의 winget으로 설치: 릴리스마다 manifest를 이미 만들어 둡니다
 
 ---
 
 ## 기여
 
-이슈와 PR을 환영합니다. 특히 각자의 AI 도구와 위키에서 써 본 경험을 알려 주세요. 이슈는 [버그 신고나 기능 요청 양식](https://github.com/jeongmisnu/llmw/issues/new/choose)으로 남겨 주시고, 큰 변경은 PR 전에 이슈로 먼저 맞춰 주세요. 이슈는 공개되므로 위키 문서나 기획 내용은 붙여 넣지 마세요. 변경을 보내기 전에 `go vet ./... && go test ./...`를 돌려 주세요. 번역도 환영합니다. 고치는 법과 새 언어를 더하는 법은 [TRANSLATING.ko.md](TRANSLATING.ko.md)에 있습니다. `llmw`는 Go 표준 라이브러리만 씁니다. 이 원칙은 지켜 주세요.
+이슈와 PR을 환영합니다. 특히 각자의 AI 도구와 위키에서 써 본 경험을 알려 주세요. 이슈는 [버그 신고나 기능 요청 양식](https://github.com/jeongmisnu/llmw/issues/new/choose)으로 남겨 주시고, 큰 변경은 PR 전에 이슈로 먼저 맞춰 주세요. 이슈는 공개되므로 위키 문서나 기획 내용은 붙여 넣지 마세요. `main`에는 늘 마지막 릴리스의 코드가 있습니다. PR은 다음 릴리스를 모으는 `develop` 브랜치로 보내 주세요. 변경을 보내기 전에 `go vet ./... && go test ./...`를 돌려 주세요. 번역도 환영합니다. 고치는 법과 새 언어를 더하는 법은 [TRANSLATING.ko.md](TRANSLATING.ko.md)에 있습니다. `llmw`는 Go 표준 라이브러리만 씁니다. 이 원칙은 지켜 주세요.
 
 ## 라이선스
 

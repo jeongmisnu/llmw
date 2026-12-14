@@ -1,9 +1,10 @@
 package i18n
 
 // Past versions of the files that llmw writes into other people's files once and never
-// rewrites by itself: the AGENTS.md block of a code repository (agents-block.md) and the
-// AGENTS.md of a new wiki. `llmw upgrade` replaces such a text only when it is exactly one
-// of these versions, so that text a user or another AI changed is never overwritten.
+// rewrites by itself: the AGENTS.md block of a code repository (agents-block.md), the
+// AGENTS.md of a new wiki, and the llmw skill file (skill.md, which holds guide.md).
+// `llmw upgrade` replaces such a text only when it is exactly one of these versions, so
+// that text a user or another AI changed is never overwritten.
 //
 // past/<lang>/<name without .md>/<n>.md, n = 1, 2, ... oldest first. The newest one must be
 // the same as content/<lang>/<name> (a test checks it): when you change that file, copy the
@@ -22,7 +23,7 @@ import (
 var pastFS embed.FS
 
 // PastFiles are the content files whose past versions llmw keeps.
-var PastFiles = []string{"agents-block.md", "AGENTS.md"}
+var PastFiles = []string{"agents-block.md", "AGENTS.md", "skill.md", "guide.md"}
 
 // PastVersions lists every version of a content file (such as "agents-block.md") that llmw
 // has written in lang, oldest first. The last one is the current version.

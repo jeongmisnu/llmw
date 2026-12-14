@@ -97,6 +97,10 @@ func TestWriteFlow(t *testing.T) {
 	if code, out, _ := W("set", "ADR-0002", "affects+=Q-0001"); code != ExitOK || !strings.Contains(out, "affects []→[Q-0001]") {
 		t.Fatalf("set +=: %d %q", code, out)
 	}
+	// 같은 키 += 두 번은 둘 다 더한다 (뒤 것이 앞 것을 덮지 않는다)
+	if code, out, _ := W("set", "ADR-0002", "related+=ADR-0001", "related+=Q-0001"); code != ExitOK || !strings.Contains(out, "related -→[ADR-0001, Q-0001]") || strings.Count(out, "related") != 1 {
+		t.Fatalf("set += twice: %d %q", code, out)
+	}
 	if code, out, _ := W("history", "ADR-0001"); code != ExitOK || !strings.Contains(out, `허락: "에코: 바꿔"`) {
 		t.Fatalf("history: %q", out)
 	}

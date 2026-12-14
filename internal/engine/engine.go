@@ -17,6 +17,12 @@ type Query struct {
 	Scopes []*wiki.Scope // 앞단이 정한 범위
 	Kind   string        // 폴더 이름 (decisions, specs, ...). 비면 모두
 	Status string        // 비면 모두
+	// Synonyms는 앞단이 범위 사전에서 읽은 같은 말 (SPEC-search-dictionary). 낱말 → 넓혀 찾을 말.
+	// `*`로 끝나는 말은 항목 ID 앞부분 맞추기 (power.* → power.fire). 엔진은 낱말 대신 이 말 중 하나가 있어도 맞은 것으로 본다.
+	Synonyms map[string][]string
+	// Rank는 시험 중인 순위 방식 (쉼표로 여럿: mix, heading, near, title, state). 비면 기본 방식.
+	// 지원하지 않는 엔진은 무시해도 된다. 비교 시험(위키 SPEC-search-bench)용이라 아직 설정으로 고르지 않는다.
+	Rank string
 }
 
 // Line은 본문에서 찾은 한 줄.

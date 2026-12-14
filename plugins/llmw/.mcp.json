@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "llmw": {
+      "type": "stdio",
+      "command": "llmw",
+      "args": ["mcp", "--repo", "${CLAUDE_PROJECT_DIR}"]
+    }
+  }
+}

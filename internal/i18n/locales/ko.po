@@ -193,23 +193,29 @@ msgstr "init | init --wiki [경로]"
 msgid "connect a code repository to a wiki project (asks). --wiki makes a new wiki"
 msgstr "코드 저장소를 위키 프로젝트와 연결 (묻기). --wiki는 새 위키"
 
-msgid "link <key> --agents claude,gpt,gemini,cursor,vscode [--mcp | --no-mcp] [--path wiki-path]"
-msgstr "link <키> --agents claude,gpt,gemini,cursor,vscode [--mcp | --no-mcp] [--path 위키경로]"
+msgid "link <key> --agents claude,gpt,gemini,cursor,vscode,grok [--mcp | --no-mcp] [--path wiki-path]"
+msgstr "link <키> --agents claude,gpt,gemini,cursor,vscode,grok [--mcp | --no-mcp] [--path 위키경로]"
 
 msgid "init without questions (for AI and scripts)"
 msgstr "init을 묻지 않고 실행 (AI·스크립트용)"
 
-msgid "undo link (removes .llmw-link, the llmw block, hooks)"
-msgstr "link 되돌리기 (.llmw-link, llmw 블록, 훅 제거)"
+msgid "undo link (removes .llmw-link, the llmw block, hooks, MCP settings, the llmw skill)"
+msgstr "link 되돌리기 (.llmw-link, llmw 블록, 훅, MCP 설정, llmw 스킬 제거)"
 
-msgid "unknown AI %q (claude, gpt, gemini, cursor, vscode)"
-msgstr "모르는 AI %q (claude, gpt, gemini, cursor, vscode)"
+msgid "unknown AI %q (claude, gpt, gemini, cursor, vscode, grok)"
+msgstr "모르는 AI %q (claude, gpt, gemini, cursor, vscode, grok)"
 
 msgid "  Codex: trust this hook once in /hooks before it runs"
 msgstr "  Codex: 처음 한 번 /hooks에서 이 훅을 신뢰(trust)해야 돈다"
 
 msgid "note: CLAUDE.md has an old wiki import line (llm-wiki/CLAUDE.md). The llmw block replaces it, so you can remove it"
 msgstr "참고: CLAUDE.md에 옛 위키 임포트 줄(llm-wiki/CLAUDE.md)이 있음. llmw 블록이 대신하므로 지워도 된다"
+
+msgid "note: without --wiki, llmw finds another wiki from this folder (%s), so AI tools here will use that one. Your default wiki was not changed. To use %s here, link again with --path %s"
+msgstr "참고: --wiki 없이는 이 폴더에서 다른 위키(%s)를 찾으므로, 여기 AI 도구는 그 위키를 쓴다. 기본 위키는 바꾸지 않았다. 여기서 %s를 쓰려면 --path %s를 붙여 다시 연결한다"
+
+msgid "note: %s is now your default wiki (%s), so AI tools find it without --wiki"
+msgstr "참고: %s를 기본 위키로 적었다 (%s). AI 도구가 --wiki 없이도 찾는다"
 
 msgid "linked: %s → %s (%s)\n"
 msgstr "연결: %s → %s (%s)\n"
@@ -921,8 +927,8 @@ msgstr "path <ID>"
 msgid "log [<ID>] [-n 30] [--all] [--sessions] [--saves]"
 msgstr "log [<ID>] [-n 30] [--all] [--sessions] [--saves]"
 
-msgid "guide [adr|q|spec|plan|log|rules]"
-msgstr "guide [adr|q|spec|plan|log|rules]"
+msgid "guide [adr|q|spec|plan|log|rules] | guide --skill"
+msgstr "guide [adr|q|spec|plan|log|rules] | guide --skill"
 
 msgid "unlink"
 msgstr "unlink"
@@ -1311,8 +1317,8 @@ msgstr "AI가 llmw save로 남긴 저장을 최신순으로 보여 줘요. 문�
 msgid "upgrade [--dry-run] [--show]"
 msgstr "upgrade [--dry-run] [--show]"
 
-msgid "update the llmw text in AGENTS.md and the llmw hooks to this version (never text someone edited)"
-msgstr "AGENTS.md의 llmw 안내와 llmw 훅을 이 판으로 새로 쓰기 (누가 손댄 글은 그대로 두고 알림)"
+msgid "update the llmw text in AGENTS.md, the llmw skill and the llmw hooks to this version (never text someone edited)"
+msgstr "AGENTS.md의 llmw 안내, llmw 스킬, llmw 훅을 이 판으로 새로 쓰기 (누가 손댄 글은 그대로 두고 알림)"
 
 msgid "(llmw block)"
 msgstr "(llmw 블록)"
@@ -2091,6 +2097,12 @@ msgstr "VS Code MCP 서버"
 msgid "VS Code: open .vscode/mcp.json and press Start above llmw, then use Copilot in agent mode"
 msgstr "VS Code: .vscode/mcp.json을 열어 llmw 위의 Start를 누르고, Copilot을 에이전트 모드로 쓰세요"
 
+msgid "Grok Build MCP server (Grok reads it in trusted folders)"
+msgstr "Grok Build MCP 서버 (신뢰한 폴더에서 읽음)"
+
+msgid "Grok Build: start it in this folder and trust the folder once with /hooks-trust, so it starts the llmw server"
+msgstr "Grok Build: 이 폴더에서 시작하고 /hooks-trust로 폴더를 한 번 신뢰하세요. 그래야 llmw 서버를 띄웁니다"
+
 msgid "Where should it go? (Enter: %s): "
 msgstr "어디에 만들까요? (Enter: %s): "
 
@@ -2240,3 +2252,48 @@ msgstr "빠진 줄이 있습니다: ! 표시 문서는 끝나지 않았습니다
 
 msgid "The originals were not changed. Next: read each new document, write its TL;DR and summary, then llmw save."
 msgstr "원본은 바꾸지 않았습니다. 다음: 새 문서를 하나씩 읽고 TL;DR과 summary를 쓴 뒤 llmw save."
+
+msgid "(dictionary: %s = %s)"
+msgstr "(사전: %s = %s)"
+
+msgid "%s: dictionary edited outside llmw. Restore it, or redo the change with llmw dict add"
+msgstr "%s: 사전을 llmw 밖에서 고쳤습니다. 되돌리거나 llmw dict add로 다시 하세요"
+
+msgid "%s: dictionary unreadable: %v"
+msgstr "%s: 사전을 읽을 수 없음: %v"
+
+msgid "dict (%s): %s = %s. Run llmw save to keep it\n"
+msgstr "사전 (%s): %s = %s. 남기려면 llmw save\n"
+
+msgid "dict [<word>] | dict add <word> <same word>... [--item ID]..."
+msgstr "dict [<낱말>] | dict add <낱말> <같은 말>... [--item ID]..."
+
+msgid "dict: already there, nothing changed"
+msgstr "사전: 이미 있어 바꾼 것 없음"
+
+msgid "no dictionary entries. Add one: llmw dict add <word> <same word>..."
+msgstr "사전에 줄이 없습니다. 더하기: llmw dict add <낱말> <같은 말>..."
+
+msgid "the search dictionary: same words that find also searches for"
+msgstr "검색 사전: find가 함께 찾는 같은 말"
+
+msgid "usage: llmw dict add <word> <same word>... [--item ID]..."
+msgstr "사용법: llmw dict add <낱말> <같은 말>... [--item ID]..."
+
+msgid "skill"
+msgstr "스킬"
+
+msgid "the llmw skill: the guide AI tools load when they work with the wiki"
+msgstr "llmw 스킬: AI 도구가 위키를 다룰 때 불러오는 사용법"
+
+msgid "%s was changed by someone, so llmw left it as is. See the new text with `llmw guide --skill`"
+msgstr "%s 파일을 누가 고쳐서 그대로 두었습니다. 새 글은 `llmw guide --skill`로 보세요"
+
+msgid "! %s: edited by someone, not changed. See the new text with `llmw guide --skill` and merge it by hand\n"
+msgstr "! %s: 누가 손댄 글이라 바꾸지 않았습니다. 새 글은 `llmw guide --skill`로 보고 손으로 합치세요\n"
+
+msgid "~ %s: would write the llmw skill (--dry-run)\n"
+msgstr "~ %s: llmw 스킬을 쓸 예정 (--dry-run)\n"
+
+msgid "~ %s: wrote the llmw skill\n"
+msgstr "~ %s: llmw 스킬을 씀\n"

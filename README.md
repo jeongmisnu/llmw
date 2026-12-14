@@ -7,9 +7,9 @@ A small CLI that gives AI coding tools a memory of your plans and decisions.
 
 > **Your plans stay on your computer.** llmw does not use git and never uploads your wiki to GitHub or any other remote. It saves and keeps history by itself (`llmw save`, `llmw diff`, `llmw restore`). See [Saving and history without git](#saving-and-history-without-git).
 >
-> **Changed in this version:** earlier versions ran `git pull` and `git push` in `llmw sync`, so a wiki with a remote was uploaded to it. That is gone: `llmw sync` has been removed and `llmw save` never leaves your computer. If you used an earlier version, check whether your wiki has a remote (`git -C <wiki> remote -v`), remove it or the remote copy if you did not want it there, and run `llmw import-git` once to keep your history.
+> **Coming from a version before 0.1.0-beta.1?** Those versions ran `git pull` and `git push` in `llmw sync`, so a wiki with a remote was uploaded to it. That is gone: `llmw sync` has been removed and `llmw save` never leaves your computer. Check whether your wiki has a remote (`git -C <wiki> remote -v`), remove it or the remote copy if you did not want it there, and run `llmw import-git` once to keep your history.
 
-> **Early release.** This is the tool as its author uses it every day, opened early to hear what other users think. Expect rough edges.
+> **Beta.** llmw is in beta (0.1.0-beta.x): the tool as its author uses it every day, opened early to hear what other users think. Expect rough edges, and see [Updating llmw](#updating-llmw) for what stays compatible.
 > **Language:** help, messages, errors and the web viewer come in **English** (default) and **Korean**. Pick one with `--lang ko`, `LLMW_LANG=ko`, or a `lang: ko` line in `~/.config/llmw/config`; otherwise `llmw` follows your system locale (`LANG=ko_KR.UTF-8` → Korean; on Windows, the Windows display language). See `llmw help lang`.
 > **Colors:** in a terminal, `llmw` uses colors and an aligned layout for lists. `--no-color` or `NO_COLOR=1` turns colors off. Output read by a pipe (how AI tools run `llmw`) is always plain and unchanged.
 > Each wiki also has its own language (`lang:` in `.llmw/config`) for what llmw writes into it and what the AI reads: templates, `INDEX.md`, change history, `llmw guide` and `llmw context`. `llmw init --wiki` uses your output language. Example wikis: [`example/`](example/) in English, [`example-ko/`](example-ko/) in Korean. Want another language? See [TRANSLATING.md](TRANSLATING.md).
@@ -28,6 +28,7 @@ A small CLI that gives AI coding tools a memory of your plans and decisions.
 - [Images in documents](#images-in-documents)
 - [Hooks](#hooks)
 - [Using a local LLM](#using-a-local-llm)
+- [The llmw skill and plugin](#the-llmw-skill-and-plugin)
 - [Skills per document](#skills-per-document)
 - [Keeping plans out of AI memory](#keeping-plans-out-of-ai-memory)
 - [Safety for finished documents](#safety-for-finished-documents)
@@ -105,20 +106,22 @@ Windows, in PowerShell (installs to `%LOCALAPPDATA%\Programs\llmw` and adds it t
 irm https://raw.githubusercontent.com/jeongmisnu/llmw/main/install.ps1 | iex
 ```
 
-The newest release is installed, betas included. To pick one, set `LLMW_VERSION` (`curl ... | LLMW_VERSION=v0.1.0-beta.1 sh`, or `$env:LLMW_VERSION='v0.1.0-beta.1'` in PowerShell first). `LLMW_INSTALL_DIR` changes the folder. If the folder is not on your `PATH`, the script prints the line to add. You can read both scripts before running them: [install.sh](install.sh), [install.ps1](install.ps1).
+The newest release is installed, betas included. To pick one, set `LLMW_VERSION` (`curl ... | LLMW_VERSION=v0.1.0-beta.2 sh`, or `$env:LLMW_VERSION='v0.1.0-beta.2'` in PowerShell first). `LLMW_INSTALL_DIR` changes the folder. If the folder is not on your `PATH`, the script prints the line to add. You can read both scripts before running them: [install.sh](install.sh), [install.ps1](install.ps1).
+
+**Homebrew** (macOS and Linux): `brew install jeongmisnu/tap/llmw`, and `brew upgrade llmw` to update.
 
 **Download a build yourself.** Each release on the [Releases page](https://github.com/jeongmisnu/llmw/releases) has ready-made files for macOS, Linux and Windows, and `SHA256SUMS` to check them. Releases marked **Pre-release** are betas.
 
 1. Pick the file for your computer: `llmw-darwin-arm64` (Mac with Apple silicon), `llmw-darwin-amd64` (Intel Mac), `llmw-linux-amd64`, `llmw-linux-arm64`, `llmw-windows-amd64.exe` (most Windows PCs), `llmw-windows-arm64.exe`.
 2. Rename it to `llmw` (Windows: `llmw.exe`) and put it in a folder on your `PATH`, so that the [hooks](#hooks) can find it.
 3. On macOS and Linux, make it runnable: `chmod +x llmw`. On macOS, a file downloaded with a browser is blocked the first time; allow it with `xattr -d com.apple.quarantine llmw`.
-4. Check: `llmw --version` shows the release, for example `llmw 0.1.0-beta.1`.
+4. Check: `llmw --version` shows the release, for example `llmw 0.1.0-beta.2`.
 
 **With Go** (1.22+):
 
 ```sh
 go install github.com/jeongmisnu/llmw/cmd/llmw@latest           # newest release
-go install github.com/jeongmisnu/llmw/cmd/llmw@v0.1.0-beta.1    # one release
+go install github.com/jeongmisnu/llmw/cmd/llmw@v0.1.0-beta.2    # one release
 ```
 
 Or build from source:
@@ -185,9 +188,9 @@ cd ~/code/myapp
 llmw init
 ```
 
-It asks a few questions, and Enter takes the default each time: where to make the wiki (`~/llm-wiki`), the project (named after the folder), the AI tools you use (Claude Code, Codex, Gemini CLI, Cursor, VS Code; the ones found on your computer are picked), and whether they should also use the wiki through MCP (`llmw mcp`). Then it lists every file it will write and asks before writing any. At the end it shows what you got: the wiki, the project, what each tool is connected with, and what to do next.
+It asks a few questions, and Enter takes the default each time: where to make the wiki (`~/llm-wiki`), the project (named after the folder), the AI tools you use (Claude Code, Codex, Gemini CLI, Cursor, VS Code, Grok Build; the ones found on your computer are picked), and whether they should also use the wiki through MCP (`llmw mcp`). Then it lists every file it will write and asks before writing any. At the end it shows what you got: the wiki, the project, what each tool is connected with, and what to do next.
 
-In the repository it writes `.llmw-link`, an `llmw` block in `AGENTS.md`, `CLAUDE.md` / `GEMINI.md` pointers as needed, the session start hooks, the [skill reminder hooks](#skills-per-document), the [memory reminder hooks](#keeping-plans-out-of-ai-memory) and, with MCP, the `llmw` server in each tool's project settings (`.mcp.json`, `.codex/config.toml`, `.gemini/settings.json`, `.cursor/mcp.json`, `.vscode/mcp.json`). Existing content in those files is left alone, settings in your home folder are not changed, and `llmw unlink` removes it all again.
+In the repository it writes `.llmw-link`, an `llmw` block in `AGENTS.md`, `CLAUDE.md` / `GEMINI.md` pointers as needed, the session start hooks, the [skill reminder hooks](#skills-per-document), the [memory reminder hooks](#keeping-plans-out-of-ai-memory), [the llmw skill](#the-llmw-skill-and-plugin) (`SKILL.md`) and, with MCP, the `llmw` server in each tool's project settings (`.mcp.json`, `.codex/config.toml`, `.gemini/settings.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.grok/config.toml`). Existing content in those files is left alone, settings in your home folder are not changed, and `llmw unlink` removes it all again.
 
 **2. More repositories or wikis.** Run `llmw init` in each repository and pick a project by number, or type a new key. Without questions (for scripts and AI):
 
@@ -203,10 +206,10 @@ Prefer menus? Type just `llmw` in a terminal: arrow keys and Enter to list and c
 
 ```sh
 llmw context                          # done automatically by the hook
-llmw find "login"                     # search IDs, titles, summaries
+llmw find "login"                     # IDs, titles, summaries and body lines
 llmw show ADR-0007                    # front matter + summary section
 llmw new adr "Use Go for the CLI" --summary "one line" --body - <<'EOF'
-## 결정
+## Decision
 ...
 EOF
 llmw set ADR-0011 confirmed           # only after you have decided
@@ -282,7 +285,7 @@ my-wiki/
 
 | Command | What it does |
 | --- | --- |
-| `llmw find <words>` | Search IDs, titles and summaries across all scopes |
+| `llmw find <words>` | Search IDs, titles, summaries and body lines in the current project and common (`--all`: every project) |
 | `llmw show <ID> [--full]` | Front matter and the first section (`--full` for everything) |
 | `llmw ls` | The index of the current scope |
 | `llmw log [<ID>]` | Decision timeline; with an ID, its supersede chain, edit history and related sessions |
@@ -325,7 +328,7 @@ my-wiki/
 | Command | What it does |
 | --- | --- |
 | `llmw init` | Link a code repository interactively. `init --wiki [path]` creates a new wiki; `init --hooks` adds hooks to the wiki repo itself |
-| `llmw link <key> --agents claude,gpt,gemini,cursor,vscode [--mcp]` | Non-interactive `init` |
+| `llmw link <key> --agents claude,gpt,gemini,cursor,vscode,grok [--mcp]` | Non-interactive `init` |
 | `llmw unlink` | Undo `link` |
 | `llmw upgrade [--dry-run] [--show]` | After updating llmw, update the `llmw` text in `AGENTS.md` (unless someone edited it) and the llmw hooks ([Updating llmw](#updating-llmw)) |
 | `llmw serve [--open]` | Read-only web viewer (below) |
@@ -556,6 +559,35 @@ If `llmw` is not on the app's `PATH`, write its full path as the command. Ask "W
 
 ---
 
+## The llmw skill and plugin
+
+Most AI coding tools now read the same skill format ([Agent Skills](https://agentskills.io), a folder with a `SKILL.md`). A skill costs about a hundred tokens until the task needs it; then the tool loads the whole text. llmw ships its guide (`llmw guide`) as such a skill, named `llmw`.
+
+**In the repository.** `llmw init` and `llmw link` write the skill where the tools you chose look for it:
+
+| File | Read by |
+| --- | --- |
+| `.claude/skills/llmw/SKILL.md` | Claude Code |
+| `.agents/skills/llmw/SKILL.md` | Codex, Cursor, Grok Build, Antigravity CLI (which replaced Gemini CLI) |
+| `.github/skills/llmw/SKILL.md` | VS Code with Copilot |
+
+Commit them with the rest. Like the `AGENTS.md` block, llmw rewrites a skill file only while it is exactly a version llmw wrote: `llmw upgrade` updates it (and writes it in repositories linked before llmw had skills), and leaves a file someone changed as it is. `llmw unlink` removes it. To put the skill somewhere else, such as your home folder, print it with `llmw guide --skill`.
+
+**As a plugin.** This repository is also a plugin marketplace. The `llmw` plugin bundles the skill, the [`llmw mcp`](#apps-without-a-shell-llmw-mcp) server and the [hooks](#hooks), so a tool gets all three in one install. It does not include the `llmw` program: [install llmw](#install) first, so that `llmw` is on your `PATH`.
+
+```sh
+# Claude Code
+claude plugin marketplace add jeongmisnu/llmw
+claude plugin install llmw@llmw
+
+# Codex
+codex plugin marketplace add jeongmisnu/llmw
+```
+
+The plugin finds the wiki and the project the same way llmw does (`.llmw-link`, then your default wiki). In a repository that already has llmw's own hooks from `llmw link`, the plugin's hooks stay quiet so nothing is said twice. The Codex plugin carries the skill and the MCP server; Codex hooks come from `llmw link`.
+
+Chat apps in a browser (claude.ai, ChatGPT) cannot reach a wiki on your computer, so the plugin does not cover them yet.
+
 ## Skills per document
 
 Some documents are best handled with a particular skill of your AI tool: a design skill for UI specs, a review skill for security decisions. Register the skills a project uses once, under short IDs, in the front matter of `projects/<key>/PROJECT.md`, and put the ID in each document:
@@ -646,13 +678,13 @@ Documents are meant to read the same to any AI. `llmw guide rules` has the full 
 ## Roadmap
 
 - Local LLMs: more agent tools (such as `llmw link --agents opencode`). See [Using a local LLM](#using-a-local-llm) for what works today
-- Install with Homebrew (`brew install`) and winget: each release already carries the formula and manifests
+- Install with winget on Windows: each release already carries the manifests
 
 ---
 
 ## Contributing
 
-Issues and pull requests are welcome, especially reports of how it went with your own AI tool and wiki. Please use the [bug report or feature request form](https://github.com/jeongmisnu/llmw/issues/new/choose), and open an issue before a large change so we can agree on it first. Do not paste your wiki documents or plans into an issue: issues are public. Please run `go vet ./... && go test ./...` before sending a change. Translations are welcome too: [TRANSLATING.md](TRANSLATING.md) explains how to fix one or add a language. `llmw` uses only the Go standard library; please keep it that way.
+Issues and pull requests are welcome, especially reports of how it went with your own AI tool and wiki. Please use the [bug report or feature request form](https://github.com/jeongmisnu/llmw/issues/new/choose), and open an issue before a large change so we can agree on it first. Do not paste your wiki documents or plans into an issue: issues are public. `main` always holds the code of the latest release; send pull requests to the `develop` branch, where the next release is put together. Please run `go vet ./... && go test ./...` before sending a change. Translations are welcome too: [TRANSLATING.md](TRANSLATING.md) explains how to fix one or add a language. `llmw` uses only the Go standard library; please keep it that way.
 
 ## License
 

@@ -14,15 +14,15 @@ func TestFindBodyLinesAndItemAliases(t *testing.T) {
 	if code, _, errw := run("--wiki", w, "project", "add", "aa", "에이"); code != ExitOK {
 		t.Fatalf("project add: %s", errw)
 	}
-	body := "## 결정\n- 지성체: race.human 인간, race.dwarf 드워프\n\n## 각성\n- race.dwarf: awaken.mana\n- race.dwarf_king: 왕\n\n## 이유\n- 드워프 광산 이야기\n"
+	body := "## 결정\n- 과일: fruit.pear 배, fruit.apple 사과\n\n## 색\n- fruit.apple: color.red\n- fruit.apple_green: 초록\n\n## 이유\n- 사과 농장 이야기\n"
 	if code, _, errw := runIn(t, body, "--wiki", w, "-p", "aa", "new", "adr", "종족", "--summary", "요약", "--body", "-"); code != ExitOK {
 		t.Fatalf("new: %s", errw)
 	}
-	code, out, _ := run("--wiki", w, "-p", "aa", "find", "드워프", "awaken")
-	if code != ExitOK || !strings.Contains(out, "드워프 = race.dwarf)") || !strings.Contains(out, "[각성] - race.dwarf: awaken.mana") {
+	code, out, _ := run("--wiki", w, "-p", "aa", "find", "사과", "color")
+	if code != ExitOK || !strings.Contains(out, "사과 = fruit.apple)") || !strings.Contains(out, "[색] - fruit.apple: color.red") {
 		t.Fatalf("항목 별칭: %q", out)
 	}
-	if strings.Contains(out, "dwarf_king") || strings.Contains(out, "광산") {
+	if strings.Contains(out, "apple_green") || strings.Contains(out, "농장") {
 		t.Fatalf("다른 줄이 섞임: %q", out)
 	}
 	// 줄 번호는 머리말 포함 파일 기준
@@ -31,19 +31,19 @@ func TestFindBodyLinesAndItemAliases(t *testing.T) {
 	lines := strings.Split(string(b), "\n")
 	var n int
 	for i, l := range lines {
-		if l == "- race.dwarf: awaken.mana" {
+		if l == "- fruit.apple: color.red" {
 			n = i + 1
 		}
 	}
 	if !strings.Contains(out, "ADR-0001:"+strconv.Itoa(n)+" ") {
 		t.Fatalf("줄 번호 %d 아님: %q", n, out)
 	}
-	_, out, _ = run("--wiki", w, "-p", "aa", "find", "--limit", "1", "드워프")
+	_, out, _ = run("--wiki", w, "-p", "aa", "find", "--limit", "1", "사과")
 	if !strings.Contains(out, "--limit 0") {
 		t.Fatalf("limit: %q", out)
 	}
-	_, out, _ = run("--wiki", w, "-p", "aa", "find", "--meta", "광산")
-	if strings.Contains(out, "광산 이야기") {
+	_, out, _ = run("--wiki", w, "-p", "aa", "find", "--meta", "농장")
+	if strings.Contains(out, "농장 이야기") {
 		t.Fatalf("--meta가 본문을 찾음: %q", out)
 	}
 }

@@ -212,8 +212,23 @@ func ImageMaxBytes(root string) int64 {
 	return mb << 20
 }
 
-// Tracked는 저장 대상 파일인지: .md 파일과 이미지, 숨은 폴더(.git·.llmw 등)와 macOS `._` 파일 제외.
+// DictFile은 범위 폴더 안 검색 사전 (위키 SPEC-search-dictionary). .llmw 안이지만 저장 기록 대상이다.
+const DictFile = ".llmw/dict.json"
+
+// isDict는 공통(<위키>/.llmw/dict.json) 또는 프로젝트(projects/<키>/.llmw/dict.json) 사전인지.
+func isDict(rel string) bool {
+	if rel == DictFile {
+		return true
+	}
+	p := strings.Split(rel, "/")
+	return len(p) == 4 && p[0] == "projects" && !strings.HasPrefix(p[1], ".") && p[2]+"/"+p[3] == DictFile
+}
+
+// Tracked는 저장 대상 파일인지: .md 파일과 이미지, 검색 사전. 숨은 폴더(.git·.llmw 등)와 macOS `._` 파일 제외.
 func Tracked(rel string) bool {
+	if isDict(rel) {
+		return true
+	}
 	if !strings.HasSuffix(rel, ".md") && ImageType(rel) == "" {
 		return false
 	}
@@ -235,14 +250,18 @@ func (s *Store) Scan() (map[string]string, error) {
 		if p == s.Root {
 			return nil
 		}
+		rel, _ := filepath.Rel(s.Root, p)
+		rel = filepath.ToSlash(rel)
 		if d.IsDir() {
-			if strings.HasPrefix(d.Name(), ".") {
+			// 숨은 폴더는 건너뛴다. 단 사전이 있는 .llmw (위키 루트, projects/<키>/) 는 dict.json만 본다
+			if strings.HasPrefix(d.Name(), ".") && !isDict(rel+"/dict.json") {
 				return filepath.SkipDir
+			}
+			if strings.HasSuffix("/"+filepath.ToSlash(filepath.Dir(rel)), "/.llmw") {
+				return filepath.SkipDir // .llmw/saves·objects 등은 보지 않는다
 			}
 			return nil
 		}
-		rel, _ := filepath.Rel(s.Root, p)
-		rel = filepath.ToSlash(rel)
 		if !d.Type().IsRegular() || !Tracked(rel) {
 			return nil
 		}
@@ -342,7 +361,8 @@ func (s *Store) Commit(files []File, meta Save, read func(path string) ([]byte, 
 	if read == nil {
 		read = func(p string) ([]byte, error) { return ReadFile(filepath.Join(s.Root, filepath.FromSlash(p))) }
 	}
-	sv := &Save{Date: meta.Date, By: meta.By, Message: oneLine(meta.Message), Source: meta.Source, Approved: meta.Approved}
+	// 값마다 한 줄로: 줄바꿈이 든 값(--by 등)이 `- 이름: 값` 줄이나 파일 줄로 읽히지 않게
+	sv := &Save{Date: oneLine(meta.Date), By: oneLine(meta.By), Message: oneLine(meta.Message), Source: oneLine(meta.Source), Approved: meta.Approved}
 	if sv.Date == "" {
 		sv.Date = Now().Format("2006-01-02 15:04")
 	}

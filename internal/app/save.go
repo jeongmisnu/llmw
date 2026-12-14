@@ -100,6 +100,7 @@ func cmdSave(e *Env) int {
 	}
 	warns := append(append([]string{}, w.Warnings...), w.HistoryWarnings()...)
 	var stop []string
+	stop = append(stop, dictWarnings(w)...) // 손으로 고친 사전은 저장하지 않는다
 	for _, x := range warns {
 		if blocking(x) {
 			stop = append(stop, x)
