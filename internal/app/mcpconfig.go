@@ -27,13 +27,15 @@ type mcpTarget struct {
 }
 
 // Cursor and VS Code do not say which folder they start a server in, so the server is told where the
-// repository is with --repo ${workspaceFolder}. The others start it in the project folder.
+// repository is with --repo ${workspaceFolder}. The others start it in the project folder
+// (Grok Build is a terminal tool, so the server starts where grok was started).
 var mcpTargets = []mcpTarget{
 	{agent: "claude", file: ".mcp.json", key: "mcpServers", args: []string{"mcp"}, typed: true},
 	{agent: "gpt", file: ".codex/config.toml", args: []string{"mcp"}},
 	{agent: "gemini", file: ".gemini/settings.json", key: "mcpServers", args: []string{"mcp"}},
 	{agent: "cursor", file: ".cursor/mcp.json", key: "mcpServers", args: []string{"mcp", "--repo", "${workspaceFolder}"}, typed: true},
 	{agent: "vscode", file: ".vscode/mcp.json", key: "servers", args: []string{"mcp", "--repo", "${workspaceFolder}"}, typed: true},
+	{agent: "grok", file: ".grok/config.toml", args: []string{"mcp"}},
 }
 
 func mcpTargetFor(agent string) *mcpTarget {
@@ -114,7 +116,7 @@ const (
 
 var tomlBlockRE = regexp.MustCompile(`(?s)\n*` + regexp.QuoteMeta(tomlStart) + `.*?` + regexp.QuoteMeta(tomlEnd) + `\n?`)
 
-// setMCPToml writes Codex's [mcp_servers.llmw] as a marked block. A table the user wrote is left alone.
+// setMCPToml writes [mcp_servers.llmw] for Codex and Grok Build as a marked block. A table the user wrote is left alone.
 func setMCPToml(e *Env, repo string, t mcpTarget, on bool) error {
 	p := filepath.Join(repo, filepath.FromSlash(t.file))
 	raw := readOrEmpty(p)
@@ -177,6 +179,7 @@ var agentInfos = []agentInfo{
 	{"gemini", "Gemini CLI", []string{"gemini"}, []string{".gemini"}, nil},
 	{"cursor", "Cursor", []string{"cursor"}, []string{".cursor"}, []string{"/Applications/Cursor.app"}},
 	{"vscode", "VS Code", []string{"code"}, []string{".vscode"}, []string{"/Applications/Visual Studio Code.app"}},
+	{"grok", "Grok Build", []string{"grok"}, []string{".grok"}, nil},
 }
 
 func agentLabel(name string) string {

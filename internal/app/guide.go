@@ -24,7 +24,7 @@ var kindStatus = map[string]string{
 }
 
 func init() {
-	register(command{name: "guide", usage: "guide [adr|q|spec|plan|log|rules]", summary: "a short guide for AI (read once)", v1: true, run: cmdGuide})
+	register(command{name: "guide", usage: "guide [adr|q|spec|plan|log|rules] | guide --skill", summary: "a short guide for AI (read once)", v1: true, run: cmdGuide})
 }
 
 func cmdGuide(e *Env) int {
@@ -32,6 +32,10 @@ func cmdGuide(e *Env) int {
 	if r, err := locate.Find(locate.Options{Wiki: e.Global.Wiki, Cwd: e.Global.Cwd}); err == nil {
 		root = r.Root
 		wiki.UseLanguage(root)
+	}
+	if len(e.Args) == 1 && e.Args[0] == "--skill" {
+		fmt.Fprint(e.Out, SkillFile())
+		return ExitOK
 	}
 	if len(e.Args) == 0 || e.Args[0] == "rules" {
 		name := "guide.md"

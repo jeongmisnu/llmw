@@ -129,7 +129,9 @@ func (h *History) Save() error {
 
 func (e *Entry) render() string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "## %d · %s · %s · %s · %s\n", e.N, e.Date, C(e.Kind), e.Actor, stateText(e.State))
+	// 누가(--by)는 머리 줄 한 칸이라 줄바꿈과 칸 구분 " · "를 넣지 않는다
+	actor := oneLine(strings.ReplaceAll(e.Actor, "·", "-"))
+	fmt.Fprintf(&b, "## %d · %s · %s · %s · %s\n", e.N, e.Date, C(e.Kind), actor, stateText(e.State))
 	if e.Note != "" {
 		fmt.Fprintf(&b, "- %s: %s\n", C("reason"), oneLine(e.Note))
 	}

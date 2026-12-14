@@ -87,8 +87,12 @@ var (
 func cmdMemory(e *Env) int {
 	fs := newFlags(e, "memory")
 	hook := fs.Bool("hook", false, "tool hook: reads the tool call JSON on stdin; never fails")
+	plugin := fs.Bool("plugin", false, "hook of the llmw plugin: stay quiet when the repository has its own llmw hooks")
 	if _, err := parse(fs, e.Args); err != nil {
 		return ExitUsage
+	}
+	if *hook && *plugin && pluginHookSkip(e) {
+		return ExitOK
 	}
 	useWikiLanguage(e)
 	if *hook {
