@@ -77,7 +77,8 @@ func TestInitFirstRun(t *testing.T) {
 	for _, want := range []string{"아직 위키가 없습니다", "Enter: ~/llm-wiki", "Enter: 새 프로젝트 my-app",
 		"1) Claude Code  (이 컴퓨터에 있음)", "(Enter: 1,4)", "llmw가 할 일:", "+ ~/llm-wiki/", "새 위키",
 		"+ .mcp.json", "+ .cursor/mcp.json", "Cursor MCP 서버", "홈 폴더의 AI 도구 설정은 바꾸지 않습니다",
-		"끝: My App 폴더를 위키에 연결했습니다", "지침 · 훅 · MCP", "Cursor       지침 · MCP", "다음에 할 일:", "설정 › MCP"} {
+		"끝: My App 폴더를 위키에 연결했습니다", "지침 · 훅 · 스킬 · MCP", "Cursor       지침 · 스킬 · MCP",
+		"+ .claude/skills/llmw/SKILL.md", "+ .agents/skills/llmw/SKILL.md", "llmw 스킬: AI 도구가 위키를 다룰 때", "다음에 할 일:", "설정 › MCP"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in:\n%s", want, out)
 		}
@@ -205,5 +206,64 @@ func TestMCPRepoFlag(t *testing.T) {
 	code, out, errw := run("mcp", "--repo", repo)
 	if code != ExitOK || !strings.Contains(out, "aa") {
 		t.Fatalf("mcp --repo: %d %s %s", code, out, errw)
+	}
+}
+
+func TestInitGrok(t *testing.T) {
+	// Grok Build reads AGENTS.md itself and gets the llmw server in .grok/config.toml. No hooks:
+	// Grok does not pass a session start hook's output to the model.
+	code, out, errw, repo, _ := firstRun(t, "grok-app", "\n\n\n\n\n\n", "grok")
+	if code != ExitOK {
+		t.Fatalf("code %d\n%s\n%s", code, out, errw)
+	}
+	for _, want := range []string{"6) Grok Build  (이 컴퓨터에 있음)", "(Enter: 6)", "+ .grok/config.toml",
+		"Grok Build MCP 서버", "/hooks-trust"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in:\n%s", want, out)
+		}
+	}
+	b, err := os.ReadFile(filepath.Join(repo, ".grok", "config.toml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s := string(b); !strings.Contains(s, "[mcp_servers.llmw]\ncommand = \"llmw\"\nargs = [\"mcp\"]\n") {
+		t.Errorf(".grok/config.toml:\n%s", s)
+	}
+	if b, _ := os.ReadFile(filepath.Join(repo, "AGENTS.md")); !strings.Contains(string(b), "llmw") {
+		t.Errorf("AGENTS.md: %q", b)
+	}
+	for _, f := range []string{".grok/hooks", ".claude", "CLAUDE.md", "GEMINI.md", ".mcp.json"} {
+		if _, err := os.Stat(filepath.Join(repo, filepath.FromSlash(f))); err == nil {
+			t.Errorf("%s written for Grok only", f)
+		}
+	}
+}
+
+func TestLinkGrokKeepsUserConfig(t *testing.T) {
+	// Settings the user wrote in .grok/config.toml stay; unlink takes only the llmw block away.
+	w := newWiki(t)
+	repo := t.TempDir()
+	exec.Command("git", "-C", repo, "init", "-q").Run()
+	os.MkdirAll(filepath.Join(repo, ".grok"), 0o755)
+	mine := "[mcp_servers.notes]\nurl = \"https://example.com/mcp\"\n"
+	os.WriteFile(filepath.Join(repo, ".grok", "config.toml"), []byte(mine), 0o644)
+	oldwd, _ := os.Getwd()
+	os.Chdir(repo)
+	defer os.Chdir(oldwd)
+	if code, out, errw := run("--wiki", w, "link", "aa", "--agents", "grok", "--mcp"); code != ExitOK {
+		t.Fatalf("link: %d %s %s", code, out, errw)
+	}
+	b, _ := os.ReadFile(filepath.Join(repo, ".grok", "config.toml"))
+	if s := string(b); !strings.HasPrefix(s, mine) || !strings.Contains(s, "[mcp_servers.llmw]") {
+		t.Errorf("after link:\n%s", s)
+	}
+	if _, err := os.Stat(filepath.Join(repo, ".grok", "hooks")); err == nil {
+		t.Error(".grok/hooks written")
+	}
+	if code, out, errw := run("unlink"); code != ExitOK {
+		t.Fatalf("unlink: %d %s %s", code, out, errw)
+	}
+	if b, _ := os.ReadFile(filepath.Join(repo, ".grok", "config.toml")); string(b) != mine {
+		t.Errorf("after unlink:\n%s", b)
 	}
 }

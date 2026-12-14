@@ -1,0 +1,25 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          { "type": "command", "command": "llmw", "args": ["context", "--hook", "--plugin"], "timeout": 10 }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Read|Edit|MultiEdit|Write|Bash",
+        "hooks": [
+          { "type": "command", "command": "llmw", "args": ["skill", "--hook", "--plugin"], "timeout": 10 }
+        ]
+      },
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          { "type": "command", "command": "llmw", "args": ["memory", "--hook", "--plugin"], "timeout": 10 }
+        ]
+      }
+    ]
+  }
+}

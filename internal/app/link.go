@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strings"
 
@@ -26,7 +27,8 @@ const (
 
 // Agents는 link --agents 값과 만드는 진입 파일 (gpt·codex는 AGENTS.md를 바로 읽는다).
 // Cursor와 VS Code(Copilot)도 AGENTS.md를 바로 읽는다. 둘은 훅이 없고 MCP 설정만 쓴다 (SPEC-first-run).
-var Agents = map[string]string{"claude": "CLAUDE.md", "gemini": "GEMINI.md", "gpt": "", "codex": "", "cursor": "", "vscode": ""}
+// Grok Build도 AGENTS.md를 바로 읽는다. 훅은 있지만 SessionStart 출력을 맥락에 넣지 않아 MCP 설정만 쓴다.
+var Agents = map[string]string{"claude": "CLAUDE.md", "gemini": "GEMINI.md", "gpt": "", "codex": "", "cursor": "", "vscode": "", "grok": ""}
 
 // hookTarget은 AI 도구별 SessionStart 훅 설정 파일.
 // Claude·Codex는 stdout 글을 맥락으로 넣고, Gemini는 stdout이 JSON이어야 한다 (hookSpecificOutput.additionalContext).
@@ -202,8 +204,8 @@ func setHooks(e *Env, repo string, t hookTarget, inWiki, on bool) error {
 
 func init() {
 	register(command{name: "init", usage: "init | init --wiki [path]", summary: "connect a code repository to a wiki project (asks). --wiki makes a new wiki", v1: true, run: cmdInit})
-	register(command{name: "link", usage: "link <key> --agents claude,gpt,gemini,cursor,vscode [--mcp | --no-mcp] [--path wiki-path]", summary: "init without questions (for AI and scripts)", v1: true, run: cmdLink})
-	register(command{name: "unlink", usage: "unlink", summary: "undo link (removes .llmw-link, the llmw block, hooks)", v1: true, run: cmdUnlink})
+	register(command{name: "link", usage: "link <key> --agents claude,gpt,gemini,cursor,vscode,grok [--mcp | --no-mcp] [--path wiki-path]", summary: "init without questions (for AI and scripts)", v1: true, run: cmdLink})
+	register(command{name: "unlink", usage: "unlink", summary: "undo link (removes .llmw-link, the llmw block, hooks, MCP settings, the llmw skill)", v1: true, run: cmdUnlink})
 }
 
 // AgentsBlock은 코드 저장소 AGENTS.md에 넣는 llmw 블록. 글은 위키 언어를 따른다 (content/<언어>/agents-block.md).
@@ -301,7 +303,7 @@ func (e *Env) cwd() string {
 
 func cmdLink(e *Env) int {
 	fs := newFlags(e, "link")
-	agents := fs.String("agents", "", "AI tools in use: claude,gpt,gemini,cursor,vscode (comma-separated)")
+	agents := fs.String("agents", "", "AI tools in use: claude,gpt,gemini,cursor,vscode,grok (comma-separated)")
 	path := fs.String("path", "", "wiki path to write in .llmw-link (only when it is the same on every machine)")
 	mcpOn := fs.Bool("mcp", false, "also add the llmw MCP server to each tool's MCP settings in this repository")
 	mcpOff := fs.Bool("no-mcp", false, "remove the llmw MCP server from those settings")
@@ -327,7 +329,7 @@ func parseAgents(v string) ([]string, error) {
 	for _, a := range splitList(v) {
 		a = strings.ToLower(a)
 		if _, ok := Agents[a]; !ok {
-			return nil, fmt.Errorf(T("unknown AI %q (claude, gpt, gemini, cursor, vscode)"), a)
+			return nil, fmt.Errorf(T("unknown AI %q (claude, gpt, gemini, cursor, vscode, grok)"), a)
 		}
 		list = append(list, a)
 	}
@@ -425,6 +427,8 @@ func linkRepo(e *Env, repo, key string, agents []string, path string, mcp *bool,
 			return fmt.Errorf("%s: %v", t.file, err)
 		}
 	}
+	// llmw 스킬 (SKILL.md): 고른 도구가 읽는 폴더에 쓰고, 이제 아무도 안 읽는 곳에서는 지운다 (SPEC-ai-skills).
+	linkSkills(e, repo, agents, oldAgents)
 	// MCP: 고른 도구에는 넣고, 예전에 넣었던 도구 중 빠진 것(또는 MCP를 끈 경우 전부)에서는 뺀다.
 	for _, a := range agents {
 		if t := mcpTargetFor(a); t != nil && mcpOn {
@@ -450,13 +454,43 @@ func linkRepo(e *Env, repo, key string, agents []string, path string, mcp *bool,
 	if cfgWiki != "" {
 		cfg := userConfigFile()
 		if _, err := os.Stat(cfg); os.IsNotExist(err) {
-			home, _ := os.UserHomeDir()
-			if err := writeIfChanged(e, home, cfg, T("# llmw default wiki (step 4 of finding a wiki)\n")+"wiki: "+cfgWiki+"\n"); err != nil {
-				return err
+			// Without --wiki or LLMW_ROOT, which wiki would llmw (and so the hooks) find here?
+			// Only when none, the wiki becomes the default. When another one is found, the user
+			// setting is left alone: writing it would switch every other folder to this wiki.
+			other, ferr := locate.Find(locate.Options{Cwd: repo, Getenv: func(k string) string {
+				if k == locate.EnvRoot {
+					return ""
+				}
+				return os.Getenv(k)
+			}})
+			switch {
+			case ferr == nil && samePath(other.Root, cfgWiki):
+			case ferr == nil:
+				e.note(fmt.Sprintf(T("note: without --wiki, llmw finds another wiki from this folder (%s), so AI tools here will use that one. Your default wiki was not changed. To use %s here, link again with --path %s"), other.Root, cfgWiki, cfgWiki))
+			default:
+				home, _ := os.UserHomeDir()
+				if err := writeIfChanged(e, home, cfg, T("# llmw default wiki (step 4 of finding a wiki)\n")+"wiki: "+cfgWiki+"\n"); err != nil {
+					return err
+				}
+				e.note(fmt.Sprintf(T("note: %s is now your default wiki (%s), so AI tools find it without --wiki"), cfgWiki, cfg))
 			}
 		}
 	}
 	return nil
+}
+
+// samePath reports whether two folder paths name the same folder.
+func samePath(a, b string) bool {
+	if ea, err := filepath.EvalSymlinks(a); err == nil {
+		a = ea
+	}
+	if eb, err := filepath.EvalSymlinks(b); err == nil {
+		b = eb
+	}
+	if runtime.GOOS == "windows" {
+		return strings.EqualFold(filepath.Clean(a), filepath.Clean(b))
+	}
+	return filepath.Clean(a) == filepath.Clean(b)
 }
 
 // userConfigFile은 사용자 설정 파일 (~/.config/llmw/config, XDG_CONFIG_HOME).
@@ -617,6 +651,7 @@ func cmdUnlink(e *Env) int {
 			e.note(err.Error())
 		}
 	}
+	unlinkSkills(e, repo)
 	return ExitOK
 }
 

@@ -1,0 +1,15 @@
+{
+  "name": "llmw",
+  "description": "llmw planning wiki plugins",
+  "owner": {
+    "name": "jeongmisnu",
+    "url": "https://github.com/jeongmisnu"
+  },
+  "plugins": [
+    {
+      "name": "llmw",
+      "source": "./plugins/llmw",
+      "description": "The llmw skill, MCP server and hooks. Needs the llmw command."
+    }
+  ]
+}

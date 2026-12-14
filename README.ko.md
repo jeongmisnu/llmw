@@ -28,6 +28,7 @@ AI 코딩 도구에게 기획과 결정의 기억을 주는 작은 CLI입니다.
 - [문서에 이미지 넣기](#문서에-이미지-넣기)
 - [훅](#훅)
 - [로컬 LLM과 함께 쓰기](#로컬-llm과-함께-쓰기)
+- [llmw 스킬과 플러그인](#llmw-스킬과-플러그인)
 - [문서별 스킬](#문서별-스킬)
 - [기획을 AI 메모리 대신 위키에](#기획을-ai-메모리-대신-위키에)
 - [끝맺은 문서 안전장치](#끝맺은-문서-안전장치)
@@ -182,9 +183,9 @@ cd ~/code/myapp
 llmw init
 ```
 
-몇 가지를 묻고, 매번 Enter면 기본값으로 갑니다: 위키를 만들 곳(`~/llm-wiki`), 프로젝트(폴더 이름), 쓰는 AI 도구(Claude Code, Codex, Gemini CLI, Cursor, VS Code 중 이 컴퓨터에서 찾은 것), 그 도구들이 MCP(`llmw mcp`)로도 위키를 쓸지. 그다음 쓸 파일을 모두 보여 주고, 쓰기 전에 묻습니다. 끝나면 위키, 프로젝트, 도구마다 연결된 것, 다음에 할 일을 요약해 보여 줍니다.
+몇 가지를 묻고, 매번 Enter면 기본값으로 갑니다: 위키를 만들 곳(`~/llm-wiki`), 프로젝트(폴더 이름), 쓰는 AI 도구(Claude Code, Codex, Gemini CLI, Cursor, VS Code, Grok Build 중 이 컴퓨터에서 찾은 것), 그 도구들이 MCP(`llmw mcp`)로도 위키를 쓸지. 그다음 쓸 파일을 모두 보여 주고, 쓰기 전에 묻습니다. 끝나면 위키, 프로젝트, 도구마다 연결된 것, 다음에 할 일을 요약해 보여 줍니다.
 
-저장소에는 `.llmw-link`, `AGENTS.md`의 `llmw` 블록, 필요하면 `CLAUDE.md` / `GEMINI.md` 포인터, 세션 시작 훅, [스킬 알림 훅](#문서별-스킬), [메모리 알림 훅](#기획을-ai-메모리-대신-위키에), MCP를 고르면 도구별 프로젝트 설정의 `llmw` 서버(`.mcp.json`, `.codex/config.toml`, `.gemini/settings.json`, `.cursor/mcp.json`, `.vscode/mcp.json`)를 만듭니다. 파일의 기존 내용은 건드리지 않고, 홈 폴더의 설정은 바꾸지 않으며, `llmw unlink`로 모두 되돌릴 수 있습니다.
+저장소에는 `.llmw-link`, `AGENTS.md`의 `llmw` 블록, 필요하면 `CLAUDE.md` / `GEMINI.md` 포인터, 세션 시작 훅, [스킬 알림 훅](#문서별-스킬), [메모리 알림 훅](#기획을-ai-메모리-대신-위키에), [llmw 스킬](#llmw-스킬과-플러그인)(`SKILL.md`), MCP를 고르면 도구별 프로젝트 설정의 `llmw` 서버(`.mcp.json`, `.codex/config.toml`, `.gemini/settings.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.grok/config.toml`)를 만듭니다. 파일의 기존 내용은 건드리지 않고, 홈 폴더의 설정은 바꾸지 않으며, `llmw unlink`로 모두 되돌릴 수 있습니다.
 
 **2. 저장소나 위키를 더 늘릴 때.** 저장소마다 `llmw init`을 실행하고 프로젝트를 번호로 고르거나 새 키를 넣으세요. 묻지 않고 하려면 (스크립트·AI용):
 
@@ -322,7 +323,7 @@ my-wiki/
 | 명령 | 하는 일 |
 | --- | --- |
 | `llmw init` | 코드 저장소를 묻기 방식으로 연결. `init --wiki [경로]`는 새 위키, `init --hooks`는 위키 저장소 자체의 훅 |
-| `llmw link <키> --agents claude,gpt,gemini,cursor,vscode [--mcp]` | 묻지 않는 `init` |
+| `llmw link <키> --agents claude,gpt,gemini,cursor,vscode,grok [--mcp]` | 묻지 않는 `init` |
 | `llmw unlink` | `link` 되돌리기 |
 | `llmw upgrade [--dry-run] [--show]` | llmw 업데이트 뒤 `AGENTS.md`의 `llmw` 안내(누가 손댔으면 그대로 두고 알림)와 llmw 훅을 새로 쓰기 ([llmw 업데이트](#llmw-업데이트)) |
 | `llmw serve [--open]` | 읽기 전용 웹 뷰어 (아래) |
@@ -552,6 +553,35 @@ args = ["mcp", "--wiki", "/path/to/llm-wiki", "-p", "myapp"]
 앱의 `PATH`에 `llmw`가 없으면 command에 전체 경로를 적습니다. "이 프로젝트에서 정해진 게 뭐야?"로 확인하세요. 모델이 `llmw_context`를 불러야 합니다.
 
 ---
+
+## llmw 스킬과 플러그인
+
+요즘 AI 코딩 도구는 대부분 같은 스킬 형식([Agent Skills](https://agentskills.io), `SKILL.md`가 든 폴더)을 읽습니다. 스킬은 필요할 때까지 100토큰쯤만 쓰고, 작업에 필요해지면 도구가 글 전체를 불러옵니다. llmw는 사용법(`llmw guide`)을 이런 스킬로 제공합니다. 이름은 `llmw`입니다.
+
+**저장소 안에.** `llmw init`과 `llmw link`가 고른 도구가 찾는 곳에 스킬을 씁니다.
+
+| 파일 | 읽는 도구 |
+| --- | --- |
+| `.claude/skills/llmw/SKILL.md` | Claude Code |
+| `.agents/skills/llmw/SKILL.md` | Codex, Cursor, Grok Build, Antigravity CLI (Gemini CLI의 뒤를 이음) |
+| `.github/skills/llmw/SKILL.md` | VS Code의 Copilot |
+
+다른 파일과 함께 커밋하세요. `AGENTS.md` 블록처럼, 스킬 파일도 llmw가 쓴 판과 글자까지 같을 때만 새로 씁니다. `llmw upgrade`가 새 판으로 바꾸고(스킬이 생기기 전에 연결한 저장소에는 새로 쓰고), 누가 고친 파일은 그대로 둡니다. `llmw unlink`가 지웁니다. 홈 폴더처럼 다른 곳에 넣으려면 `llmw guide --skill`로 출력하세요.
+
+**플러그인으로.** 이 저장소는 플러그인 마켓이기도 합니다. `llmw` 플러그인은 스킬, [`llmw mcp`](#셸이-없는-앱-llmw-mcp) 서버, [훅](#훅)을 묶어서 한 번 설치로 셋을 모두 넣습니다. `llmw` 프로그램은 들어 있지 않으니 먼저 [llmw를 설치](#설치)해 `PATH`에 두세요.
+
+```sh
+# Claude Code
+claude plugin marketplace add jeongmisnu/llmw
+claude plugin install llmw@llmw
+
+# Codex
+codex plugin marketplace add jeongmisnu/llmw
+```
+
+플러그인은 llmw와 같은 방법(`.llmw-link`, 그다음 기본 위키)으로 위키와 프로젝트를 찾습니다. `llmw link`로 llmw 훅이 이미 들어간 저장소에서는 같은 말을 두 번 하지 않도록 플러그인 훅이 조용히 있습니다. Codex 플러그인에는 스킬과 MCP 서버가 들어 있고, Codex 훅은 `llmw link`가 넣습니다.
+
+브라우저의 채팅 앱(claude.ai, ChatGPT)은 사용자 컴퓨터의 위키에 닿지 못해서 아직 플러그인 대상이 아닙니다.
 
 ## 문서별 스킬
 
