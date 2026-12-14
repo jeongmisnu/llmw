@@ -48,7 +48,8 @@ img{max-width:100%}
 .lang button:focus-visible,.btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 @media (max-width:760px){
   .bar .in{flex-wrap:wrap;height:auto;padding-top:12px;padding-bottom:10px;gap:8px 20px}
-  .menu{order:3;width:100%;overflow-x:auto;gap:22px}
+  .menu{order:3;width:100%;flex-wrap:wrap;gap:6px 18px}
+  .menu a{white-space:nowrap}
   .right .gh{display:none}
 }
 
@@ -156,3 +157,10 @@ footer .brand{font-size:18px;display:inline-flex;margin-bottom:10px}
 
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 .install #cmd{flex:1 1 auto;overflow-x:auto;scrollbar-width:none}
+.rel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr);gap:32px;padding:56px 0;border-bottom:1px solid var(--line)}
+.rel-head h2{margin:0 0 6px;font-family:var(--mono);font-size:24px}
+.rel-body .lead{margin-top:0}
+.rel-body h3{margin:28px 0 8px}
+.rel-body ul,.rel-body ol{padding-left:20px;margin:0;color:var(--mute)}
+.rel-body li{margin:6px 0}
+@media (max-width:760px){.rel{grid-template-columns:1fr;gap:12px;padding:40px 0}}

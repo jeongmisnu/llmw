@@ -1,5 +1,6 @@
 import { LANGS, T, useLang } from './i18n.jsx';
 import { ThemeSwitch } from './theme.jsx';
+import { LATEST } from './updates.jsx';
 
 export const REPO = 'https://github.com/jeongmisnu/llmw';
 
@@ -8,6 +9,7 @@ const MENU = [
   { page: 'start', en: 'Get started', ko: '시작하기' },
   { page: 'translate', en: 'Translate', ko: '번역 참여' },
   { page: 'server', en: 'Server', ko: '서버 버전' },
+  { page: 'updates', en: 'Updates', ko: '업데이트 소식' },
 ];
 
 function LangSwitch() {
@@ -21,13 +23,23 @@ function LangSwitch() {
   );
 }
 
+/** The bar at the top of every page: news about the latest version. */
 function Notice() {
+  const v = LATEST.version;
+  const href = `updates.html#v${v}`;
   return (
     <div className="notice">
-      <T
-        en={<>llmw Server, a self-hosted edition for individuals and companies, is coming soon. <a href="server.html">Learn more</a></>}
-        ko={<>개인과 기업이 자기 서버에 설치해 쓰는 llmw 서버 버전이 곧 공개됩니다. <a href="server.html">자세히 보기</a></>}
-      />
+      {LATEST.date ? (
+        <T
+          en={<>llmw {v} is out. <a href={href}>See what's new</a></>}
+          ko={<>llmw {v} 버전이 나왔습니다. <a href={href}>바뀐 점 보기</a></>}
+        />
+      ) : (
+        <T
+          en={<>llmw {v} is coming soon. <a href={href}>See what's new</a></>}
+          ko={<>llmw {v} 버전이 곧 나옵니다. <a href={href}>바뀐 점 보기</a></>}
+        />
+      )}
     </div>
   );
 }
@@ -54,7 +66,7 @@ function Mark() {
 export default function Layout({ page, children }) {
   return (
     <>
-      {page !== 'server' && <Notice />}
+      {page !== 'updates' && <Notice />}
       <header className="bar">
         <div className="in">
           <a className="brand" href="index.html"><Mark />llmw</a>
