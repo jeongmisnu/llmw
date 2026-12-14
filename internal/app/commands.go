@@ -163,7 +163,7 @@ func cmdFind(e *Env) int {
 	q := engine.Query{Terms: terms, Scopes: findScopes(w, r.Key, *all)}
 	hits := 0
 	for _, d := range eng.Meta(w, q) {
-		fmt.Fprintf(e.Out, "%s [%s] %s — %s%s\n", wiki.Ref(d, wiki.Common), d.Status, d.Title, d.Summary, w.SkillNote(d))
+		fmt.Fprintf(e.Out, "%s [%s] %s — %s%s\n", wiki.Ref(d, r.Key), d.Status, d.Title, d.Summary, w.SkillNote(d))
 		hits++
 	}
 	if *metaOnly {

@@ -211,6 +211,12 @@ msgstr "  Codex: 처음 한 번 /hooks에서 이 훅을 신뢰(trust)해야 돈�
 msgid "note: CLAUDE.md has an old wiki import line (llm-wiki/CLAUDE.md). The llmw block replaces it, so you can remove it"
 msgstr "참고: CLAUDE.md에 옛 위키 임포트 줄(llm-wiki/CLAUDE.md)이 있음. llmw 블록이 대신하므로 지워도 된다"
 
+msgid "note: without --wiki, llmw finds another wiki from this folder (%s), so AI tools here will use that one. Your default wiki was not changed. To use %s here, link again with --path %s"
+msgstr "참고: --wiki 없이는 이 폴더에서 다른 위키(%s)를 찾으므로, 여기 AI 도구는 그 위키를 쓴다. 기본 위키는 바꾸지 않았다. 여기서 %s를 쓰려면 --path %s를 붙여 다시 연결한다"
+
+msgid "note: %s is now your default wiki (%s), so AI tools find it without --wiki"
+msgstr "참고: %s를 기본 위키로 적었다 (%s). AI 도구가 --wiki 없이도 찾는다"
+
 msgid "linked: %s → %s (%s)\n"
 msgstr "연결: %s → %s (%s)\n"
 
