@@ -7,9 +7,9 @@ AI 코딩 도구에게 기획과 결정의 기억을 주는 작은 CLI입니다.
 
 > **기획은 사용자 컴퓨터에만 남습니다.** llmw는 git을 쓰지 않고, 위키를 GitHub나 어떤 원격에도 올리지 않습니다. 저장과 이력은 llmw가 직접 맡습니다 (`llmw save`, `llmw diff`, `llmw restore`). [git 없이 저장하고 이력 관리하기](#git-없이-저장하고-이력-관리하기)를 보세요.
 >
-> **이번 버전에서 바뀐 점:** 이전 버전의 `llmw sync`는 `git pull`과 `git push`를 실행해서, 원격이 있는 위키는 그 원격에 올라갔습니다. 이제 그러지 않습니다. `llmw sync`는 없어졌고 `llmw save`는 이 컴퓨터 밖으로 나가지 않습니다. 이전 버전을 썼다면 위키에 원격이 있는지 확인하고(`git -C <위키> remote -v`), 원하지 않았다면 원격이나 원격 사본을 정리한 뒤, `llmw import-git`을 한 번 실행해 이력을 옮기세요.
+> **0.1.0-beta.1 이전 버전을 썼다면:** 그때의 `llmw sync`는 `git pull`과 `git push`를 실행해서, 원격이 있는 위키는 그 원격에 올라갔습니다. 이제 그러지 않습니다. `llmw sync`는 없어졌고 `llmw save`는 이 컴퓨터 밖으로 나가지 않습니다. 위키에 원격이 있는지 확인하고(`git -C <위키> remote -v`), 원하지 않았다면 원격이나 원격 사본을 정리한 뒤, `llmw import-git`을 한 번 실행해 이력을 옮기세요.
 
-> **초기 공개판입니다.** 만든 사용자가 매일 쓰는 상태 그대로, 다른 사용자의 반응을 듣고 고쳐 나가려고 일찍 공개했습니다. 다듬어지지 않은 곳이 있습니다.
+> **베타입니다** (0.1.0-beta.x). 만든 사용자가 매일 쓰는 상태 그대로, 다른 사용자의 반응을 듣고 고쳐 나가려고 일찍 공개했습니다. 다듬어지지 않은 곳이 있습니다. 무엇을 호환되게 지키는지는 [llmw 업데이트](#llmw-업데이트)에 있습니다.
 > **언어:** 도움말, 메시지, 오류, 웹 뷰어는 **영어**(기본)와 **한국어**를 지원합니다. `--lang ko`, `LLMW_LANG=ko`, 또는 `~/.config/llmw/config`의 `lang: ko` 줄로 고르고, 없으면 시스템 로캘을 따릅니다 (`LANG=ko_KR.UTF-8` → 한국어, Windows는 Windows 표시 언어). 자세히는 `llmw help lang`.
 > **색:** 터미널에서는 색과 정렬된 목록으로 보여 줍니다. `--no-color`나 `NO_COLOR=1`이면 색을 끕니다. 파이프로 읽는 출력(AI 도구가 `llmw`를 부르는 방식)은 늘 색 없이 예전 그대로입니다.
 > 위키마다 자기 언어(`.llmw/config`의 `lang:`)도 있습니다. llmw가 위키에 쓰는 글과 AI가 읽는 것(템플릿, `INDEX.md`, 수정 이력, `llmw guide`, `llmw context`)이 이 언어를 따릅니다. `llmw init --wiki`는 그때의 출력 언어로 위키를 만듭니다. 예시 위키는 영어 [`example/`](example/)와 한국어 [`example-ko/`](example-ko/)가 있습니다. 다른 언어를 더하려면 [TRANSLATING.ko.md](TRANSLATING.ko.md)를 보세요.
@@ -103,20 +103,22 @@ Windows, PowerShell에서 (`%LOCALAPPDATA%\Programs\llmw`에 설치하고 `PATH`
 irm https://raw.githubusercontent.com/jeongmisnu/llmw/main/install.ps1 | iex
 ```
 
-베타를 포함한 가장 새 릴리스를 설치합니다. 버전을 고르려면 `LLMW_VERSION`을 정합니다 (`curl ... | LLMW_VERSION=v0.1.0-beta.1 sh`, PowerShell은 먼저 `$env:LLMW_VERSION='v0.1.0-beta.1'`). `LLMW_INSTALL_DIR`로 설치 폴더를 바꿉니다. 폴더가 `PATH`에 없으면 더할 한 줄을 보여 줍니다. 실행 전에 두 스크립트를 읽어 볼 수 있습니다: [install.sh](install.sh), [install.ps1](install.ps1).
+베타를 포함한 가장 새 릴리스를 설치합니다. 버전을 고르려면 `LLMW_VERSION`을 정합니다 (`curl ... | LLMW_VERSION=v0.1.0-beta.2 sh`, PowerShell은 먼저 `$env:LLMW_VERSION='v0.1.0-beta.2'`). `LLMW_INSTALL_DIR`로 설치 폴더를 바꿉니다. 폴더가 `PATH`에 없으면 더할 한 줄을 보여 줍니다. 실행 전에 두 스크립트를 읽어 볼 수 있습니다: [install.sh](install.sh), [install.ps1](install.ps1).
+
+**Homebrew** (macOS·Linux): `brew install jeongmisnu/tap/llmw`, 업데이트는 `brew upgrade llmw`.
 
 **파일 직접 받기.** [Releases 페이지](https://github.com/jeongmisnu/llmw/releases)의 릴리스마다 macOS·Linux·Windows용 파일과, 파일을 확인하는 `SHA256SUMS`가 있습니다. **Pre-release** 표시가 붙은 릴리스는 베타입니다.
 
 1. 컴퓨터에 맞는 파일을 고릅니다: `llmw-darwin-arm64` (Apple 실리콘 Mac), `llmw-darwin-amd64` (Intel Mac), `llmw-linux-amd64`, `llmw-linux-arm64`, `llmw-windows-amd64.exe` (대부분의 Windows PC), `llmw-windows-arm64.exe`.
 2. 이름을 `llmw`(Windows는 `llmw.exe`)로 바꿔 `PATH`에 있는 폴더에 둡니다. 그래야 [훅](#훅)이 찾을 수 있습니다.
 3. macOS와 Linux에서는 실행할 수 있게 합니다: `chmod +x llmw`. macOS에서 브라우저로 받은 파일은 처음에 막히므로 `xattr -d com.apple.quarantine llmw`로 풀어 줍니다.
-4. 확인: `llmw --version`이 릴리스 버전을 보여 줍니다 (예: `llmw 0.1.0-beta.1`).
+4. 확인: `llmw --version`이 릴리스 버전을 보여 줍니다 (예: `llmw 0.1.0-beta.2`).
 
 **Go로 설치** (Go 1.22 이상):
 
 ```sh
 go install github.com/jeongmisnu/llmw/cmd/llmw@latest           # 최신 릴리스
-go install github.com/jeongmisnu/llmw/cmd/llmw@v0.1.0-beta.1    # 특정 릴리스
+go install github.com/jeongmisnu/llmw/cmd/llmw@v0.1.0-beta.2    # 특정 릴리스
 ```
 
 소스에서 빌드:
@@ -201,7 +203,7 @@ llmw project add myapp "My App"
 
 ```sh
 llmw context                          # 훅이 자동으로 실행
-llmw find "로그인"                     # ID·제목·요약 검색
+llmw find "로그인"                     # ID·제목·요약과 본문 줄 검색
 llmw show ADR-0007                    # 머리말 + 요약 섹션
 llmw new adr "CLI는 Go로 만든다" --summary "한 줄" --body - <<'EOF'
 ## 결정
@@ -280,7 +282,7 @@ my-wiki/
 
 | 명령 | 하는 일 |
 | --- | --- |
-| `llmw find <말>` | 모든 범위의 ID·제목·요약 검색 |
+| `llmw find <말>` | 지금 프로젝트와 공용에서 ID·제목·요약과 본문 줄 검색 (`--all`: 모든 프로젝트) |
 | `llmw show <ID> [--full]` | 머리말과 첫 섹션 (`--full`은 전체) |
 | `llmw ls` | 현재 범위의 INDEX |
 | `llmw log [<ID>]` | 결정 이력. ID를 주면 대체 계보, 수정 이력, 관련 세션 |
@@ -673,7 +675,7 @@ AI 도구는 `CLAUDE.md`, `GEMINI.md`, `AGENTS.md`, Claude Code 메모리 폴더
 ## 앞으로 할 일
 
 - 로컬 LLM: 더 많은 에이전트 도구 (예: `llmw link --agents opencode`). 지금 되는 방법은 [로컬 LLM과 함께 쓰기](#로컬-llm과-함께-쓰기)
-- Homebrew(`brew install`)와 winget으로 설치: 릴리스마다 formula와 manifest를 이미 만들어 둡니다
+- Windows의 winget으로 설치: 릴리스마다 manifest를 이미 만들어 둡니다
 
 ---
 

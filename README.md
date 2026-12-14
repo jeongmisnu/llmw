@@ -7,9 +7,9 @@ A small CLI that gives AI coding tools a memory of your plans and decisions.
 
 > **Your plans stay on your computer.** llmw does not use git and never uploads your wiki to GitHub or any other remote. It saves and keeps history by itself (`llmw save`, `llmw diff`, `llmw restore`). See [Saving and history without git](#saving-and-history-without-git).
 >
-> **Changed in this version:** earlier versions ran `git pull` and `git push` in `llmw sync`, so a wiki with a remote was uploaded to it. That is gone: `llmw sync` has been removed and `llmw save` never leaves your computer. If you used an earlier version, check whether your wiki has a remote (`git -C <wiki> remote -v`), remove it or the remote copy if you did not want it there, and run `llmw import-git` once to keep your history.
+> **Coming from a version before 0.1.0-beta.1?** Those versions ran `git pull` and `git push` in `llmw sync`, so a wiki with a remote was uploaded to it. That is gone: `llmw sync` has been removed and `llmw save` never leaves your computer. Check whether your wiki has a remote (`git -C <wiki> remote -v`), remove it or the remote copy if you did not want it there, and run `llmw import-git` once to keep your history.
 
-> **Early release.** This is the tool as its author uses it every day, opened early to hear what other users think. Expect rough edges.
+> **Beta.** llmw is in beta (0.1.0-beta.x): the tool as its author uses it every day, opened early to hear what other users think. Expect rough edges, and see [Updating llmw](#updating-llmw) for what stays compatible.
 > **Language:** help, messages, errors and the web viewer come in **English** (default) and **Korean**. Pick one with `--lang ko`, `LLMW_LANG=ko`, or a `lang: ko` line in `~/.config/llmw/config`; otherwise `llmw` follows your system locale (`LANG=ko_KR.UTF-8` → Korean; on Windows, the Windows display language). See `llmw help lang`.
 > **Colors:** in a terminal, `llmw` uses colors and an aligned layout for lists. `--no-color` or `NO_COLOR=1` turns colors off. Output read by a pipe (how AI tools run `llmw`) is always plain and unchanged.
 > Each wiki also has its own language (`lang:` in `.llmw/config`) for what llmw writes into it and what the AI reads: templates, `INDEX.md`, change history, `llmw guide` and `llmw context`. `llmw init --wiki` uses your output language. Example wikis: [`example/`](example/) in English, [`example-ko/`](example-ko/) in Korean. Want another language? See [TRANSLATING.md](TRANSLATING.md).
@@ -106,20 +106,22 @@ Windows, in PowerShell (installs to `%LOCALAPPDATA%\Programs\llmw` and adds it t
 irm https://raw.githubusercontent.com/jeongmisnu/llmw/main/install.ps1 | iex
 ```
 
-The newest release is installed, betas included. To pick one, set `LLMW_VERSION` (`curl ... | LLMW_VERSION=v0.1.0-beta.1 sh`, or `$env:LLMW_VERSION='v0.1.0-beta.1'` in PowerShell first). `LLMW_INSTALL_DIR` changes the folder. If the folder is not on your `PATH`, the script prints the line to add. You can read both scripts before running them: [install.sh](install.sh), [install.ps1](install.ps1).
+The newest release is installed, betas included. To pick one, set `LLMW_VERSION` (`curl ... | LLMW_VERSION=v0.1.0-beta.2 sh`, or `$env:LLMW_VERSION='v0.1.0-beta.2'` in PowerShell first). `LLMW_INSTALL_DIR` changes the folder. If the folder is not on your `PATH`, the script prints the line to add. You can read both scripts before running them: [install.sh](install.sh), [install.ps1](install.ps1).
+
+**Homebrew** (macOS and Linux): `brew install jeongmisnu/tap/llmw`, and `brew upgrade llmw` to update.
 
 **Download a build yourself.** Each release on the [Releases page](https://github.com/jeongmisnu/llmw/releases) has ready-made files for macOS, Linux and Windows, and `SHA256SUMS` to check them. Releases marked **Pre-release** are betas.
 
 1. Pick the file for your computer: `llmw-darwin-arm64` (Mac with Apple silicon), `llmw-darwin-amd64` (Intel Mac), `llmw-linux-amd64`, `llmw-linux-arm64`, `llmw-windows-amd64.exe` (most Windows PCs), `llmw-windows-arm64.exe`.
 2. Rename it to `llmw` (Windows: `llmw.exe`) and put it in a folder on your `PATH`, so that the [hooks](#hooks) can find it.
 3. On macOS and Linux, make it runnable: `chmod +x llmw`. On macOS, a file downloaded with a browser is blocked the first time; allow it with `xattr -d com.apple.quarantine llmw`.
-4. Check: `llmw --version` shows the release, for example `llmw 0.1.0-beta.1`.
+4. Check: `llmw --version` shows the release, for example `llmw 0.1.0-beta.2`.
 
 **With Go** (1.22+):
 
 ```sh
 go install github.com/jeongmisnu/llmw/cmd/llmw@latest           # newest release
-go install github.com/jeongmisnu/llmw/cmd/llmw@v0.1.0-beta.1    # one release
+go install github.com/jeongmisnu/llmw/cmd/llmw@v0.1.0-beta.2    # one release
 ```
 
 Or build from source:
@@ -204,10 +206,10 @@ Prefer menus? Type just `llmw` in a terminal: arrow keys and Enter to list and c
 
 ```sh
 llmw context                          # done automatically by the hook
-llmw find "login"                     # search IDs, titles, summaries
+llmw find "login"                     # IDs, titles, summaries and body lines
 llmw show ADR-0007                    # front matter + summary section
 llmw new adr "Use Go for the CLI" --summary "one line" --body - <<'EOF'
-## 결정
+## Decision
 ...
 EOF
 llmw set ADR-0011 confirmed           # only after you have decided
@@ -283,7 +285,7 @@ my-wiki/
 
 | Command | What it does |
 | --- | --- |
-| `llmw find <words>` | Search IDs, titles and summaries across all scopes |
+| `llmw find <words>` | Search IDs, titles, summaries and body lines in the current project and common (`--all`: every project) |
 | `llmw show <ID> [--full]` | Front matter and the first section (`--full` for everything) |
 | `llmw ls` | The index of the current scope |
 | `llmw log [<ID>]` | Decision timeline; with an ID, its supersede chain, edit history and related sessions |
@@ -676,7 +678,7 @@ Documents are meant to read the same to any AI. `llmw guide rules` has the full 
 ## Roadmap
 
 - Local LLMs: more agent tools (such as `llmw link --agents opencode`). See [Using a local LLM](#using-a-local-llm) for what works today
-- Install with Homebrew (`brew install`) and winget: each release already carries the formula and manifests
+- Install with winget on Windows: each release already carries the manifests
 
 ---
 
