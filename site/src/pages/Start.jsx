@@ -6,10 +6,9 @@ import { REPO } from '../Layout.jsx';
 const SIDE = [
   ['ask', 'Let your AI set it up', 'AI에게 맡기기'],
   ['install', '1. Install', '1. 설치'],
-  ['wiki', '2. Create your wiki', '2. 위키 만들기'],
-  ['connect', '3. Connect a project', '3. 프로젝트 연결'],
-  ['talk', '4. Talk as usual', '4. 평소처럼 대화'],
-  ['view', '5. Read your wiki', '5. 위키 읽기'],
+  ['connect', '2. Connect a project', '2. 프로젝트 연결'],
+  ['talk', '3. Talk as usual', '3. 평소처럼 대화'],
+  ['view', '4. Read your wiki', '4. 위키 읽기'],
   ['update', 'Updating llmw', 'llmw 업데이트'],
   ['words', 'What goes in the wiki', '위키에 남는 것'],
   ['commands', 'Commands', '명령 모음'],
@@ -22,7 +21,7 @@ const REQUEST = {
 and on Windows (PowerShell)
   ${INSTALL_WIN}
 Then read \`llmw guide\`.
-Create my wiki with \`llmw init --wiki ~/my-wiki\`, add this
+Create my wiki with \`llmw init --wiki ~/llm-wiki\`, add this
 project with \`llmw project add\`, then connect this folder
 with \`llmw link\`. Ask me for the project name and which
 AI tools I use before you start.`,
@@ -31,7 +30,7 @@ AI tools I use before you start.`,
 Windows(PowerShell)에서는
   ${INSTALL_WIN}
 를 실행하면 돼. 그다음 \`llmw guide\`를 읽고,
-\`llmw init --wiki ~/my-wiki\`로 내 위키를 만든 뒤
+\`llmw init --wiki ~/llm-wiki\`로 내 위키를 만든 뒤
 \`llmw project add\`로 이 프로젝트를 추가하고 \`llmw link\`로
 이 폴더를 연결해 줘. 시작하기 전에 프로젝트 이름과 내가 쓰는
 AI 도구를 물어봐.`,
@@ -134,35 +133,29 @@ export default function Start() {
             en={<>If it says the install folder is not on your path yet, run the line it shows, then open a new terminal. On Windows, just open a new terminal. Check with <code>llmw --version</code>.</>}
             ko={<>설치 폴더가 아직 경로에 없다고 나오면 화면에 보이는 한 줄을 실행하고 터미널을 새로 여세요. Windows에서는 터미널만 새로 열면 됩니다. <code>llmw --version</code>으로 확인하세요.</>} /></p>
           <p className="mute small"><T
-            en={<>Other ways: download the file for your computer from the <a href={`${REPO}/releases`}>Releases page</a>, or, if you use Go 1.22 or later, run <code>{INSTALL_GO}</code>.</>}
-            ko={<>다른 방법: <a href={`${REPO}/releases`}>Releases 페이지</a>에서 내 컴퓨터용 파일을 직접 받거나, Go 1.22 이상을 쓴다면 <code>{INSTALL_GO}</code>를 실행해도 됩니다.</>} /></p>
+            en={<>Other ways: with Homebrew, <code>brew install jeongmisnu/tap/llmw</code>; download the file for your computer from the <a href={`${REPO}/releases`}>Releases page</a>; or, with Go 1.22 or later, <code>{INSTALL_GO}</code>.</>}
+            ko={<>다른 방법: Homebrew라면 <code>brew install jeongmisnu/tap/llmw</code>, <a href={`${REPO}/releases`}>Releases 페이지</a>에서 내 컴퓨터용 파일 직접 받기, Go 1.22 이상이라면 <code>{INSTALL_GO}</code>.</>} /></p>
 
-          <h2 id="wiki"><T en="2. Create your wiki" ko="2. 위키 만들기" /></h2>
+          <h2 id="connect"><T en="2. Connect a project folder" ko="2. 프로젝트 폴더 연결" /></h2>
           <p><T
-            en="The wiki is an ordinary folder of Markdown files on your computer. Make it in a folder of its own, not inside a project. One wiki can hold many projects."
-            ko="위키는 내 컴퓨터에 있는 평범한 마크다운 파일 폴더입니다. 프로젝트 폴더 안이 아니라 따로 떨어진 폴더에 만드세요. 위키 하나에 여러 프로젝트를 담을 수 있습니다." /></p>
-          <Term>{'llmw init --wiki ~/my-wiki\ncd ~/my-wiki\nllmw save -m "new wiki"\nllmw project add myapp "My App"'}</Term>
-          <p className="mute"><T
-            en={<><code>myapp</code> is a short key for your project, and "My App" is its display name. Use your own.</>}
-            ko={<><code>myapp</code>은 프로젝트를 가리키는 짧은 이름이고, "My App"은 화면에 보일 이름입니다. 원하는 이름으로 바꾸세요.</>} /></p>
-
-          <h2 id="connect"><T en="3. Connect a project folder" ko="3. 프로젝트 폴더 연결" /></h2>
-          <p><T
-            en={<>Go to the folder where you work with your AI and run <code>llmw init</code>. It asks for the project key and which AI tools you use, then sets them up so they read your wiki's summary at every session start.</>}
-            ko={<>AI와 함께 작업하는 폴더로 가서 <code>llmw init</code>을 실행합니다. 프로젝트 이름과 쓰는 AI 도구를 물어본 뒤, 세션이 시작될 때마다 위키 요약을 읽도록 설정합니다.</>} /></p>
+            en={<>Go to the folder where you work with your AI and run <code>llmw init</code>. The first time, that is all: it makes your wiki too.</>}
+            ko={<>AI와 함께 작업하는 폴더로 가서 <code>llmw init</code>을 실행합니다. 처음이라면 이것 하나로 끝납니다. 위키도 함께 만듭니다.</>} /></p>
           <Term>{'cd ~/projects/my-app\nllmw init'}</Term>
+          <p><T
+            en={<>It asks a few questions, and pressing Enter takes the default each time: where to keep the wiki (<code>~/llm-wiki</code>), the project name (the folder's name), and which AI tools you use. It shows every file it will write and asks before writing anything.</>}
+            ko={<>몇 가지를 묻고, 매번 Enter를 누르면 기본값으로 갑니다. 위키를 둘 곳(<code>~/llm-wiki</code>), 프로젝트 이름(폴더 이름), 쓰는 AI 도구를 묻습니다. 쓸 파일을 모두 보여 주고, 쓰기 전에 한 번 더 묻습니다.</>} /></p>
           <p className="mute"><T
-            en={<>Using Codex? Run <code>/hooks</code> in Codex once and trust the llmw hook, or it won't run. To undo the connection, run <code>llmw unlink</code>.</>}
-            ko={<>Codex를 쓴다면 Codex에서 <code>/hooks</code>를 한 번 실행해 llmw 훅을 신뢰해 주세요. 그래야 동작합니다. 연결을 끊으려면 <code>llmw unlink</code>를 실행합니다.</>} /></p>
+            en={<>The wiki is an ordinary folder of Markdown files, kept apart from your projects; one wiki holds many projects. For another project, run <code>llmw init</code> there and pick the wiki you already have. Using Codex? Run <code>/hooks</code> in Codex once and trust the llmw hook. To undo the connection, run <code>llmw unlink</code>.</>}
+            ko={<>위키는 프로젝트와 따로 떨어진 평범한 마크다운 폴더이고, 위키 하나에 여러 프로젝트를 담습니다. 다른 프로젝트도 그 폴더에서 <code>llmw init</code>을 실행하고 이미 있는 위키를 고르면 됩니다. Codex를 쓴다면 Codex에서 <code>/hooks</code>를 한 번 실행해 llmw 훅을 신뢰해 주세요. 연결을 끊으려면 <code>llmw unlink</code>를 실행합니다.</>} /></p>
 
-          <h2 id="talk"><T en="4. Talk as usual" ko="4. 평소처럼 대화하기" /></h2>
+          <h2 id="talk"><T en="3. Talk as usual" ko="3. 평소처럼 대화하기" /></h2>
           <p><T
             en="That's the setup. From now on you plan and decide, and the AI records it with llmw. You don't need to learn the commands. Things you might say:"
             ko="설정은 끝났습니다. 이제 기획하고 판단하는 건 사용자, 기록은 AI가 llmw로 합니다. 명령을 외울 필요는 없습니다. 이렇게 말하면 됩니다." /></p>
           <ul>{SAY.map(([en, ko]) => <li key={en}><T en={en} ko={ko} /></li>)}</ul>
           <p><T en="When the next session starts, the AI already knows all of it." ko="다음 세션이 시작되면 AI는 이 내용을 이미 알고 있습니다." /></p>
 
-          <h2 id="view"><T en="5. Read your wiki" ko="5. 위키 읽기" /></h2>
+          <h2 id="view"><T en="4. Read your wiki" ko="4. 위키 읽기" /></h2>
           <p><T
             en="Run this anywhere inside your wiki folder. Your browser opens the viewer, which runs only on your computer."
             ko="위키 폴더 안 어디서든 실행하세요. 브라우저에 뷰어가 열리고, 이 뷰어는 내 컴퓨터에서만 동작합니다." /></p>

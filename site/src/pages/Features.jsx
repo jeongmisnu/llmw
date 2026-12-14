@@ -11,7 +11,7 @@ const JUMP = [
   ['tools', 'AI tools', 'AI 도구'],
   ['skills', 'Skills per document', '문서별 스킬'],
   ['upgrade', 'Updating', '업데이트'],
-  ['next', 'Coming next', '다음 버전 예정'],
+  ['next', 'New in beta.2', 'beta.2 새 기능'],
   ['lang', 'Languages', '언어'],
 ];
 
@@ -23,9 +23,9 @@ const NEXT = [
   ['Set up in one step', '한 번에 설정',
     <>Run <code>llmw init</code> in your project folder and that is all: it makes the wiki too (in <code>~/llm-wiki</code>), and Enter takes the default at each question.</>,
     <>프로젝트 폴더에서 <code>llmw init</code> 하나면 끝납니다. 위키도 함께 만들고(<code>~/llm-wiki</code>), 질문마다 Enter만 누르면 기본값으로 갑니다.</>],
-  ['Cursor and VS Code', 'Cursor와 VS Code',
-    'Pick Cursor or VS Code in llmw init, along with Claude Code, Codex and Gemini CLI.',
-    'llmw init에서 Claude Code, Codex, Gemini CLI와 함께 Cursor와 VS Code도 고를 수 있습니다.'],
+  ['Cursor, VS Code and Grok Build', 'Cursor, VS Code, Grok Build',
+    'Pick Cursor, VS Code or Grok Build in llmw init, along with Claude Code, Codex and Gemini CLI. Each gets the llmw skill, and the MCP server if you choose.',
+    'llmw init에서 Claude Code, Codex, Gemini CLI와 함께 Cursor, VS Code, Grok Build도 고를 수 있습니다. 도구마다 llmw 스킬을, 원하면 MCP 서버도 설정합니다.'],
   ['Chat apps and local models (MCP)', '채팅 앱과 로컬 모델 (MCP)',
     <>Apps that cannot run commands, such as LM Studio, Goose or Continue, can use the wiki through <code>llmw mcp</code>, with the same safety rules. With a model on your own computer or company server, your plans never leave it.</>,
     <>LM Studio, Goose, Continue처럼 명령을 실행하지 못하는 앱도 <code>llmw mcp</code>로 위키를 쓸 수 있고, 안전장치도 똑같습니다. 내 컴퓨터나 회사 서버의 모델과 함께 쓰면 기획이 밖으로 나가지 않습니다.</>],
@@ -180,7 +180,7 @@ export default function Features() {
 
       <Feat id="tools"><div className="in two">
         <div>
-          <h2><T en="Works with Claude, GPT and Gemini" ko="Claude, GPT, Gemini에서 동작" /></h2>
+          <h2><T en="Works with the AI tools you use" ko="쓰던 AI 도구에서 그대로" /></h2>
           <p><T
             en={<>Connect a project folder once with <code>llmw init</code>. It asks which AI tools you use and sets up the files each one needs, so the summary is read automatically at every session start. <code>llmw unlink</code> removes them again, and existing content in those files is left alone. The hooks work on macOS, Linux and Windows.</>}
             ko={<>프로젝트 폴더를 <code>llmw init</code>으로 한 번 연결합니다. 어떤 AI 도구를 쓰는지 물어본 뒤 도구마다 필요한 파일을 만들어서, 세션이 시작될 때마다 요약을 자동으로 읽게 합니다. <code>llmw unlink</code>로 다시 지울 수 있고, 파일에 원래 있던 내용은 건드리지 않습니다. 훅은 macOS, Linux, Windows에서 모두 동작합니다.</>} /></p>
@@ -191,6 +191,7 @@ export default function Features() {
             <tr><td>Claude Code</td><td><T en="Session start hook, works right away" ko="세션 시작 훅, 바로 동작" /></td></tr>
             <tr><td>Codex (GPT)</td><td><T en={<>Session start hook. Trust it once in Codex with <code>/hooks</code></>} ko={<>세션 시작 훅. Codex에서 <code>/hooks</code>로 한 번 신뢰해 주세요</>} /></td></tr>
             <tr><td>Gemini CLI</td><td><T en="Session start hook, works right away" ko="세션 시작 훅, 바로 동작" /></td></tr>
+            <tr><td>Cursor, VS Code, Grok Build</td><td><T en="The llmw skill, and the MCP server if you choose it" ko="llmw 스킬, 고르면 MCP 서버도" /></td></tr>
           </tbody>
         </table></div>
       </div></Feat>
@@ -230,11 +231,11 @@ export default function Features() {
       </div></Feat>
 
       <Feat id="next"><div className="in">
-        <span className="soon"><T en="Coming in the next version" ko="다음 버전 예정" /></span>
-        <h2><T en="Coming next" ko="다음 버전에 들어갈 기능" /></h2>
+        <span className="soon"><T en="New in 0.1.0-beta.2" ko="0.1.0-beta.2 새 기능" /></span>
+        <h2><T en="More ways to use your wiki" ko="위키를 쓰는 방법이 더 늘었습니다" /></h2>
         <p className="mute" style={{ maxWidth: 760 }}><T
-          en="These are finished and being tested. They are not in the current release yet and will arrive with the next one."
-          ko="만들어 두고 시험하는 중인 기능입니다. 지금 릴리스에는 아직 없고, 다음 릴리스와 함께 나옵니다." /></p>
+          en={<>Added in the latest release. Everything that changed is on <a href="updates.html">Updates</a>.</>}
+          ko={<>최신 릴리스에서 새로 들어왔습니다. 바뀐 점 전체는 <a href="updates.html">업데이트 소식</a>에 있습니다.</>} /></p>
         <div className="rows">
           {NEXT.map(([ten, tko, en, ko]) => (
             <div key={ten}>

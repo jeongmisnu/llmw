@@ -4,14 +4,15 @@
 export const UPDATES = [
   {
     version: '0.1.0-beta.2',
-    date: '',
+    date: '2026-12-14',
     summary: {
       en: 'Easier to install and set up, finds more with fewer tokens, and safer to update and to use from several AI tools at once.',
       ko: '설치와 연결이 쉬워졌고, 더 적은 토큰으로 더 잘 찾고, 업데이트와 여러 AI 도구 동시 사용이 더 안전해졌습니다.',
     },
     added: [
       ['One-line install for macOS, Linux and Windows, and Homebrew.', 'macOS·Linux·Windows 한 줄 설치, 그리고 Homebrew.'],
-      [<><code>llmw init</code> sets everything up in one run, from no wiki to connected AI tools. Grok Build joins the supported tools.</>, <><code>llmw init</code> 한 번으로 위키가 없는 상태에서 AI 도구 연결까지 끝납니다. 지원 도구에 Grok Build가 더해졌습니다.</>],
+      [<><code>llmw init</code> sets everything up in one run, from no wiki to connected AI tools. Cursor, VS Code and Grok Build join the supported tools.</>, <><code>llmw init</code> 한 번으로 위키가 없는 상태에서 AI 도구 연결까지 끝납니다. 지원 도구에 Cursor, VS Code, Grok Build가 더해졌습니다.</>],
+      ['An llmw skill for AI tools that read skills, and an llmw plugin for Claude Code and Codex.', '스킬을 읽는 AI 도구를 위한 llmw 스킬, 그리고 Claude Code와 Codex용 llmw 플러그인.'],
       [<>Apps that run local models can use the wiki through <code>llmw mcp</code>.</>, <>로컬 모델을 쓰는 앱이 <code>llmw mcp</code>로 위키를 쓸 수 있습니다.</>],
       [<><code>llmw import</code> brings in the docs you already have, including Notion exports. It shows a plan before writing anything.</>, <><code>llmw import</code>로 이미 쓰던 문서와 Notion 내보내기를 가져옵니다. 쓰기 전에 계획을 먼저 보여 줍니다.</>],
       [<><code>llmw savings</code> estimates how many tokens the wiki saves on your own projects.</>, <><code>llmw savings</code>로 내 프로젝트에서 위키가 아끼는 토큰을 어림합니다.</>],

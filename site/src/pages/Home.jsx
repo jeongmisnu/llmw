@@ -30,6 +30,7 @@ const TOOLS = [
   { name: 'Claude Code', en: 'Reads the summary at the start of every session.', ko: '세션마다 시작할 때 요약을 읽습니다.' },
   { name: 'Codex (GPT)', en: 'Same, after you trust the hook once in Codex.', ko: 'Codex에서 훅을 한 번 신뢰해 주면 똑같이 동작합니다.' },
   { name: 'Gemini CLI', en: "Same, through Gemini's own session start hook.", ko: 'Gemini 자체 세션 시작 훅으로 똑같이 동작합니다.' },
+  { name: 'Cursor, VS Code, Grok Build', en: 'Use the wiki through the llmw skill, and the MCP server if you choose it.', ko: 'llmw 스킬로, 원하면 MCP 서버로도 위키를 씁니다.' },
 ];
 
 export default function Home() {
