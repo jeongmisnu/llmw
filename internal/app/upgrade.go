@@ -6,6 +6,7 @@ package app
 import (
 	"errors"
 	"fmt"
+	"io"
 	"path/filepath"
 	"strings"
 
@@ -16,7 +17,7 @@ import (
 )
 
 func init() {
-	register(command{name: "upgrade", usage: "upgrade [--dry-run] [--show]", summary: "update the llmw text in AGENTS.md and the llmw hooks to this version (never text someone edited)", run: cmdUpgrade})
+	register(command{name: "upgrade", usage: "upgrade [--dry-run] [--show]", summary: "update the llmw text in AGENTS.md, the llmw skill and the llmw hooks to this version (never text someone edited)", run: cmdUpgrade})
 }
 
 // agentsState는 llmw가 써 넣은 글의 지금 상태.
@@ -179,6 +180,26 @@ func cmdUpgrade(e *Env) int {
 			fmt.Fprintf(e.Out, T("! %s: the <!-- llmw --> and <!-- /llmw --> marks do not pair up, not changed. Fix them by hand\n"), t.label)
 		}
 	}
+	for _, s := range upgradeSkillChecks(r) {
+		switch s.state {
+		case stateCurrent:
+			fmt.Fprintf(e.Out, T("  %s: up to date\n"), s.label)
+		case stateEdited:
+			code = ExitFail
+			fmt.Fprintf(e.Out, T("! %s: edited by someone, not changed. See the new text with `llmw guide --skill` and merge it by hand\n"), s.label)
+		default: // an old version, or no file yet (linked before llmw wrote skills)
+			if *dry {
+				fmt.Fprintf(e.Out, T("~ %s: would write the llmw skill (--dry-run)\n"), s.label)
+				continue
+			}
+			quiet := *e
+			quiet.Out = io.Discard
+			if err := setSkill(&quiet, s.repo, s.rel, true); err != nil {
+				return e.fail(err)
+			}
+			fmt.Fprintf(e.Out, T("~ %s: wrote the llmw skill\n"), s.label)
+		}
+	}
 	for _, c := range upgradeHookChecks(r) {
 		switch {
 		case c.ok:
@@ -219,6 +240,11 @@ func staleAgentsNote(r *locate.Result) string {
 	for _, t := range upgradeTargets(r) {
 		if t.state == stateOld {
 			return C("- The llmw text in AGENTS.md is an old version: `llmw upgrade` updates it (tell the user)") + "\n"
+		}
+	}
+	for _, s := range upgradeSkillChecks(r) {
+		if s.state == stateOld || s.state == stateMissing {
+			return C("- The llmw skill file (SKILL.md) is missing or an old version: `llmw upgrade` writes it (tell the user)") + "\n"
 		}
 	}
 	for _, c := range upgradeHookChecks(r) {

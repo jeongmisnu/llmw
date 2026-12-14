@@ -20,6 +20,9 @@ Connecting creates these in the code repository:
   - an llmw block in AGENTS.md, and an @AGENTS.md line in CLAUDE.md or GEMINI.md when needed
   - session start hooks, skill reminder hooks and memory reminder hooks for the AI tools you chose
     (Claude Code, Codex, Gemini CLI). See llmw help memory
+  - the llmw skill (SKILL.md), the guide an AI tool loads only when it works with the wiki:
+    .claude/skills/llmw (Claude Code), .agents/skills/llmw (Codex, Cursor, Gemini CLI's successor
+    Antigravity CLI), .github/skills/llmw (VS Code with Copilot). See llmw guide --skill
   - with MCP: the llmw server in .mcp.json (Claude Code), .codex/config.toml (Codex),
     .gemini/settings.json (Gemini CLI), .cursor/mcp.json (Cursor), .vscode/mcp.json (VS Code)
 Existing content in those files is left alone. Settings in your home folder are not changed.
@@ -58,8 +61,8 @@ llmw unlink — undo link
 Usage:
   llmw unlink
 
-Removes .llmw-link, the llmw block in AGENTS.md, and the pointers and hooks llmw added
-from the code repository. Content that llmw did not add stays. Wiki documents are not deleted.
+Removes .llmw-link, the llmw block in AGENTS.md, and the pointers, hooks, MCP settings and
+llmw skill files llmw added from the code repository. Content that llmw did not add stays. Wiki documents are not deleted.
 
 == upgrade
 llmw upgrade — after updating llmw, update the llmw text in AGENTS.md and the llmw hooks
@@ -75,6 +78,8 @@ A new llmw changes llmw guide and llmw context at once, but the text that init a
 into files stays as it was. upgrade updates it:
   - in a linked code repository: the llmw block in its AGENTS.md (only the block)
   - the wiki's own AGENTS.md (the whole file)
+  - in a linked code repository: the llmw skill file of each AI tool in .llmw-link (written
+    when it is missing, for repositories linked before llmw wrote skills)
 llmw keeps every version of this text it has ever written. A file is updated only when its text
 is exactly one of those versions. If someone edited it, or the <!-- llmw --> marks do not pair
 up, upgrade leaves it as it is and tells you (exit code 1). Text outside the block is never
@@ -526,14 +531,21 @@ llmw guide — a short guide for AI
 
 Usage:
   llmw guide [adr|q|spec|plan|log|rules]
+  llmw guide --skill
+
+Options:
+  --skill   print the guide as an Agent Skills file (SKILL.md, skill name llmw)
 
 A summary of commands and rules that the AI reads once, packed to read with few tokens.
 With a kind (adr, q, spec, plan, log) it shows that document's section outline; with rules, the writing rules.
+llmw link writes the --skill text into the repository for the AI tools you chose; use it to
+install the skill by hand elsewhere (for example ~/.claude/skills/llmw/SKILL.md).
 For users, see llmw help.
 
 Examples:
   llmw guide
   llmw guide adr
+  llmw guide --skill > .agents/skills/llmw/SKILL.md
 
 == new
 llmw new — create a document

@@ -199,8 +199,8 @@ msgstr "link <키> --agents claude,gpt,gemini,cursor,vscode [--mcp | --no-mcp] [
 msgid "init without questions (for AI and scripts)"
 msgstr "init을 묻지 않고 실행 (AI·스크립트용)"
 
-msgid "undo link (removes .llmw-link, the llmw block, hooks)"
-msgstr "link 되돌리기 (.llmw-link, llmw 블록, 훅 제거)"
+msgid "undo link (removes .llmw-link, the llmw block, hooks, MCP settings, the llmw skill)"
+msgstr "link 되돌리기 (.llmw-link, llmw 블록, 훅, MCP 설정, llmw 스킬 제거)"
 
 msgid "unknown AI %q (claude, gpt, gemini, cursor, vscode)"
 msgstr "모르는 AI %q (claude, gpt, gemini, cursor, vscode)"
@@ -921,8 +921,8 @@ msgstr "path <ID>"
 msgid "log [<ID>] [-n 30] [--all] [--sessions] [--saves]"
 msgstr "log [<ID>] [-n 30] [--all] [--sessions] [--saves]"
 
-msgid "guide [adr|q|spec|plan|log|rules]"
-msgstr "guide [adr|q|spec|plan|log|rules]"
+msgid "guide [adr|q|spec|plan|log|rules] | guide --skill"
+msgstr "guide [adr|q|spec|plan|log|rules] | guide --skill"
 
 msgid "unlink"
 msgstr "unlink"
@@ -1311,8 +1311,8 @@ msgstr "AI가 llmw save로 남긴 저장을 최신순으로 보여 줘요. 문�
 msgid "upgrade [--dry-run] [--show]"
 msgstr "upgrade [--dry-run] [--show]"
 
-msgid "update the llmw text in AGENTS.md and the llmw hooks to this version (never text someone edited)"
-msgstr "AGENTS.md의 llmw 안내와 llmw 훅을 이 판으로 새로 쓰기 (누가 손댄 글은 그대로 두고 알림)"
+msgid "update the llmw text in AGENTS.md, the llmw skill and the llmw hooks to this version (never text someone edited)"
+msgstr "AGENTS.md의 llmw 안내, llmw 스킬, llmw 훅을 이 판으로 새로 쓰기 (누가 손댄 글은 그대로 두고 알림)"
 
 msgid "(llmw block)"
 msgstr "(llmw 블록)"
@@ -2240,3 +2240,21 @@ msgstr "빠진 줄이 있습니다: ! 표시 문서는 끝나지 않았습니다
 
 msgid "The originals were not changed. Next: read each new document, write its TL;DR and summary, then llmw save."
 msgstr "원본은 바꾸지 않았습니다. 다음: 새 문서를 하나씩 읽고 TL;DR과 summary를 쓴 뒤 llmw save."
+
+msgid "skill"
+msgstr "스킬"
+
+msgid "the llmw skill: the guide AI tools load when they work with the wiki"
+msgstr "llmw 스킬: AI 도구가 위키를 다룰 때 불러오는 사용법"
+
+msgid "%s was changed by someone, so llmw left it as is. See the new text with `llmw guide --skill`"
+msgstr "%s 파일을 누가 고쳐서 그대로 두었습니다. 새 글은 `llmw guide --skill`로 보세요"
+
+msgid "! %s: edited by someone, not changed. See the new text with `llmw guide --skill` and merge it by hand\n"
+msgstr "! %s: 누가 손댄 글이라 바꾸지 않았습니다. 새 글은 `llmw guide --skill`로 보고 손으로 합치세요\n"
+
+msgid "~ %s: would write the llmw skill (--dry-run)\n"
+msgstr "~ %s: llmw 스킬을 쓸 예정 (--dry-run)\n"
+
+msgid "~ %s: wrote the llmw skill\n"
+msgstr "~ %s: llmw 스킬을 씀\n"

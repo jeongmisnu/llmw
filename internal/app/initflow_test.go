@@ -77,7 +77,8 @@ func TestInitFirstRun(t *testing.T) {
 	for _, want := range []string{"아직 위키가 없습니다", "Enter: ~/llm-wiki", "Enter: 새 프로젝트 my-app",
 		"1) Claude Code  (이 컴퓨터에 있음)", "(Enter: 1,4)", "llmw가 할 일:", "+ ~/llm-wiki/", "새 위키",
 		"+ .mcp.json", "+ .cursor/mcp.json", "Cursor MCP 서버", "홈 폴더의 AI 도구 설정은 바꾸지 않습니다",
-		"끝: My App 폴더를 위키에 연결했습니다", "지침 · 훅 · MCP", "Cursor       지침 · MCP", "다음에 할 일:", "설정 › MCP"} {
+		"끝: My App 폴더를 위키에 연결했습니다", "지침 · 훅 · 스킬 · MCP", "Cursor       지침 · 스킬 · MCP",
+		"+ .claude/skills/llmw/SKILL.md", "+ .agents/skills/llmw/SKILL.md", "llmw 스킬: AI 도구가 위키를 다룰 때", "다음에 할 일:", "설정 › MCP"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in:\n%s", want, out)
 		}
