@@ -262,7 +262,7 @@ Only places that contain every word match. Quoted words are split into words too
 Searches the current project and common (every scope when the current scope is common, or with --all).
 First IDs, titles and one-line summaries, then body lines that contain every word, as
 "<ID>:<line> [<heading>] <line>". A word in the document's ID or title need not be on the line.
-Item IDs defined with a name, like "race.dwarf Dwarf", also match that name.
+Item IDs defined with a name, like "fruit.apple Apple", also match that name.
 Lines are grouped by document, best documents first; each document shows 3 lines first and
 says how many more it has. Line numbers count from the top of the file, front matter included,
 so llmw path and sed -n open them directly.
@@ -270,7 +270,7 @@ so llmw path and sed -n open them directly.
 Examples:
   llmw find login
   llmw find ADR-0003
-  llmw find dwarf awakening
+  llmw find apple color
 
 == show
 llmw show — show a document's front matter and first section
