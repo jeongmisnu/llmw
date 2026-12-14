@@ -342,7 +342,8 @@ func (s *Store) Commit(files []File, meta Save, read func(path string) ([]byte, 
 	if read == nil {
 		read = func(p string) ([]byte, error) { return ReadFile(filepath.Join(s.Root, filepath.FromSlash(p))) }
 	}
-	sv := &Save{Date: meta.Date, By: meta.By, Message: oneLine(meta.Message), Source: meta.Source, Approved: meta.Approved}
+	// 값마다 한 줄로: 줄바꿈이 든 값(--by 등)이 `- 이름: 값` 줄이나 파일 줄로 읽히지 않게
+	sv := &Save{Date: oneLine(meta.Date), By: oneLine(meta.By), Message: oneLine(meta.Message), Source: oneLine(meta.Source), Approved: meta.Approved}
 	if sv.Date == "" {
 		sv.Date = Now().Format("2006-01-02 15:04")
 	}
