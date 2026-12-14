@@ -20,6 +20,9 @@ llmw init — 코드 저장소를 위키 프로젝트와 연결
   - AGENTS.md 안의 llmw 블록, 필요하면 CLAUDE.md·GEMINI.md의 @AGENTS.md 한 줄
   - 고른 AI의 세션 시작 훅, 스킬 알림 훅, 메모리 알림 훅 (Claude Code, Codex, Gemini CLI).
     llmw help memory를 보세요
+  - llmw 스킬(SKILL.md): AI 도구가 위키를 다룰 때만 불러오는 사용법.
+    .claude/skills/llmw(Claude Code), .agents/skills/llmw(Codex, Cursor, Grok Build, Gemini CLI 뒤를 이은
+    Antigravity CLI), .github/skills/llmw(VS Code의 Copilot). llmw guide --skill을 보세요
   - MCP를 고르면 llmw 서버: .mcp.json(Claude Code), .codex/config.toml(Codex),
     .gemini/settings.json(Gemini CLI), .cursor/mcp.json(Cursor), .vscode/mcp.json(VS Code),
     .grok/config.toml(Grok Build)
@@ -62,7 +65,7 @@ llmw unlink — link 되돌리기
 사용법:
   llmw unlink
 
-코드 저장소에서 .llmw-link, AGENTS.md의 llmw 블록, llmw가 넣은 포인터와 훅을 지웁니다.
+코드 저장소에서 .llmw-link, AGENTS.md의 llmw 블록, llmw가 넣은 포인터·훅·MCP 설정·llmw 스킬 파일을 지웁니다.
 llmw가 넣지 않은 내용은 남겨 둡니다. 위키의 문서는 지우지 않습니다.
 
 == upgrade
@@ -79,6 +82,8 @@ llmw upgrade — llmw를 업데이트한 뒤 AGENTS.md의 llmw 안내와 llmw �
 글은 그대로 남습니다. upgrade가 이것을 새로 씁니다.
   - 연결된 코드 저장소: AGENTS.md 안의 llmw 블록 (블록만)
   - 위키의 AGENTS.md (파일 전체)
+  - 연결된 코드 저장소: .llmw-link의 AI 도구마다 llmw 스킬 파일 (스킬을 쓰기 전에 연결한
+    저장소라 없으면 새로 씁니다)
 llmw는 이제까지 써 넣은 이 글의 모든 판을 갖고 있습니다. 지금 글이 그 판 중 하나와 글자까지
 같을 때만 새로 씁니다. 누군가 손댔거나 <!-- llmw --> 표시의 짝이 맞지 않으면 그대로 두고
 알립니다 (종료 코드 1). 블록 밖의 글은 바꾸지 않습니다. link도 블록에 같은 규칙을 따릅니다.
@@ -517,14 +522,21 @@ llmw guide — AI용 짧은 사용법
 
 사용법:
   llmw guide [adr|q|spec|plan|log|rules]
+  llmw guide --skill
+
+옵션:
+  --skill   사용법을 Agent Skills 파일(SKILL.md, 스킬 이름 llmw)로 출력합니다
 
 AI가 처음 한 번 읽는 명령·규칙 요약입니다. 적은 토큰으로 읽도록 압축했습니다.
 종류(adr, q, spec, plan, log)를 주면 그 문서의 섹션 틀을, rules를 주면 작성 규칙을 보여줍니다.
+llmw link가 고른 AI 도구에 맞춰 --skill 글을 저장소에 씁니다. 다른 곳에 손으로 넣을 때
+(예: ~/.claude/skills/llmw/SKILL.md) 씁니다.
 사용자용 설명은 llmw help입니다.
 
 예:
   llmw guide
   llmw guide adr
+  llmw guide --skill > .agents/skills/llmw/SKILL.md
 
 == new
 llmw new — 문서 만들기

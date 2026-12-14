@@ -1,0 +1,13 @@
+{
+  "name": "llmw",
+  "version": "0.1.0",
+  "description": "Use your llmw planning wiki from the AI tool: the llmw skill and the llmw MCP server. Needs the llmw command (see the homepage).",
+  "author": {
+    "name": "jeongmisnu",
+    "url": "https://github.com/jeongmisnu"
+  },
+  "homepage": "https://jeongmisnu.github.io/llmw/",
+  "repository": "https://github.com/jeongmisnu/llmw",
+  "license": "MIT",
+  "keywords": ["wiki", "planning", "adr", "spec", "mcp"]
+}

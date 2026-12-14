@@ -102,6 +102,9 @@ func describeFile(rel string, mcp bool) string {
 	case ".grok/config.toml":
 		return T("Grok Build MCP server (Grok reads it in trusted folders)")
 	}
+	if strings.HasSuffix(rel, "/"+skillName+"/SKILL.md") {
+		return T("the llmw skill: the guide AI tools load when they work with the wiki")
+	}
 	if strings.HasSuffix(rel, "llmw/config") {
 		return T("llmw settings: where your wiki is")
 	}
@@ -287,6 +290,9 @@ func printInitSummary(e *Env, r initResult) {
 		parts := []string{T("instructions")}
 		if targetFor(a) != nil {
 			parts = append(parts, T("hooks"))
+		}
+		if d, ok := skillDirs[a]; ok && !refused(skillFileRel(d)) {
+			parts = append(parts, T("skill"))
 		}
 		if t := mcpTargetFor(a); r.mcp && t != nil && !refused(t.file) {
 			parts = append(parts, "MCP")

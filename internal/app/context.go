@@ -394,8 +394,12 @@ func cmdContext(e *Env) int {
 	asJSON := fs.Bool("json", false, "JSON")
 	hook := fs.Bool("hook", false, "세션 시작 훅용: 실패해도 빈 출력, 종료 0")
 	hookJSON := fs.Bool("hook-json", false, "--hook과 같되 Gemini CLI용 JSON (hookSpecificOutput.additionalContext)")
+	plugin := fs.Bool("plugin", false, "hook of the llmw plugin: stay quiet when the repository has its own llmw hooks")
 	if _, err := parse(fs, e.Args); err != nil {
 		return ExitUsage
+	}
+	if *plugin && pluginHookSkip(e) {
+		return ExitOK
 	}
 	if *hookJSON {
 		*hook = true

@@ -28,6 +28,7 @@ A small CLI that gives AI coding tools a memory of your plans and decisions.
 - [Images in documents](#images-in-documents)
 - [Hooks](#hooks)
 - [Using a local LLM](#using-a-local-llm)
+- [The llmw skill and plugin](#the-llmw-skill-and-plugin)
 - [Skills per document](#skills-per-document)
 - [Keeping plans out of AI memory](#keeping-plans-out-of-ai-memory)
 - [Safety for finished documents](#safety-for-finished-documents)
@@ -187,7 +188,7 @@ llmw init
 
 It asks a few questions, and Enter takes the default each time: where to make the wiki (`~/llm-wiki`), the project (named after the folder), the AI tools you use (Claude Code, Codex, Gemini CLI, Cursor, VS Code, Grok Build; the ones found on your computer are picked), and whether they should also use the wiki through MCP (`llmw mcp`). Then it lists every file it will write and asks before writing any. At the end it shows what you got: the wiki, the project, what each tool is connected with, and what to do next.
 
-In the repository it writes `.llmw-link`, an `llmw` block in `AGENTS.md`, `CLAUDE.md` / `GEMINI.md` pointers as needed, the session start hooks, the [skill reminder hooks](#skills-per-document), the [memory reminder hooks](#keeping-plans-out-of-ai-memory) and, with MCP, the `llmw` server in each tool's project settings (`.mcp.json`, `.codex/config.toml`, `.gemini/settings.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.grok/config.toml`). Existing content in those files is left alone, settings in your home folder are not changed, and `llmw unlink` removes it all again.
+In the repository it writes `.llmw-link`, an `llmw` block in `AGENTS.md`, `CLAUDE.md` / `GEMINI.md` pointers as needed, the session start hooks, the [skill reminder hooks](#skills-per-document), the [memory reminder hooks](#keeping-plans-out-of-ai-memory), [the llmw skill](#the-llmw-skill-and-plugin) (`SKILL.md`) and, with MCP, the `llmw` server in each tool's project settings (`.mcp.json`, `.codex/config.toml`, `.gemini/settings.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.grok/config.toml`). Existing content in those files is left alone, settings in your home folder are not changed, and `llmw unlink` removes it all again.
 
 **2. More repositories or wikis.** Run `llmw init` in each repository and pick a project by number, or type a new key. Without questions (for scripts and AI):
 
@@ -555,6 +556,35 @@ args = ["mcp", "--wiki", "/path/to/llm-wiki", "-p", "myapp"]
 If `llmw` is not on the app's `PATH`, write its full path as the command. Ask "What has been decided for this project?" to check: the model should call `llmw_context`.
 
 ---
+
+## The llmw skill and plugin
+
+Most AI coding tools now read the same skill format ([Agent Skills](https://agentskills.io), a folder with a `SKILL.md`). A skill costs about a hundred tokens until the task needs it; then the tool loads the whole text. llmw ships its guide (`llmw guide`) as such a skill, named `llmw`.
+
+**In the repository.** `llmw init` and `llmw link` write the skill where the tools you chose look for it:
+
+| File | Read by |
+| --- | --- |
+| `.claude/skills/llmw/SKILL.md` | Claude Code |
+| `.agents/skills/llmw/SKILL.md` | Codex, Cursor, Grok Build, Antigravity CLI (which replaced Gemini CLI) |
+| `.github/skills/llmw/SKILL.md` | VS Code with Copilot |
+
+Commit them with the rest. Like the `AGENTS.md` block, llmw rewrites a skill file only while it is exactly a version llmw wrote: `llmw upgrade` updates it (and writes it in repositories linked before llmw had skills), and leaves a file someone changed as it is. `llmw unlink` removes it. To put the skill somewhere else, such as your home folder, print it with `llmw guide --skill`.
+
+**As a plugin.** This repository is also a plugin marketplace. The `llmw` plugin bundles the skill, the [`llmw mcp`](#apps-without-a-shell-llmw-mcp) server and the [hooks](#hooks), so a tool gets all three in one install. It does not include the `llmw` program: [install llmw](#install) first, so that `llmw` is on your `PATH`.
+
+```sh
+# Claude Code
+claude plugin marketplace add jeongmisnu/llmw
+claude plugin install llmw@llmw
+
+# Codex
+codex plugin marketplace add jeongmisnu/llmw
+```
+
+The plugin finds the wiki and the project the same way llmw does (`.llmw-link`, then your default wiki). In a repository that already has llmw's own hooks from `llmw link`, the plugin's hooks stay quiet so nothing is said twice. The Codex plugin carries the skill and the MCP server; Codex hooks come from `llmw link`.
+
+Chat apps in a browser (claude.ai, ChatGPT) cannot reach a wiki on your computer, so the plugin does not cover them yet.
 
 ## Skills per document
 

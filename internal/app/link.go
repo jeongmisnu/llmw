@@ -204,7 +204,7 @@ func setHooks(e *Env, repo string, t hookTarget, inWiki, on bool) error {
 func init() {
 	register(command{name: "init", usage: "init | init --wiki [path]", summary: "connect a code repository to a wiki project (asks). --wiki makes a new wiki", v1: true, run: cmdInit})
 	register(command{name: "link", usage: "link <key> --agents claude,gpt,gemini,cursor,vscode,grok [--mcp | --no-mcp] [--path wiki-path]", summary: "init without questions (for AI and scripts)", v1: true, run: cmdLink})
-	register(command{name: "unlink", usage: "unlink", summary: "undo link (removes .llmw-link, the llmw block, hooks)", v1: true, run: cmdUnlink})
+	register(command{name: "unlink", usage: "unlink", summary: "undo link (removes .llmw-link, the llmw block, hooks, MCP settings, the llmw skill)", v1: true, run: cmdUnlink})
 }
 
 // AgentsBlock은 코드 저장소 AGENTS.md에 넣는 llmw 블록. 글은 위키 언어를 따른다 (content/<언어>/agents-block.md).
@@ -426,6 +426,8 @@ func linkRepo(e *Env, repo, key string, agents []string, path string, mcp *bool,
 			return fmt.Errorf("%s: %v", t.file, err)
 		}
 	}
+	// llmw 스킬 (SKILL.md): 고른 도구가 읽는 폴더에 쓰고, 이제 아무도 안 읽는 곳에서는 지운다 (SPEC-ai-skills).
+	linkSkills(e, repo, agents, oldAgents)
 	// MCP: 고른 도구에는 넣고, 예전에 넣었던 도구 중 빠진 것(또는 MCP를 끈 경우 전부)에서는 뺀다.
 	for _, a := range agents {
 		if t := mcpTargetFor(a); t != nil && mcpOn {
@@ -618,6 +620,7 @@ func cmdUnlink(e *Env) int {
 			e.note(err.Error())
 		}
 	}
+	unlinkSkills(e, repo)
 	return ExitOK
 }
 
