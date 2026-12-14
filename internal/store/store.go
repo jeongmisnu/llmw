@@ -212,8 +212,23 @@ func ImageMaxBytes(root string) int64 {
 	return mb << 20
 }
 
-// Tracked는 저장 대상 파일인지: .md 파일과 이미지, 숨은 폴더(.git·.llmw 등)와 macOS `._` 파일 제외.
+// DictFile은 범위 폴더 안 검색 사전 (위키 SPEC-search-dictionary). .llmw 안이지만 저장 기록 대상이다.
+const DictFile = ".llmw/dict.json"
+
+// isDict는 공통(<위키>/.llmw/dict.json) 또는 프로젝트(projects/<키>/.llmw/dict.json) 사전인지.
+func isDict(rel string) bool {
+	if rel == DictFile {
+		return true
+	}
+	p := strings.Split(rel, "/")
+	return len(p) == 4 && p[0] == "projects" && !strings.HasPrefix(p[1], ".") && p[2]+"/"+p[3] == DictFile
+}
+
+// Tracked는 저장 대상 파일인지: .md 파일과 이미지, 검색 사전. 숨은 폴더(.git·.llmw 등)와 macOS `._` 파일 제외.
 func Tracked(rel string) bool {
+	if isDict(rel) {
+		return true
+	}
 	if !strings.HasSuffix(rel, ".md") && ImageType(rel) == "" {
 		return false
 	}
@@ -235,14 +250,18 @@ func (s *Store) Scan() (map[string]string, error) {
 		if p == s.Root {
 			return nil
 		}
+		rel, _ := filepath.Rel(s.Root, p)
+		rel = filepath.ToSlash(rel)
 		if d.IsDir() {
-			if strings.HasPrefix(d.Name(), ".") {
+			// 숨은 폴더는 건너뛴다. 단 사전이 있는 .llmw (위키 루트, projects/<키>/) 는 dict.json만 본다
+			if strings.HasPrefix(d.Name(), ".") && !isDict(rel+"/dict.json") {
 				return filepath.SkipDir
+			}
+			if strings.HasSuffix("/"+filepath.ToSlash(filepath.Dir(rel)), "/.llmw") {
+				return filepath.SkipDir // .llmw/saves·objects 등은 보지 않는다
 			}
 			return nil
 		}
-		rel, _ := filepath.Rel(s.Root, p)
-		rel = filepath.ToSlash(rel)
 		if !d.Type().IsRegular() || !Tracked(rel) {
 			return nil
 		}

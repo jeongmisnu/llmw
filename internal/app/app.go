@@ -59,7 +59,7 @@ type Env struct {
 // init은 질문을 기다리는 동안 다른 AI를 막지 않도록 빼고, 그 안의 link·project add도 open에서 잡지 않는다.
 var writeCommands = map[string]bool{"new": true, "note": true, "set": true, "supersede": true, "answer": true,
 	"fix": true, "attach": true, "move": true, "renumber": true, "revert": true, "ack": true, "restore": true,
-	"import": true, "import-git": true, "index": true, "save": true, "project": true, "link": true, "upgrade": true}
+	"import": true, "import-git": true, "index": true, "save": true, "project": true, "link": true, "upgrade": true, "dict": true}
 
 // wikiLock은 명령 하나가 잡은 쓰기 잠금. Env를 복사해도 같은 잠금을 쓴다.
 type wikiLock struct {

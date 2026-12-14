@@ -263,6 +263,7 @@ Searches the current project and common (every scope when the current scope is c
 First IDs, titles and one-line summaries, then body lines that contain every word, as
 "<ID>:<line> [<heading>] <line>". A word in the document's ID or title need not be on the line.
 Item IDs defined with a name, like "fruit.apple Apple", also match that name.
+Same words in the search dictionary (llmw dict) match too; LLMW_DICT_OFF=1 turns that off.
 Lines are grouped by document, best documents first; each document shows 3 lines first and
 says how many more it has. Line numbers count from the top of the file, front matter included,
 so llmw path and sed -n open them directly.
@@ -271,6 +272,29 @@ Examples:
   llmw find login
   llmw find ADR-0003
   llmw find apple color
+
+== dict
+llmw dict — the search dictionary
+
+Usage:
+  llmw dict [<word>]
+  llmw dict add <word> <same word>... [--item ID]...
+
+Options:
+  --item ID   item ID the word stands for (power.* matches the start); repeatable
+
+Each scope has one dictionary, kept by llmw in .llmw/dict.json (common at the wiki root,
+a project under projects/<key>/). Do not edit it by hand: llmw save stops if you do.
+find also searches for every same word of a word in the current project and common
+dictionaries; a project's entry wins over common for the same word.
+When a search missed and another word found it, add the first word:
+  llmw dict add <word in the documents> "<word you searched>"
+Then llmw save.
+
+Examples:
+  llmw dict
+  llmw dict add step tick
+  llmw dict add meeting sync --item q.meeting
 
 == show
 llmw show — show a document's front matter and first section
