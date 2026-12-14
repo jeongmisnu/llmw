@@ -160,6 +160,20 @@ go install github.com/jeongmisnu/llmw/cmd/llmw@latest
 cd ~/code/myapp && llmw upgrade   # once in each linked repository
 ```
 
+
+### Picking a version
+
+`llmw` never updates itself. To see the published versions and switch between them yourself:
+
+```sh
+llmw versions                  # date, beta or not, the one in use (*), and whether each works with this wiki
+llmw use v0.1.0-beta.2         # download it, check it against SHA256SUMS, put it in place of this llmw
+llmw use --previous            # go back to the version you had before the last switch
+llmw use v0.1.0-beta.2 --pin   # stay on it: new versions are not announced (llmw use --unpin to undo)
+```
+
+`llmw use` keeps the llmw it replaces in `~/.config/llmw/previous` (one only) and refuses a version that knows an older wiki format than your wiki uses. Afterwards it shows what `llmw upgrade --dry-run` would change; after going back to an older version, the newer `AGENTS.md` text is reported as edited and left alone, which is expected. Versions before v0.1.0-beta.3 have no `llmw use`, so after switching to one it prints the copy command that brings the kept version back. A pin is the line `pin: v0.1.0-beta.2` in `~/.config/llmw/config`; while it is there, `llmw versions` and the viewer's settings page do not announce new versions. With Homebrew or `go install`, `llmw use` does not replace the program and prints the command for that tool instead (`brew upgrade llmw`, `brew pin llmw`, `go install ...@v0.1.0-beta.2`). Run it in a terminal; it is not available through MCP.
+
 ### Windows
 
 `llmw` runs on Windows 10 and 11 (x64; an ARM64 build is included too) in PowerShell, Command Prompt and Git Bash.
@@ -331,6 +345,8 @@ my-wiki/
 | `llmw link <key> --agents claude,gpt,gemini,cursor,vscode,grok [--mcp]` | Non-interactive `init` |
 | `llmw unlink` | Undo `link` |
 | `llmw upgrade [--dry-run] [--show]` | After updating llmw, update the `llmw` text in `AGENTS.md` (unless someone edited it) and the llmw hooks ([Updating llmw](#updating-llmw)) |
+| `llmw versions [--all]` | The published llmw versions, the one in use, and which work with this wiki ([Picking a version](#picking-a-version)) |
+| `llmw use <version> \| --previous \| --unpin` | Switch llmw to another published version or back to the previous one; `--pin` stays on it |
 | `llmw serve [--open]` | Read-only web viewer (below) |
 | `llmw theme [<preset>] [--mode m] [--set k=v]` | Show or change the viewer theme (saved in your user config) |
 

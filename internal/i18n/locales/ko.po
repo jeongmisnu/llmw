@@ -1979,8 +1979,8 @@ msgstr "릴리스 노트와 내려받기"
 msgid "Reads the list of published llmw releases from GitHub. Nothing from the wiki is sent."
 msgstr "GitHub에서 공개된 llmw 릴리스 목록을 읽어요. 위키 내용은 보내지 않아요."
 
-msgid "Download the new llmw for this computer from the release page and put it in place of the old one:"
-msgstr "릴리스 페이지에서 이 컴퓨터에 맞는 새 llmw를 받아 옛 llmw 자리에 넣어요:"
+msgid "Or download the new llmw for this computer from the release page and put it in place of the old one:"
+msgstr "또는 릴리스 페이지에서 이 컴퓨터에 맞는 새 llmw를 받아 옛 llmw 자리에 넣어요:"
 
 msgid "%s: %s is cut at ' #' (the rest is read as a comment) → llmw set %s %s=\"%s %s\""
 msgstr "%s: %s가 ' #'에서 잘립니다 (뒷부분은 주석으로 읽힘) → llmw set %s %s=\"%s %s\""
@@ -2297,3 +2297,160 @@ msgstr "~ %s: llmw 스킬을 쓸 예정 (--dry-run)\n"
 
 msgid "~ %s: wrote the llmw skill\n"
 msgstr "~ %s: llmw 스킬을 씀\n"
+
+# llmw versions, llmw use (SPEC-llmw-versions)
+msgid "  another version:       brew uninstall llmw, then install it with LLMW_VERSION=%s (see the README)\n"
+msgstr "  다른 판:          brew uninstall llmw 뒤 LLMW_VERSION=%s로 설치 (README 참고)\n"
+
+msgid "  newest version:        brew upgrade llmw"
+msgstr "  가장 새 판:       brew upgrade llmw"
+
+msgid "  stay on this version:  brew pin llmw"
+msgstr "  지금 판에 머물기:  brew pin llmw"
+
+msgid "  … %d older (--all)\n"
+msgstr "  … 더 옛 판 %d개 (--all)\n"
+
+msgid "%s does not check the wiki format, so it may change a wiki made by a newer llmw. Add --yes to switch anyway"
+msgstr "%s는 위키 형식을 검사하지 않아서 더 새 llmw가 만든 위키를 바꿀 수 있어요. 그래도 바꾸려면 --yes를 붙이세요"
+
+msgid "%s knows wiki format %d, but this wiki uses format %d. It would not be able to change this wiki, so nothing was changed"
+msgstr "%s는 위키 형식 %d까지 아는데 이 위키는 형식 %d예요. 이 위키를 바꿀 수 없으므로 아무것도 바꾸지 않았어요"
+
+msgid "An older llmw does not know the newer AGENTS.md text, so it reports that text as edited and leaves it as it is. That is expected."
+msgstr "옛 llmw는 새 AGENTS.md 안내를 모르므로 \"손댄 글\"로 보고 그대로 둬요. 정상이에요."
+
+msgid "This llmw is a development or test build, not one of the published versions."
+msgstr "이 llmw는 개발·시험용 판이라 공개된 판 목록에 없어요."
+
+msgid "This llmw was installed with Homebrew (%s), so llmw does not replace it: Homebrew would lose track of it.\n"
+msgstr "이 llmw는 Homebrew로 설치했어요(%s). Homebrew 기록과 어긋나지 않게 llmw가 직접 바꾸지 않아요.\n"
+
+msgid "This llmw was installed with go install (%s), so llmw does not replace it. Run:\n"
+msgstr "이 llmw는 go install로 설치했어요(%s). llmw가 직접 바꾸지 않으니 이렇게 실행하세요:\n"
+
+msgid "\nWhat `llmw upgrade` would change now (--dry-run):"
+msgstr "\n지금 `llmw upgrade`가 바꿀 것 (--dry-run):"
+
+msgid "already using %s\n"
+msgstr "이미 %s을 쓰고 있어요\n"
+
+msgid "beta"
+msgstr "베타"
+
+msgid "cannot change this wiki (wiki format %d is newer)"
+msgstr "이 위키를 바꿀 수 없음 (위키 형식 %d가 더 새로움)"
+
+msgid "could not read the list of versions (%v). Check your internet connection and try again\n"
+msgstr "판 목록을 못 읽었어요 (%v). 인터넷 연결을 확인하고 다시 해 보세요\n"
+
+msgid "could not read the list of versions: %v"
+msgstr "판 목록을 못 읽었어요: %v"
+
+msgid "could not replace %s: %v (nothing was changed)"
+msgstr "%s을 바꾸지 못했어요: %v (아무것도 바꾸지 않았어요)"
+
+msgid "downloading %s (%s) …\n"
+msgstr "%s 받는 중 (%s) …\n"
+
+msgid "error: %q is not a version such as v0.1.0-beta.2 (see `llmw versions`)\n"
+msgstr "오류: %q는 v0.1.0-beta.2 같은 판 이름이 아니에요 (`llmw versions` 참고)\n"
+
+msgid "error: --unpin takes no version"
+msgstr "오류: --unpin에는 판을 주지 않아요"
+
+msgid "error: give one version (see `llmw versions`), or --previous"
+msgstr "오류: 판 하나(`llmw versions` 참고)나 --previous를 주세요"
+
+msgid "in use"
+msgstr "지금 쓰는 판"
+
+msgid "installed with Homebrew: %s"
+msgstr "Homebrew로 설치: %s"
+
+msgid "installed with go install: %s"
+msgstr "go install로 설치: %s"
+
+msgid "list the published llmw versions: date, beta, the one in use, and whether it works with this wiki"
+msgstr "공개된 llmw 판 목록: 날짜, 베타 여부, 지금 쓰는 판, 이 위키와 맞는지"
+
+msgid "llmw cannot tell which wiki format %s reads. Add --yes to switch anyway"
+msgstr "%s가 어느 위키 형식을 읽는지 알 수 없어요. 그래도 바꾸려면 --yes를 붙이세요"
+
+msgid "llmw in use: %s (%s)\n"
+msgstr "지금 쓰는 llmw: %s (%s)\n"
+
+msgid "llmw is pinned to %s. Add --force to switch anyway, or `llmw use --unpin` first"
+msgstr "llmw가 %s로 고정돼 있어요. 그래도 바꾸려면 --force를 붙이거나 먼저 `llmw use --unpin`을 하세요"
+
+msgid "new"
+msgstr "새 판"
+
+msgid "no previous version is kept. `llmw use <version>` keeps the one it replaces"
+msgstr "남겨 둔 바로 전 판이 없어요. `llmw use <판>`이 바꾸기 전 판을 남겨요"
+
+msgid "no published version %s. See `llmw versions`"
+msgstr "공개된 판 %s이 없어요. `llmw versions`를 보세요"
+
+msgid "no published versions yet"
+msgstr "아직 공개된 판이 없어요"
+
+msgid "no version is pinned"
+msgstr "고정된 판이 없어요"
+
+msgid "now using %s (%s). The version before, %s, is kept: `llmw use --previous` goes back\n"
+msgstr "이제 %s을 써요 (%s). 바꾸기 전 판 %s은 남겨 뒀어요: `llmw use --previous`로 되돌려요\n"
+
+msgid "pinned to %s in %s: new versions are not announced\n"
+msgstr "%s로 고정했어요 (%s). 새 판을 알리지 않아요\n"
+
+msgid "pinned to %s: new versions are not announced (`llmw use --unpin` to undo)\n"
+msgstr "%s로 고정: 새 판을 알리지 않아요 (풀기: `llmw use --unpin`)\n"
+
+msgid "pinned"
+msgstr "고정"
+
+msgid "previous version kept: %s (`llmw use --previous` goes back)\n"
+msgstr "남겨 둔 바로 전 판: %s (`llmw use --previous`로 되돌려요)\n"
+
+msgid "reads wiki format %d"
+msgstr "위키 형식 %d까지 읽음"
+
+msgid "stable"
+msgstr "정식"
+
+msgid "switch this llmw to another published version, or back to the previous one (run it in a terminal)"
+msgstr "llmw를 다른 공개 판으로 바꾸기, 바로 전 판으로 되돌리기 (터미널에서 실행)"
+
+msgid "switch: llmw use <version>   go back: llmw use --previous   release notes: %s\n"
+msgstr "바꾸기: llmw use <판>   되돌리기: llmw use --previous   릴리스 노트: %s\n"
+
+msgid "unknown location"
+msgstr "위치 모름"
+
+msgid "unpinned (%s). New versions are announced again\n"
+msgstr "판 고정을 풀었어요 (%s). 새 판을 다시 알려요\n"
+
+msgid "use <version> [--pin] [--force] [--yes] | use --previous | use --unpin"
+msgstr "use <판> [--pin] [--force] [--yes] | use --previous | use --unpin"
+
+msgid "versions [--all]"
+msgstr "versions [--all]"
+
+msgid "works with this wiki (no format check)"
+msgstr "이 위키와 맞음 (형식 검사 없음)"
+
+msgid "works with this wiki"
+msgstr "이 위키와 맞음"
+
+msgid "works with this wiki: unknown"
+msgstr "이 위키와 맞는지 모름"
+
+msgid "See the published versions, then switch to one in a terminal (llmw use --previous goes back):"
+msgstr "공개된 판을 보고 터미널에서 원하는 판으로 바꿔요 (llmw use --previous로 되돌려요):"
+
+msgid "llmw is pinned to %s, so new versions are not shown. To unpin, run in a terminal:"
+msgstr "llmw가 %s로 고정돼 있어 새 판을 알리지 않아요. 풀려면 터미널에서 실행하세요:"
+
+msgid "now using %s (%s). It has no `llmw use`, so to come back copy the kept version over it:\n  %s\n"
+msgstr "이제 %s을 써요 (%s). 이 판에는 `llmw use`가 없으니, 돌아오려면 남겨 둔 판을 복사하세요:\n  %s\n"

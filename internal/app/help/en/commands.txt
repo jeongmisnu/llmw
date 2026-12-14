@@ -102,6 +102,67 @@ Examples:
   llmw upgrade
   llmw upgrade --show
 
+== versions
+llmw versions — list the published llmw versions
+
+Usage:
+  llmw versions [--all]
+
+Options:
+  --all   show every published version (default: the last 10)
+
+Reads the list of releases from GitHub (nothing from the wiki is sent) and shows, for each
+version: its date, whether it is a beta, the one in use (*), the newest one you could switch
+to, and whether it works with this wiki. A version that knows an older wiki format than this
+wiki uses cannot change this wiki. Without internet, it shows the version in use and says the
+list could not be read (exit code 0). It also shows the pin and the previous version kept by
+llmw use.
+
+Examples:
+  llmw versions
+  llmw versions --all
+
+== use
+llmw use — switch llmw to another published version
+
+Usage:
+  llmw use <version> [--pin] [--force] [--yes]
+  llmw use --previous
+  llmw use --unpin
+
+Options:
+  --previous   go back to the version kept before the last switch (run it again to swap back)
+  --pin        after switching, pin this version: new versions are not announced
+  --unpin      remove the pin
+  --force      switch even though another version is pinned
+  --yes        switch to a version that does not check the wiki format, or whose format is unknown
+
+Downloads the version for this computer from its GitHub release, checks it against SHA256SUMS
+and puts it in place of this llmw. The llmw it replaces is kept in ~/.config/llmw/previous
+(one only). Nothing changes when the download or the check fails, or when the version knows an
+older wiki format than this wiki uses. Then it shows what llmw upgrade --dry-run would change.
+After going back to an older version, the newer AGENTS.md text is reported as edited and left
+as it is: that is expected.
+Versions before v0.1.0-beta.3 have no llmw use; after switching to one, llmw use prints the
+copy command that brings the kept version back.
+
+The pin is a line in your user settings (~/.config/llmw/config):
+  pin: v0.1.0-beta.2
+While pinned, llmw versions and the viewer's settings page do not announce new versions, and
+llmw use switches to another version only with --force. llmw never updates itself.
+
+llmw installed with Homebrew or go install is not replaced, so those tools keep track of it.
+llmw use prints the command to use instead (brew upgrade llmw, brew pin llmw, or
+go install github.com/jeongmisnu/llmw/cmd/llmw@<version>).
+
+Run it in a terminal: it is not available through MCP.
+
+Examples:
+  llmw use v0.1.0-beta.2
+  llmw use v0.1.0-beta.2 --pin
+  llmw use --previous
+  llmw use --unpin
+
 == where
 llmw where — show the wiki, project and language llmw uses
 
@@ -547,7 +608,7 @@ the same name, so the model works with the wiki exactly like an AI tool with a s
 The same guards hold: a finished document changes only with the user's own words in
 approved (--approved). Not available: serve and mcp itself, --wiki (one server, one wiki),
 and the commands that change settings outside the wiki, which the user runs in a terminal:
-init, link, unlink, upgrade, theme.
+init, link, unlink, upgrade, theme, use.
 
 In a linked repository, llmw init (or llmw link --mcp) writes the settings for Claude Code,
 Codex, Gemini CLI, Cursor, VS Code and Grok Build. For other apps, add it yourself.

@@ -130,8 +130,8 @@ var mcpNotOffered = map[string]bool{"mcp": true, "serve": true}
 
 // mcpUserOnly are commands the user runs: they write outside the wiki (the code repository's
 // AI tool settings, hooks and instructions, or the user's own settings file), where no
-// --approved guard applies.
-var mcpUserOnly = map[string]bool{"init": true, "link": true, "unlink": true, "upgrade": true, "theme": true}
+// --approved guard applies. use replaces the llmw program itself.
+var mcpUserOnly = map[string]bool{"init": true, "link": true, "unlink": true, "upgrade": true, "theme": true, "use": true}
 
 // mcpCommand finds the command word in llmw_run's args, past the global options, and says
 // whether the args pick another wiki with --wiki. Words after "--" are values.
