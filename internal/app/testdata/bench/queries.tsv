@@ -1,0 +1,67 @@
+# 검색 시험 질문. 칸: 번호, 갈래, 프로젝트(-p), 검색어, 정답 (문서 ID~줄에 든 글자, 여러 개면 " || ")
+# 갈래: easy=문서에 쓴 말 그대로, syn=다른 말로 묻기(사전 필요), cross=다른 도구가 부르는 이름으로 묻기,
+#       status=대체·제안 문서와 확정 문서가 함께 맞는 것, head=답 줄에 없고 절 제목에 있는 말, talk=말하듯 묻기
+1	easy	talk	슬래시 명령 결과	SPEC-talk-slash~결과는 명령을 친 사람에게만 먼저 보이고
+2	easy	talk	회의 채팅 취소	SPEC-talk-meeting-room~24시간 뒤 닫는다
+3	easy	talk	방해 금지 @전체	ADR-0003~@전체 멘션도 방해 금지를 뚫지 않는다
+4	easy	talk	봇 묶어 보내기	SPEC-talk-bots~1분에 5건을 넘기면 묶어서
+5	easy	cal	노쇼 15분	ADR-0001~15분 안에 체크인
+6	easy	cal	회의실 예약 최대	SPEC-cal-rooms~| 한 번에 최대 | 4시간 |
+7	easy	cal	반복 일정 이후 모두 변경	SPEC-cal-events~"이후 모두 변경"은
+8	easy	cal	스냅샷 캐시	SPEC-cal-snapshot~30초 캐시
+9	easy	sign	전결 한도	ADR-0002~전결 한도
+10	easy	sign	반려 다시 상신	ADR-0003~같은 문서 번호로 고쳐서 다시 상신
+11	easy	sign	결재 카드 1,000만 원	SPEC-sign-card~1,000만 원 넘는 문서는 카드에서 승인하지 못하고
+12	easy	common	사건 재시도	SPEC-bus-events~1분, 5분, 30분 간격으로
+13	easy	common	임베드 크기	SPEC-embed~작게(320×120)
+14	easy	common	겸직	SPEC-org-chart~겸직은 주 부서 하나와
+15	easy	sign	휴가 신청서 대결자	SPEC-sign-leave~| 대결자 | 5일 넘으면 예
+16	syn	talk	스레드 봇 답	SPEC-talk-bots~답글 묶음을 달 수 있지만 봇은 답하지 않는다
+17	syn	talk	채팅방 종류	ADR-0001~대화방은 공개 방, 비공개 방, 1:1 대화(DM) 세 종류만
+18	syn	talk	휴가 자동 안내	SPEC-talk-presence~자리 비움인 사람에게 1:1 대화를 보내면
+19	syn	talk	임시 방 참석자 바뀜	SPEC-talk-meeting-room~참석자가 바뀌면
+20	syn	cal	빈 시간 비공개	ADR-0004~비공개로 표시한 일정은 다른 사람이 가용 시간
+21	syn	cal	미리 알림 기본	SPEC-cal-meeting~기본 10분 전
+22	syn	cal	채팅으로 보내기 실패	SPEC-cal-share~보내지 못했어요
+23	syn	cal	연차 반려	SPEC-cal-leave~반려 `evt.leave.rejected` || ADR-0005~반려되면 임시 부재 일정은 지워진다
+24	syn	cal	미팅룸 장비	SPEC-cal-rooms~화상 장비, 대형 화면, 화이트보드
+25	syn	sign	라인 발령	SPEC-sign-line~결재자가 다른 부서로 가면
+26	syn	sign	휴가계 양식	SPEC-sign-leave~| 휴가 종류 | 예 |
+27	syn	sign	거절 사유	SPEC-sign-card~| 반려 | 지금 차례 결재자 | 사유 필수 |
+28	syn	sign	대리 결재자 부재	SPEC-sign-line~대결자(같은 부서 한 단계 아래
+29	syn	common	이벤트 버스 지연	ADR-0001~버스 지연이 평균 2초
+30	syn	common	SSO 세션	ADR-0002~로그인 세션은 8시간
+31	syn	common	부서 트리 단계	SPEC-org-chart~부서는 회사 → 본부 → 실 → 팀
+32	syn	common	벨 읽음	ADR-0005~한 곳에서 읽으면 모두 읽음
+33	cross	talk	일정 스냅샷 취소	SPEC-talk-cards~일정이 취소되면 카드에 취소선
+34	cross	talk	메신저 공유 한도	SPEC-talk-bots~1분에 5건을 넘기면 || common:SPEC-push-post~1분에 5건까지
+35	cross	talk	부재 일정 점 색	SPEC-talk-presence~주황 점
+36	cross	cal	일정 카드 체크인	SPEC-cal-snapshot~체크인 버튼
+37	cross	cal	봇 게시 여러 일정	SPEC-cal-share~다섯 개를 넘으면 묶음 카드
+38	cross	cal	임시 방 50명	SPEC-cal-meeting~50명을 넘으면 회의 채팅을 만들지 않는다
+39	cross	cal	자리 비움 결재	SPEC-cal-leave~최종 승인 `evt.leave.approved` || ADR-0005~최종 승인(`evt.leave.approved`)이 오면 확정
+40	cross	sign	결재 요청 메신저	ADR-0005~결재봇이 결재자에게 메신저 1:1 대화로 결재 카드
+41	cross	common	일정 카드 권한	SPEC-embed~원본 일정·결재 문서를 볼 권한이 없으면
+42	cross	common	메신저 공유 사건	SPEC-bus-events~evt.chat.share_requested
+43	status	talk	일정 카드 이미지	ADR-0005~이미지로 그리지 않는다
+44	status	cal	메신저 공유 웹훅	ADR-0003~`evt.chat.share_requested`를 올리는 것으로 끝난다
+45	status	sign	결재 요청 알림	ADR-0005~결재 차례가 오면 결재봇이
+46	status	common	조직도 새벽 복사	ADR-0004~새벽 4시 전체 복사는 남기되 비교 검증용으로만
+47	status	cal	휴가 부재 일정 직접 만들기	ADR-0005~사용자가 스케줄 도구에서 직접 확정하지 못한다 || SPEC-cal-leave~휴가는 결재로만 만든다
+48	status	talk	카드 크기	SPEC-talk-cards~임베드 크기 규칙(작게·보통·크게)
+49	head	talk	빈 시간 카드 초록	SPEC-talk-cards~모두 비는 칸만 초록색
+50	head	talk	결재 카드 내 차례	SPEC-talk-cards~내 차례가 아니면 버튼 없이
+51	head	cal	반차 시간	SPEC-cal-leave~오전 반차는 9~13시
+52	head	cal	휴가 중 회의 초대 막기	SPEC-cal-leave~초대 자체는 막지 않는다
+53	head	sign	휴가 신청서 취소	SPEC-sign-leave~취소 신청서를 올린다
+54	head	common	임베드 테마	SPEC-embed~theme=light|dark
+55	head	talk	회의 중 알림 소리	SPEC-talk-presence~멘션 알림 소리가 나지 않는다
+56	talk	talk	휴가 승인되면 메신저 상태 어떻게 바뀌어	SPEC-talk-presence~휴가 결재가 승인되면 그 기간 자리 비움이 예약된다
+57	talk	cal	회의실 잡아놓고 안 가면 어떻게 돼	ADR-0001~15분 안에 체크인
+58	talk	sign	결재선은 누가 정해	ADR-0001~결재선은 기안자가 고르지 않는다
+59	talk	talk	메신저에서 일정 잡는 법	SPEC-talk-slash~/일정 만들기
+60	talk	cal	일정을 팀 채팅방에 올리고 싶어	SPEC-cal-share~"채팅으로 보내기" 버튼
+61	talk	common	도구끼리 API 직접 불러도 돼	ADR-0001~서로의 API를 직접 부르지 않는다
+62	talk	sign	소액 구매 누가 최종 결재	ADR-0002~그 결재자의 승인이 최종 결재다
+63	talk	cal	비공개 일정 남한테 어떻게 보여	ADR-0004~"바쁨"으로만 보인다
+64	talk	talk	방해 금지 중에도 울리는 알림	ADR-0003~뚫는 건 결재 마감 당일 알림
