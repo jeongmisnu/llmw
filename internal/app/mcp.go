@@ -128,6 +128,42 @@ func withApproval(out []string, a map[string]any) ([]string, error) {
 // the terminal, or would start a second server.
 var mcpNotOffered = map[string]bool{"mcp": true, "serve": true}
 
+// mcpUserOnly are commands the user runs: they write outside the wiki (the code repository's
+// AI tool settings, hooks and instructions, or the user's own settings file), where no
+// --approved guard applies.
+var mcpUserOnly = map[string]bool{"init": true, "link": true, "unlink": true, "upgrade": true, "theme": true}
+
+// mcpCommand finds the command word in llmw_run's args, past the global options, and says
+// whether the args pick another wiki with --wiki. Words after "--" are values.
+func mcpCommand(args []string) (cmd string, otherWiki bool) {
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		if a == "--" {
+			break
+		}
+		name, _, hasValue := strings.Cut(a, "=")
+		switch name {
+		case "--wiki", "-wiki":
+			otherWiki = true
+			if !hasValue {
+				i++
+			}
+			continue
+		case "-p", "--project", "-project", "--lang", "-lang":
+			if !hasValue {
+				i++
+			}
+			continue
+		case "--no-color", "-no-color":
+			continue
+		}
+		if cmd == "" {
+			cmd = a
+		}
+	}
+	return cmd, otherWiki
+}
+
 // mcpReadCommands are what llmw_run may run with --read-only.
 var mcpReadCommands = map[string]bool{"where": true, "ls": true, "find": true, "show": true, "path": true,
 	"log": true, "context": true, "status": true, "guide": true, "skill": true, "memory": true, "check": true,
@@ -344,8 +380,15 @@ var mcpTools = []mcpTool{
 			if args[0] == "llmw" {
 				args = args[1:]
 			}
-			if len(args) == 0 || mcpNotOffered[args[0]] {
+			cmd, otherWiki := mcpCommand(args)
+			if len(args) == 0 || mcpNotOffered[cmd] {
 				return nil, fmt.Errorf("not available through MCP: llmw %s", strings.Join(args, " "))
+			}
+			if mcpUserOnly[cmd] {
+				return nil, fmt.Errorf("not available through MCP: llmw %s changes settings outside the wiki (code repository, AI tools or user settings). Ask the user to run it in a terminal", cmd)
+			}
+			if otherWiki {
+				return nil, fmt.Errorf("not available through MCP: --wiki. This server serves one wiki; the user starts another server for another wiki")
 			}
 			return args, nil
 		}},
@@ -492,8 +535,13 @@ func (s *mcpServer) call(t mcpTool, a map[string]any) map[string]any {
 	if err != nil {
 		return mcpText(err.Error(), true)
 	}
-	if s.readOnly && t.Name == "llmw_run" && !mcpReadCommands[args[0]] {
-		return mcpText("read-only: llmw "+args[0]+" is not available (the server was started with --read-only)", true)
+	if s.readOnly && t.Name == "llmw_run" {
+		if cmd, _ := mcpCommand(args); !mcpReadCommands[cmd] {
+			if cmd == "" {
+				cmd = args[0]
+			}
+			return mcpText("read-only: llmw "+cmd+" is not available (the server was started with --read-only)", true)
+		}
 	}
 	var full []string
 	if s.global.Wiki != "" {

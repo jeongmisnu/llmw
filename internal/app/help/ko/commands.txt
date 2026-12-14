@@ -507,8 +507,9 @@ llmw mcp — MCP 서버: 로컬 모델을 쓰는 앱이 위키를 쓰게
 llmw_note, llmw_new, llmw_set, llmw_fix, llmw_save (쓰기), 그 밖의 모든 명령(supersede,
 answer, move, log, history 등)을 실행하는 llmw_run. 각 도구는 같은 이름의 llmw 명령을
 실행하므로 모델은 셸이 있는 AI 도구와 똑같이 위키를 다룹니다. 안전장치도 같습니다:
-끝맺은 문서는 사용자 말 원문(approved, --approved)이 있어야 바뀝니다. serve와 mcp
-자신만 쓸 수 없습니다.
+끝맺은 문서는 사용자 말 원문(approved, --approved)이 있어야 바뀝니다. 쓸 수 없는 것: serve와
+mcp 자신, --wiki(서버 하나에 위키 하나), 위키 밖 설정을 바꾸는 명령(사용자가 터미널에서
+실행): init, link, unlink, upgrade, theme.
 
 연결한 저장소에서는 llmw init(또는 llmw link --mcp)이 Claude Code, Codex, Gemini CLI,
 Cursor, VS Code, Grok Build의 설정을 써 줍니다. 다른 앱은 직접 넣으세요.

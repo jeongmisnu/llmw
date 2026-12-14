@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strings"
 
@@ -453,13 +454,43 @@ func linkRepo(e *Env, repo, key string, agents []string, path string, mcp *bool,
 	if cfgWiki != "" {
 		cfg := userConfigFile()
 		if _, err := os.Stat(cfg); os.IsNotExist(err) {
-			home, _ := os.UserHomeDir()
-			if err := writeIfChanged(e, home, cfg, T("# llmw default wiki (step 4 of finding a wiki)\n")+"wiki: "+cfgWiki+"\n"); err != nil {
-				return err
+			// Without --wiki or LLMW_ROOT, which wiki would llmw (and so the hooks) find here?
+			// Only when none, the wiki becomes the default. When another one is found, the user
+			// setting is left alone: writing it would switch every other folder to this wiki.
+			other, ferr := locate.Find(locate.Options{Cwd: repo, Getenv: func(k string) string {
+				if k == locate.EnvRoot {
+					return ""
+				}
+				return os.Getenv(k)
+			}})
+			switch {
+			case ferr == nil && samePath(other.Root, cfgWiki):
+			case ferr == nil:
+				e.note(fmt.Sprintf(T("note: without --wiki, llmw finds another wiki from this folder (%s), so AI tools here will use that one. Your default wiki was not changed. To use %s here, link again with --path %s"), other.Root, cfgWiki, cfgWiki))
+			default:
+				home, _ := os.UserHomeDir()
+				if err := writeIfChanged(e, home, cfg, T("# llmw default wiki (step 4 of finding a wiki)\n")+"wiki: "+cfgWiki+"\n"); err != nil {
+					return err
+				}
+				e.note(fmt.Sprintf(T("note: %s is now your default wiki (%s), so AI tools find it without --wiki"), cfgWiki, cfg))
 			}
 		}
 	}
 	return nil
+}
+
+// samePath reports whether two folder paths name the same folder.
+func samePath(a, b string) bool {
+	if ea, err := filepath.EvalSymlinks(a); err == nil {
+		a = ea
+	}
+	if eb, err := filepath.EvalSymlinks(b); err == nil {
+		b = eb
+	}
+	if runtime.GOOS == "windows" {
+		return strings.EqualFold(filepath.Clean(a), filepath.Clean(b))
+	}
+	return filepath.Clean(a) == filepath.Clean(b)
 }
 
 // userConfigFile은 사용자 설정 파일 (~/.config/llmw/config, XDG_CONFIG_HOME).

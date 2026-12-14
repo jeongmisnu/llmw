@@ -521,7 +521,9 @@ llmw_note, llmw_new, llmw_set, llmw_fix, llmw_save (writing) and llmw_run, which
 other command (supersede, answer, move, log, history...). Each one runs the llmw command of
 the same name, so the model works with the wiki exactly like an AI tool with a shell.
 The same guards hold: a finished document changes only with the user's own words in
-approved (--approved). Only serve and mcp itself are not available.
+approved (--approved). Not available: serve and mcp itself, --wiki (one server, one wiki),
+and the commands that change settings outside the wiki, which the user runs in a terminal:
+init, link, unlink, upgrade, theme.
 
 In a linked repository, llmw init (or llmw link --mcp) writes the settings for Claude Code,
 Codex, Gemini CLI, Cursor, VS Code and Grok Build. For other apps, add it yourself.
