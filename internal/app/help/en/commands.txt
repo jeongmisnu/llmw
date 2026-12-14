@@ -9,7 +9,7 @@ Usage:
 The first time, llmw init alone is enough:
   1. no wiki yet: asks where to make one (Enter: ~/llm-wiki)
   2. the project: a number, a key, or Enter for a new project named after the folder
-  3. the AI tools you use: Claude Code, Codex, Gemini CLI, Cursor, VS Code.
+  3. the AI tools you use: Claude Code, Codex, Gemini CLI, Cursor, VS Code, Grok Build.
      The ones found on this computer are the default
   4. whether those tools should also use the wiki through MCP (llmw mcp)
   5. the list of files it will write, and "Go ahead?". No: nothing changes
@@ -21,15 +21,19 @@ Connecting creates these in the code repository:
   - session start hooks, skill reminder hooks and memory reminder hooks for the AI tools you chose
     (Claude Code, Codex, Gemini CLI). See llmw help memory
   - the llmw skill (SKILL.md), the guide an AI tool loads only when it works with the wiki:
-    .claude/skills/llmw (Claude Code), .agents/skills/llmw (Codex, Cursor, Gemini CLI's successor
-    Antigravity CLI), .github/skills/llmw (VS Code with Copilot). See llmw guide --skill
+    .claude/skills/llmw (Claude Code), .agents/skills/llmw (Codex, Cursor, Grok Build, Gemini CLI's
+    successor Antigravity CLI), .github/skills/llmw (VS Code with Copilot). See llmw guide --skill
   - with MCP: the llmw server in .mcp.json (Claude Code), .codex/config.toml (Codex),
-    .gemini/settings.json (Gemini CLI), .cursor/mcp.json (Cursor), .vscode/mcp.json (VS Code)
+    .gemini/settings.json (Gemini CLI), .cursor/mcp.json (Cursor), .vscode/mcp.json (VS Code),
+    .grok/config.toml (Grok Build)
 Existing content in those files is left alone. Settings in your home folder are not changed.
 llmw unlink undoes it.
 
 Codex runs the hooks only after you trust them inside Codex with /hooks (again after they change),
 and reads .codex/config.toml only in a project you trust.
+Grok Build reads AGENTS.md and .grok/config.toml. It starts the llmw server only after you trust
+the folder once with /hooks-trust. It gets no llmw hooks: Grok does not pass a session start
+hook's output to the model, so it reaches the wiki through MCP.
 What the hooks do, how to check them and what they cannot reach: llmw help hooks
 
 Examples:
@@ -40,10 +44,10 @@ Examples:
 llmw link — connect a code repository without questions (same as init)
 
 Usage:
-  llmw link <key> --agents claude,gpt,gemini,cursor,vscode [--mcp | --no-mcp] [--path <wiki path>]
+  llmw link <key> --agents claude,gpt,gemini,cursor,vscode,grok [--mcp | --no-mcp] [--path <wiki path>]
 
 Options:
-  --agents <list>   AI tools you use, comma-separated: claude, gpt (Codex), gemini, cursor, vscode
+  --agents <list>   AI tools you use, comma-separated: claude, gpt (Codex), gemini, cursor, vscode, grok
   --mcp             also add the llmw MCP server to those tools' settings in this repository
   --no-mcp          remove it again (without either, it stays as it was)
   --path <path>     also write the wiki path in .llmw-link. Use it only when the path is the same on every machine
@@ -520,7 +524,7 @@ The same guards hold: a finished document changes only with the user's own words
 approved (--approved). Only serve and mcp itself are not available.
 
 In a linked repository, llmw init (or llmw link --mcp) writes the settings for Claude Code,
-Codex, Gemini CLI, Cursor and VS Code. For other apps, add it yourself.
+Codex, Gemini CLI, Cursor, VS Code and Grok Build. For other apps, add it yourself.
 
 Example, in an app's MCP settings (LM Studio: mcp.json):
   {"mcpServers": {"llmw": {"command": "llmw",

@@ -25,7 +25,7 @@ const skillName = "llmw"
 // skillDirs says where each AI tool looks for skills in a repository. One file serves every tool
 // that reads the same folder.
 //   - Claude Code: .claude/skills
-//   - Codex, Cursor, Antigravity CLI (which replaced Gemini CLI): .agents/skills
+//   - Codex, Cursor, Grok Build, Antigravity CLI (which replaced Gemini CLI): .agents/skills
 //   - VS Code with Copilot: .github/skills
 var skillDirs = map[string]string{
 	"claude": ".claude/skills",
@@ -33,6 +33,7 @@ var skillDirs = map[string]string{
 	"codex":  ".agents/skills",
 	"gemini": ".agents/skills",
 	"cursor": ".agents/skills",
+	"grok":   ".agents/skills",
 	"vscode": ".github/skills",
 }
 
