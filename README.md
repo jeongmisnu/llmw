@@ -55,7 +55,7 @@ AI is now better than most of us at implementation. What it lacks is **memory**:
 | Users decide, AI records | You make the calls. The AI writes them down with `llmw`. |
 | Few tokens | Documents are written for AI to read with few tokens. A session starts from one `llmw context` output instead of reading whole folders. |
 
-Rough numbers from the author's own projects: session start context went from about 3,250 to 1,540 tokens, and understanding a design went from about 20k tokens of narrative docs to about 1.8k.
+Measured in the author's environment, on the author's own projects: session start context went from about 3,250 to 1,540 tokens, and understanding a design went from about 20k tokens of narrative docs to about 1.8k with the wiki. These are measurements from those projects, not a guarantee for every project; running the same scenario on your own wiki gives the numbers for your environment. To check yours, run `llmw savings`: it replays the same questions on your wiki with grep and file reads and with llmw, and estimates the difference without calling any LLM.
 
 ---
 
