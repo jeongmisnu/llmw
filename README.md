@@ -5,6 +5,8 @@
 A small CLI that gives AI coding tools a memory of your plans and decisions.
 **Users plan and decide; AI implements and records.** `llmw` keeps those records in a plain Markdown wiki on your computer and hands the AI a short summary at the start of every session, in a few hundred tokens.
 
+**llmw does not call any AI model.** It is a local program that reads and writes Markdown files. The AI tool you already use (Claude Code, Codex, Gemini CLI, Cursor, VS Code, Grok Build, or any tool that can run commands) runs llmw with that tool's own model. The tools named in this README are the ones llmw sets up to get the wiki summary or skill automatically, not models you need to sign up or pay for.
+
 > **Your plans stay on your computer.** llmw does not use git and never uploads your wiki to GitHub or any other remote. It saves and keeps history by itself (`llmw save`, `llmw diff`, `llmw restore`). See [Saving and history without git](#saving-and-history-without-git).
 >
 > **Coming from a version before 0.1.0-beta.1?** Those versions ran `git pull` and `git push` in `llmw sync`, so a wiki with a remote was uploaded to it. That is gone: `llmw sync` has been removed and `llmw save` never leaves your computer. Check whether your wiki has a remote (`git -C <wiki> remote -v`), remove it or the remote copy if you did not want it there, and run `llmw import-git` once to keep your history.
