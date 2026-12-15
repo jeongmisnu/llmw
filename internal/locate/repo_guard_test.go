@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// llmw 저장소(공개)에는 예시 위키와 테스트용 위키만 있어야 한다.
+// llmw 저장소(공개)에는 테스트용 위키(testdata 아래)만 있어야 한다.
 // 사용자의 실제 기획이 실수로 섞여 들어오면 이 테스트가 실패한다.
 func TestNoPersonalWikiInRepo(t *testing.T) {
 	repo, _ := filepath.Abs(filepath.Join("..", ".."))
@@ -16,8 +16,7 @@ func TestNoPersonalWikiInRepo(t *testing.T) {
 		t.Skip("llmw 저장소 루트를 못 찾음")
 	}
 	allowed := func(rel string) bool {
-		first := strings.Split(rel, "/")[0]
-		return first == "example" || first == "example-ko" || strings.Contains("/"+rel+"/", "/testdata/")
+		return strings.Contains("/"+rel+"/", "/testdata/")
 	}
 	filepath.WalkDir(repo, func(p string, d fs.DirEntry, err error) error {
 		if err != nil || !d.IsDir() {
@@ -35,7 +34,7 @@ func TestNoPersonalWikiInRepo(t *testing.T) {
 			}
 		}
 		if rel != "." && IsWiki(p) && !allowed(rel) {
-			t.Errorf("예시가 아닌 위키가 저장소 안에 있음: %s (개인 기획을 공개 저장소에 올리지 마세요)", rel)
+			t.Errorf("테스트용이 아닌 위키가 저장소 안에 있음: %s (개인 기획을 공개 저장소에 올리지 마세요)", rel)
 			return filepath.SkipDir
 		}
 		if rel != "." && !allowed(rel) {

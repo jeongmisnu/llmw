@@ -16,11 +16,24 @@ func TestRegisteredAsDefault(t *testing.T) {
 	}
 }
 
+// loadExample은 테스트 안에서 작은 예시 위키를 만들어 읽는다 (저장소의 파일에 기대지 않는다).
 func loadExample(t *testing.T) *wiki.Wiki {
 	t.Helper()
-	root, _ := filepath.Abs(filepath.Join("..", "..", "..", "example-ko"))
-	if _, err := os.Stat(root); err != nil {
-		t.Skip("example-ko 없음")
+	root := t.TempDir()
+	files := map[string]string{
+		".llmw/config": "lang: ko\n",
+		"projects/demo/PROJECT.md": "---\ntitle: 예시\nstatus: active\nsummary: 테스트용 예시 프로젝트\n---\n\n## TL;DR\n- 테스트용\n",
+		"projects/demo/decisions/ADR-0001.md": "---\nid: ADR-0001\ntitle: 공유는 링크로 한다\nstatus: confirmed\nsummary: 파일 대신 링크로 공유\nrevision: 1\n---\n\n## 결정\n공유는 링크로 한다.\n\n## 이유\n- 링크는 짧다\n",
+		"projects/demo/questions/Q-0001.md": "---\nid: Q-0001\ntitle: 링크 만료 기간\nstatus: open\nsummary: 링크를 며칠 뒤 만료할지\n---\n\n## 질문\n링크를 며칠 뒤 만료할까?\n",
+	}
+	for rel, body := range files {
+		p := filepath.Join(root, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
 	}
 	w, err := wiki.Load(root)
 	if err != nil {
