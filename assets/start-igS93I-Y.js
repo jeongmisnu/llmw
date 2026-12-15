@@ -1,4 +1,4 @@
-import{a as e,i as t,n,o as r,t as i}from"./mount-C7K-fWZ6.js";import{a,f as o,l as s,m as c,n as l,o as u,s as d}from"./ui-CVoj_yYi.js";var f=r(),p=[[`ask`,`Let your AI set it up`,`AI에게 맡기기`],[`install`,`1. Install`,`1. 설치`],[`connect`,`2. Connect a project`,`2. 프로젝트 연결`],[`talk`,`3. Talk as usual`,`3. 평소처럼 대화`],[`view`,`4. Read your wiki`,`4. 위키 읽기`],[`update`,`Updating llmw`,`llmw 업데이트`],[`words`,`What goes in the wiki`,`위키에 남는 것`],[`commands`,`Commands`,`명령 모음`]],m={en:`Install llmw. On macOS or Linux run
+import{a as e,i as t,n,o as r,t as i}from"./mount-PwXDHxnT.js";import{a,f as o,l as s,m as c,n as l,o as u,s as d}from"./ui-MswTrHvX.js";var f=r(),p=[[`ask`,`Let your AI set it up`,`AI에게 맡기기`],[`install`,`1. Install`,`1. 설치`],[`connect`,`2. Connect a project`,`2. 프로젝트 연결`],[`talk`,`3. Talk as usual`,`3. 평소처럼 대화`],[`view`,`4. Read your wiki`,`4. 위키 읽기`],[`update`,`Updating llmw`,`llmw 업데이트`],[`words`,`What goes in the wiki`,`위키에 남는 것`],[`commands`,`Commands`,`명령 모음`]],m={en:`Install llmw. On macOS or Linux run
   ${u}
 and on Windows (PowerShell)
   ${d}

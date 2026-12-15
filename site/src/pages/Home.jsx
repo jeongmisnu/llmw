@@ -67,10 +67,10 @@ export default function Home() {
         <div className="in">
           <h2><T en="What llmw does and doesn't do" ko="llmw가 하는 일과 하지 않는 일" /></h2>
           <div className="rows">
-            {SAFETY.map(([qen, qko, aen, ako]) => (
-              <div key={qen}>
-                <h3><T en={qen} ko={qko} /></h3>
-                <p><T en={aen} ko={ako} /></p>
+            {SAFETY.map((item) => (
+              <div key={item.id}>
+                <h3><T en={item.q[0]} ko={item.q[1]} /></h3>
+                <p><T en={item.a[0]} ko={item.a[1]} /> <a href={`qa.html#${item.id}`}><T en="More" ko="자세히" /></a></p>
               </div>
             ))}
           </div>
