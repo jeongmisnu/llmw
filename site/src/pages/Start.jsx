@@ -1,6 +1,5 @@
 import { T, useLang } from '../i18n.jsx';
 import { CopyTerm, Term, INSTALL_UNIX, INSTALL_WIN, INSTALL_GO, useOS, OSSwitch } from '../ui.jsx';
-import { SAFETY } from '../safety.jsx';
 import { REPO } from '../Layout.jsx';
 
 const SIDE = [
@@ -12,7 +11,6 @@ const SIDE = [
   ['update', 'Updating llmw', 'llmw 업데이트'],
   ['words', 'What goes in the wiki', '위키에 남는 것'],
   ['commands', 'Commands', '명령 모음'],
-  ['faq', 'Questions', '자주 묻는 질문'],
 ];
 
 const REQUEST = {
@@ -71,19 +69,6 @@ const FOR_AI = [
   [['llmw fix', 'revert'], 'Fix wording with history, undo an edit', '이력을 남기며 표기 수정, 수정 되돌리기'],
   [['llmw save', 'diff'], 'Check and save the wiki, show what changed', '위키 검사 후 저장, 바뀐 내용 보기'],
   [['llmw check'], 'Find broken links, duplicate IDs and missing fields', '깨진 링크, 중복 ID, 빠진 항목 찾기'],
-];
-
-const FAQ = [
-  ...SAFETY,
-  ['Do I need to learn the commands?', '명령을 배워야 하나요?',
-    <>No. The AI reads <code>llmw guide</code> and runs the commands. You decide; it records.</>,
-    <>아니요. AI가 <code>llmw guide</code>를 읽고 명령을 실행합니다. 사용자는 정하고, AI는 기록합니다.</>],
-  ['Does it work on Windows?', 'Windows에서도 되나요?',
-    'Yes. llmw runs on macOS, Linux and Windows 10 and 11, in PowerShell, Command Prompt and Git Bash. Session start hooks work on Windows too.',
-    '네. llmw는 macOS, Linux, Windows 10·11에서 동작하고, Windows에서는 PowerShell, 명령 프롬프트, Git Bash 모두 됩니다. 세션 시작 훅도 Windows에서 동작합니다.'],
-  ['Can my team share one wiki on a server?', '팀이 서버에서 위키를 함께 쓸 수 있나요?',
-    <>A self-hosted server edition is coming soon. It will be free to use, with its source code kept private; llmw itself stays free and open source under the MIT License. See <a href="server.html">Server</a>.</>,
-    <>자기 서버에 설치해 쓰는 서버 버전이 곧 공개됩니다. 무료로 쓸 수 있고 소스 코드는 공개하지 않으며, llmw 자체는 계속 무료·MIT 오픈소스입니다. <a href="server.html">서버 버전</a>을 보세요.</>],
 ];
 
 function Table({ rows }) {
@@ -189,13 +174,9 @@ export default function Start() {
           <h3><T en="Mostly for your AI" ko="주로 AI가 쓰는 것" /></h3>
           <Table rows={FOR_AI} />
 
-          <h2 id="faq"><T en="Questions" ko="자주 묻는 질문" /></h2>
-          {FAQ.map(([qen, qko, aen, ako]) => (
-            <div key={qen}>
-              <h3><T en={qen} ko={qko} /></h3>
-              <p><T en={aen} ko={ako} /></p>
-            </div>
-          ))}
+          <p className="mute" style={{ marginTop: 40 }}><T
+            en={<>Questions about privacy, AI tools or cost? See <a href="qa.html">Q&amp;A</a>.</>}
+            ko={<>개인정보, AI 도구, 비용이 궁금하다면 <a href="qa.html">Q&amp;A</a>를 보세요.</>} /></p>
         </article>
       </div>
     </>

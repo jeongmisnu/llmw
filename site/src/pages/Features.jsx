@@ -55,10 +55,10 @@ export default function Features() {
 
       <Feat id="local"><div className="in two">
         <div>
-          <h2><T en="Your plans stay on your computer" ko="기획은 내 컴퓨터에만 남습니다" /></h2>
+          <h2><T en="The wiki is stored on your computer" ko="위키는 내 컴퓨터에 저장됩니다" /></h2>
           <p><T
-            en="Nobody wants their plans uploaded somewhere by accident. llmw does not use git and never sends your wiki to GitHub or any other server. It keeps its own history instead, like git but entirely local."
-            ko="내 기획이 모르는 사이에 어딘가로 올라가길 바라는 사용자는 없습니다. llmw는 git을 쓰지 않고, 위키를 GitHub나 다른 어떤 서버에도 보내지 않습니다. 대신 git처럼 이력을 직접 관리하되, 전부 내 컴퓨터 안에서 합니다." /></p>
+            en="Nobody wants their plans uploaded somewhere by accident. llmw does not use git and never sends your wiki to GitHub or any other server. It keeps its own history instead, like git but entirely local. Your AI tool still reads the parts it needs, like any other file in your project, and those go to the AI service you use."
+            ko="내 기획이 모르는 사이에 어딘가로 올라가길 바라는 사용자는 없습니다. llmw는 git을 쓰지 않고, 위키를 GitHub나 다른 어떤 서버에도 보내지 않습니다. 대신 git처럼 이력을 직접 관리하되, 전부 내 컴퓨터 안에서 합니다. 다만 AI 도구는 프로젝트의 다른 파일처럼 필요한 부분을 읽고, 그 내용은 사용하는 AI 서비스로 갑니다." /></p>
           <ul>
             <li><T en={<><code>llmw save</code> checks the wiki and records the changes as one save.</>} ko={<><code>llmw save</code>는 위키를 검사하고 바뀐 내용을 저장 한 번으로 기록합니다.</>} /></li>
             <li><T en={<><code>llmw diff</code> shows the changed lines; <code>llmw log --saves</code> lists past saves.</>} ko={<><code>llmw diff</code>는 바뀐 줄을, <code>llmw log --saves</code>는 지난 저장 목록을 보여 줍니다.</>} /></li>
@@ -90,8 +90,8 @@ export default function Features() {
             en={<>When a session starts, <code>llmw context</code> hands the AI what matters right now: decisions already made, options already rejected and why, questions still open, and what comes next.</>}
             ko={<>세션이 시작되면 <code>llmw context</code>가 지금 중요한 것만 AI에게 넘깁니다. 이미 정한 결정, 이미 버린 대안과 그 이유, 아직 열린 질문, 다음 할 일입니다.</>} /></p>
           <p><T
-            en="It fits in a token budget (1,500 by default), so the AI starts informed without reading whole folders. Rejected options are listed so the AI doesn't propose them again."
-            ko="토큰 예산(기본 1,500) 안에 맞춰 주기 때문에, AI는 폴더를 통째로 읽지 않고도 맥락을 알고 시작합니다. 버린 대안도 함께 넘겨서 같은 제안을 다시 하지 않게 합니다." /></p>
+            en="It is kept to a token budget (about 1,500 by default), so the AI starts informed without reading whole folders. Rejected options are listed so the AI doesn't propose them again. It summarizes what was recorded in the wiki; it does not replay the last session."
+            ko="토큰 예산(기본 1,500 안팎)에 맞춰 주기 때문에, AI는 폴더를 통째로 읽지 않고도 맥락을 알고 시작합니다. 버린 대안도 함께 넘겨서 같은 제안을 다시 하지 않게 합니다. 위키에 기록된 것의 요약이지, 지난 세션을 그대로 되살리는 것은 아닙니다." /></p>
         </div>
         <ContextSample />
       </div></Feat>
@@ -129,11 +129,12 @@ export default function Features() {
         <div>
           <h2><T en="Finished documents need your approval" ko="끝맺은 문서는 사용자 허락이 먼저" /></h2>
           <p><T
-            en="This is the one rule llmw enforces. Once a document is finished (confirmed, done, answered or superseded), the AI cannot change its meaning or status unless it passes your exact words of approval. Without them, llmw refuses."
-            ko="llmw가 강제하는 단 하나의 규칙입니다. 문서가 끝맺어지면(confirmed, done, answered, superseded) AI는 사용자가 허락한 말을 그대로 넘기지 않는 한 그 내용이나 상태를 바꿀 수 없습니다. 허락이 없으면 llmw가 거부합니다." /></p>
+            en="This is the one rule llmw enforces. Once a document is finished (confirmed, done, answered or superseded), llmw refuses to change its meaning or status unless the AI passes your exact words of approval."
+            ko="llmw가 강제하는 단 하나의 규칙입니다. 문서가 끝맺어지면(confirmed, done, answered, superseded) AI가 사용자가 허락한 말을 그대로 넘기지 않는 한, llmw는 그 내용이나 상태를 바꾸지 않고 거부합니다." /></p>
           <ul>
             <li><T en="Typos and broken links can be fixed right away, and the AI tells you afterwards." ko="오타나 깨진 링크는 바로 고치고, AI가 고친 뒤 알려 줍니다." /></li>
-            <li><T en="Every change is kept in an edit history you can review and undo." ko="모든 수정은 이력으로 남아서 확인하고 되돌릴 수 있습니다." /></li>
+            <li><T en="Every change made through llmw is kept in an edit history you can review and undo." ko="llmw로 한 수정은 모두 이력으로 남아서 확인하고 되돌릴 수 있습니다." /></li>
+            <li><T en={<>The files are plain Markdown, so an AI could still edit one directly. <code>llmw check</code> finds such edits, and <code>llmw save</code> stops until they are sorted out.</>} ko={<>파일은 평범한 마크다운이라 AI가 직접 고칠 수는 있습니다. <code>llmw check</code>가 그런 수정을 찾아내고, <code>llmw save</code>는 정리될 때까지 멈춥니다.</>} /></li>
           </ul>
         </div>
         <Term>
@@ -182,8 +183,8 @@ export default function Features() {
         <div>
           <h2><T en="Works with the AI tools you use" ko="쓰던 AI 도구에서 그대로" /></h2>
           <p><T
-            en={<>Connect a project folder once with <code>llmw init</code>. It asks which AI tools you use and sets up the files each one needs, so the summary is read automatically at every session start. <code>llmw unlink</code> removes them again, and existing content in those files is left alone. The hooks work on macOS, Linux and Windows.</>}
-            ko={<>프로젝트 폴더를 <code>llmw init</code>으로 한 번 연결합니다. 어떤 AI 도구를 쓰는지 물어본 뒤 도구마다 필요한 파일을 만들어서, 세션이 시작될 때마다 요약을 자동으로 읽게 합니다. <code>llmw unlink</code>로 다시 지울 수 있고, 파일에 원래 있던 내용은 건드리지 않습니다. 훅은 macOS, Linux, Windows에서 모두 동작합니다.</>} /></p>
+            en={<>Connect a project folder once with <code>llmw init</code>. It asks which AI tools you use and sets up the files each one needs. In Claude Code, Codex and Gemini CLI a session start hook hands over the summary every time; the other tools use the llmw skill or MCP. <code>llmw unlink</code> removes them again, and existing content in those files is left alone. The hooks work on macOS, Linux and Windows.</>}
+            ko={<>프로젝트 폴더를 <code>llmw init</code>으로 한 번 연결합니다. 어떤 AI 도구를 쓰는지 물어본 뒤 도구마다 필요한 파일을 만듭니다. Claude Code, Codex, Gemini CLI에서는 세션 시작 훅이 매번 요약을 넘기고, 다른 도구는 llmw 스킬이나 MCP를 씁니다. <code>llmw unlink</code>로 다시 지울 수 있고, 파일에 원래 있던 내용은 건드리지 않습니다. 훅은 macOS, Linux, Windows에서 모두 동작합니다.</>} /></p>
         </div>
         <div className="tbl"><table>
           <thead><tr><th><T en="AI tool" ko="AI 도구" /></th><th><T en="How it gets the summary" ko="요약을 받는 방법" /></th></tr></thead>

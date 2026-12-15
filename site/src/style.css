@@ -77,7 +77,9 @@ p{margin:0 0 14px}
 .term .r{color:#ff9d8f}
 .term .y{color:#f5d27a}
 .install{display:flex;align-items:center;gap:12px;background:var(--code);color:var(--codeink);border-radius:8px;padding:10px 10px 10px 16px;font:14px var(--mono);margin-top:26px;white-space:nowrap;overflow-x:auto;word-break:normal}
-.os{margin-top:8px}.os button{font-size:13px;min-height:30px}
+.os-row{display:flex;align-items:center;gap:10px;margin-top:26px;flex-wrap:wrap}
+.os{gap:4px}.os button{font-size:13px;min-height:30px;border:1px solid var(--line)}
+.os-row+.install{margin-top:8px}
 .install .c{color:var(--codemute)}
 .install button{margin-left:auto;flex:none;font:13px var(--sans);background:#262a33;color:#d5d9e1;border:0;border-radius:6px;padding:0 12px;min-height:32px;cursor:pointer}
 
@@ -164,3 +166,24 @@ footer .brand{font-size:18px;display:inline-flex;margin-bottom:10px}
 .rel-body ul,.rel-body ol{padding-left:20px;margin:0;color:var(--mute)}
 .rel-body li{margin:6px 0}
 @media (max-width:760px){.rel{grid-template-columns:1fr;gap:12px;padding:40px 0}}
+.qa-wrap{padding-top:40px;padding-bottom:72px}
+.qa-wrap>*{max-width:860px}
+.qa-tools{display:flex;justify-content:flex-end;margin-bottom:8px}
+.qa-group{margin-top:36px;scroll-margin-top:90px}
+.qa-group h2{font-size:15px;font-weight:600;color:var(--mute);margin:0 0 6px}
+.qa-list{border-top:1px solid var(--line)}
+.qa-list details{border-bottom:1px solid var(--line);scroll-margin-top:90px}
+.qa-list summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:16px;padding:18px 4px;font-size:18px;font-weight:600}
+.qa-list summary::-webkit-details-marker{display:none}
+.qa-list summary::after{content:"";flex:none;margin-left:auto;width:9px;height:9px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg) translateY(-3px);transition:transform .15s}
+.qa-list details[open] summary::after{transform:rotate(-135deg) translateY(-3px)}
+.qa-list summary:hover{color:var(--blue)}
+.qa-list summary:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:4px}
+.qa-body{padding:0 4px 22px;max-width:720px}
+.qa-lead{margin:0 0 10px;font-size:17px}
+.qa-body ul{margin:0 0 14px;padding-left:20px;color:var(--mute)}
+.qa-body li{margin:6px 0}
+.qlink{font:13px var(--sans);color:var(--mute);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.qlink:hover,.qlink:focus-visible{color:var(--ink)}
+.qa-foot{margin-top:40px}
+@media (max-width:760px){.qa-list summary{font-size:16.5px;padding:16px 2px}}

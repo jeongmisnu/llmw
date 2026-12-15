@@ -9,6 +9,7 @@ const MENU = [
   { page: 'start', en: 'Get started', ko: '시작하기' },
   { page: 'translate', en: 'Translate', ko: '번역 참여' },
   { page: 'server', en: 'Server', ko: '서버 버전' },
+  { page: 'qa', en: 'Q&A', ko: 'Q&A' },
   { page: 'updates', en: 'Updates', ko: '업데이트 소식' },
 ];
 
