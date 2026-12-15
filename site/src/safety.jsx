@@ -2,8 +2,8 @@
 // Shown near the top of the home page and in the Get started FAQ.
 export const SAFETY = [
   ['Does llmw use AI?', 'llmw가 AI를 쓰나요?',
-    'No. llmw never calls any AI. It is a small program on your computer that reads and writes Markdown files.',
-    '아니요. llmw는 어떤 AI도 부르지 않습니다. 내 컴퓨터에서 마크다운 파일을 읽고 쓰는 작은 프로그램입니다.'],
+    'No. llmw never calls any AI model. It is a small program on your computer that reads and writes Markdown files. The AI tool you already use (Claude Code, Codex, Gemini CLI, Cursor, VS Code, Grok Build, or any tool that can run commands) runs llmw with that tool\'s own model. The tools named on this site are the ones llmw sets up automatically, not models you need to sign up or pay for.',
+    '아니요. llmw는 어떤 AI 모델도 부르지 않습니다. 내 컴퓨터에서 마크다운 파일을 읽고 쓰는 작은 프로그램입니다. 이미 쓰는 AI 도구(Claude Code, Codex, Gemini CLI, Cursor, VS Code, Grok Build, 또는 명령을 실행할 수 있는 어떤 도구든)가 그 도구의 모델로 llmw를 실행합니다. 이 사이트에 나오는 도구 이름은 llmw가 자동으로 설정해 주는 대상이지, 따로 가입하거나 결제해야 하는 모델 목록이 아닙니다.'],
   ['Does llmw itself upload my wiki?', 'llmw가 위키를 직접 올리나요?',
     <>No. llmw keeps the wiki and its history in a folder on your computer. It does not use git, does not save to GitHub and sends nothing to any server, and the viewer runs on your own computer. The only time llmw itself goes online is when you press “Check for new version” in the viewer settings: it reads the latest version number from GitHub and sends nothing from your wiki. <b>Your AI tool does read the wiki, though: see the next question.</b></>,
     <>아니요. llmw는 위키와 그 이력을 내 컴퓨터의 폴더에 둡니다. git을 쓰지 않고, GitHub에 저장하지 않으며, 어떤 서버로도 보내지 않고, 뷰어도 내 컴퓨터에서 동작합니다. llmw가 스스로 인터넷에 접속하는 때는 뷰어 설정에서 “새 버전 확인”을 누를 때 하나뿐이고, 이때도 GitHub에서 최신 버전 정보만 읽을 뿐 위키 내용은 보내지 않습니다. <b>다만 AI 도구는 위키를 읽습니다. 다음 질문을 보세요.</b></>],
