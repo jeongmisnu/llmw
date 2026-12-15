@@ -175,8 +175,8 @@ export default function Start() {
           <Table rows={FOR_AI} />
 
           <p className="mute" style={{ marginTop: 40 }}><T
-            en={<>Questions about privacy, AI tools or cost? See <a href="faq.html">Questions and answers</a>.</>}
-            ko={<>개인정보, AI 도구, 비용이 궁금하다면 <a href="faq.html">자주 묻는 질문</a>을 보세요.</>} /></p>
+            en={<>Questions about privacy, AI tools or cost? See <a href="qa.html">Q&amp;A</a>.</>}
+            ko={<>개인정보, AI 도구, 비용이 궁금하다면 <a href="qa.html">Q&amp;A</a>를 보세요.</>} /></p>
         </article>
       </div>
     </>

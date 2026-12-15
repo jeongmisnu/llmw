@@ -25,7 +25,7 @@ export default function Faq() {
   return (
     <>
       <div className="phead"><div className="in">
-        <h1><T en="Questions and answers" ko="자주 묻는 질문" /></h1>
+        <h1>Q&amp;A</h1>
         <p className="lead"><T
           en="Short answers to what people ask most about llmw. Each answer has its own link you can share."
           ko="llmw에 대해 가장 많이 묻는 것에 짧게 답합니다. 답마다 따로 링크가 있어서 그대로 공유할 수 있습니다." /></p>

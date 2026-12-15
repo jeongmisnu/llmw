@@ -1,7 +1,7 @@
 import { SAFETY } from './safety.jsx';
 
 // Questions for the FAQ page, in groups. Each question has an id, so an answer can be shared
-// as a link (faq.html#<id>). Keep ids stable once published: people link to them.
+// as a link (qa.html#<id>). Keep ids stable once published: people link to them.
 // An entry is [id, question en, question ko, answer en, answer ko].
 const [aiModel, upload, aiSees, free, secrets] = SAFETY;
 

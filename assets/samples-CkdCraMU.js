@@ -1,4 +1,4 @@
-import{f as e,i as t,r as n,t as r}from"./ui-CNJqbfIH.js";import{o as i}from"./mount-Doud6RI6.js";var a=i();function o(){return(0,a.jsxs)(e,{children:[(0,a.jsx)(r,{children:`$`}),` llmw context`,`
+import{f as e,i as t,r as n,t as r}from"./ui-CVoj_yYi.js";import{o as i}from"./mount-C7K-fWZ6.js";var a=i();function o(){return(0,a.jsxs)(e,{children:[(0,a.jsx)(r,{children:`$`}),` llmw context`,`
 `,(0,a.jsx)(r,{children:`# llmw context · wiki example · scope myapp · about 251 tokens`}),`
 `,`...`,`
 
