@@ -72,12 +72,18 @@ export function Install() {
   const [os, setOS] = useOS();
   return (
     <>
+      <div className="os-row">
+        <span className="small mute"><T en="Install on" ko="설치할 시스템" /></span>
+        <OSSwitch os={os} setOS={setOS} />
+      </div>
       <div className="install">
         <span className="c">{os.id === 'win' ? '>' : '$'}</span>
         <span id="cmd">{os.cmd}</span>
         <CopyButton text={os.cmd} label={<T en="Copy" ko="복사" />} />
       </div>
-      <OSSwitch os={os} setOS={setOS} />
+      <p className="small mute" style={{ marginTop: 8 }}>{os.id === 'win'
+        ? <T en="Paste it into PowerShell." ko="PowerShell에 붙여 넣으세요." />
+        : <T en="Paste it into the Terminal app." ko="터미널 앱에 붙여 넣으세요." />}</p>
     </>
   );
 }

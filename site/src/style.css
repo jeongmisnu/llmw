@@ -77,7 +77,9 @@ p{margin:0 0 14px}
 .term .r{color:#ff9d8f}
 .term .y{color:#f5d27a}
 .install{display:flex;align-items:center;gap:12px;background:var(--code);color:var(--codeink);border-radius:8px;padding:10px 10px 10px 16px;font:14px var(--mono);margin-top:26px;white-space:nowrap;overflow-x:auto;word-break:normal}
-.os{margin-top:8px}.os button{font-size:13px;min-height:30px}
+.os-row{display:flex;align-items:center;gap:10px;margin-top:26px;flex-wrap:wrap}
+.os{gap:4px}.os button{font-size:13px;min-height:30px;border:1px solid var(--line)}
+.os-row+.install{margin-top:8px}
 .install .c{color:var(--codemute)}
 .install button{margin-left:auto;flex:none;font:13px var(--sans);background:#262a33;color:#d5d9e1;border:0;border-radius:6px;padding:0 12px;min-height:32px;cursor:pointer}
 
