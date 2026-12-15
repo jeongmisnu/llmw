@@ -61,3 +61,14 @@ func TestRender(t *testing.T) {
 		t.Errorf("목차: %+v", toc)
 	}
 }
+
+// 제목 끝 숨김 항목 ID {#i3}는 보이지 않고 앵커가 된다 (ADR-0031).
+func TestRenderHidesItemID(t *testing.T) {
+	got, toc := Render("### 비밀번호 {#i3}\n본문\n", fakeLinker{})
+	if !strings.Contains(got, `<h3 id="i3">비밀번호</h3>`) || strings.Contains(got, "{#") {
+		t.Fatalf("render: %q", got)
+	}
+	if len(toc) != 1 || toc[0].Text != "비밀번호" || toc[0].ID != "i3" {
+		t.Fatalf("toc: %+v", toc)
+	}
+}

@@ -5,6 +5,8 @@ import (
 	"html"
 	"regexp"
 	"strings"
+
+	"github.com/jeongmisnu/llmw/internal/wiki"
 )
 
 // 위키 문서는 평문 마크다운만 쓴다 (SPEC-llmw 작성 규칙 10). 그래서 표준 라이브러리만으로
@@ -88,7 +90,11 @@ func (r *renderer) blocks(b *strings.Builder, lines []string, tight bool) {
 		case headingRE.MatchString(line):
 			m := headingRE.FindStringSubmatch(line)
 			level, text := len(m[1]), m[2]
+			text, item := wiki.SplitItemID(text) // 숨김 항목 ID {#i3}는 보여 주지 않고 앵커로 쓴다 (ADR-0031)
 			id := r.anchor(text)
+			if item != "" {
+				id = item
+			}
 			r.headings = append(r.headings, Heading{Level: level, Text: plain(text), ID: id})
 			fmt.Fprintf(b, "<h%d id=\"%s\">%s</h%d>\n", level, id, r.inline(text), level)
 			i++

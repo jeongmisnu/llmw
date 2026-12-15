@@ -17,7 +17,7 @@ EOF
 ```
 - Quick capture instead of AI memory: `llmw note "title" "body"` → draft ADR (`--q`, `--log`)
 - Kinds: `adr` `q` `log` (numbered automatically), `spec|plan <name> "title"`. Sections: `llmw guide <kind>`
-- `llmw set <ID> confirmed` only when the user decided. `llmw set <ID> summary="..." decided_by+=ADR-0010` front matter key=value, += appends to a list
+- `llmw set <ID>[#<heading>] confirmed` only when the user decided. `llmw set <ID> summary="..." decided_by+=ADR-0010` front matter key=value, += appends to a list
 - `llmw supersede <old ADR> <new ADR> --approved "user's words"` · `llmw answer <Q> <ADR>`
 - `llmw fix <ID> "old text" "new text" --note reason` replace part of a body (old text must occur exactly once)
 - `llmw save` saves the wiki: check→INDEX→record the changed documents in the wiki folder's `.llmw/saves` (not git; nothing is uploaded). Never commit or push the wiki with git. It never touches the code repository you work in; commit that with git as usual. Stops on errors (broken links, required fields, unrecorded changes). Writing rule warnings (`llmw check`) do not stop it, but fix them

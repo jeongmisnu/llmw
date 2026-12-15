@@ -44,8 +44,8 @@ func init() {
 	register(command{name: "index", usage: "index", summary: "rebuild every INDEX.md", v1: true, run: cmdIndex})
 	register(command{name: "check", usage: "check [--strict]", summary: "check links, IDs, required fields and writing rules (changes no files)", v1: true, run: cmdCheck})
 	register(command{name: "ls", usage: "ls [--all]", summary: "show the INDEX of the current scope", v1: true, run: cmdLs})
-	register(command{name: "find", usage: "find <word>... [--limit N] [--meta] [--all]", summary: "search IDs, titles, summaries and body lines of the current project and common", v1: true, run: cmdFind})
-	register(command{name: "show", usage: "show <ID> [--full | --images]", summary: "front matter + first section", v1: true, run: cmdShow})
+	register(command{name: "find", usage: "find <word>... [--limit N] [--meta] [--all] [--state <item status>]", summary: "search IDs, titles, summaries and body lines of the current project and common", v1: true, run: cmdFind})
+	register(command{name: "show", usage: "show <ID>[#<item>] [--full | --images | --parts]", summary: "front matter + first section", v1: true, run: cmdShow})
 	register(command{name: "path", usage: "path <ID>", summary: "document file path", v1: true, run: cmdPath})
 
 	register(command{name: "log", usage: "log [<ID>] [-n 30] [--all] [--sessions] [--saves]", summary: "decision history (by date). With an ID: lineage, history, related sessions. --saves: save history", v1: true, run: cmdLog})
@@ -108,7 +108,7 @@ func cmdCheck(e *Env) int {
 	if err != nil {
 		return e.fail(err)
 	}
-	warns := append(append(w.SkillWarnings(), w.RuleWarnings(*strict)...), dictWarnings(w)...)
+	warns := append(append(append(w.SkillWarnings(), w.RuleWarnings(*strict)...), dictWarnings(w)...), itemWarnings(w)...)
 	if *strict {
 		warns = append(warns, w.UnusedImages()...)
 	}
@@ -141,6 +141,7 @@ func cmdFind(e *Env) int {
 	limit := fs.Int("limit", findLimit, "most body lines to print (0 = all)")
 	metaOnly := fs.Bool("meta", false, "search IDs, titles and summaries only (no body lines)")
 	all := fs.Bool("all", false, "search every project, not only the current one and common")
+	stateF := fs.String("state", "", "only lines in items with this status (proposed, confirmed, superseded, deprecated)")
 	args, err := parse(fs, e.Args)
 	if err != nil {
 		return ExitUsage
@@ -156,6 +157,9 @@ func cmdFind(e *Env) int {
 		fmt.Fprintln(e.Err, T("usage: llmw find <query>"))
 		return ExitUsage
 	}
+	if *stateF != "" && !wiki.ItemStates[*stateF] {
+		return e.fail(fmt.Errorf(T("item status must be one of %s"), strings.Join(wiki.SortedKeys(wiki.ItemStates), " ")))
+	}
 	r, w, err := e.open()
 	if err != nil {
 		return e.fail(err)
@@ -168,6 +172,9 @@ func cmdFind(e *Env) int {
 	}
 	hits := 0
 	for _, d := range eng.Meta(w, q) {
+		if *stateF != "" && !docHasState(w, d, *stateF) {
+			continue
+		}
 		fmt.Fprintf(e.Out, "%s [%s] %s — %s%s\n", wiki.Ref(d, r.Key), d.Status, d.Title, d.Summary, w.SkillNote(d))
 		hits++
 	}
@@ -177,7 +184,7 @@ func cmdFind(e *Env) int {
 		}
 		return ExitOK
 	}
-	notes, groups := findBodyLines(eng, w, q, r.Key)
+	notes, groups := findBodyLines(eng, w, q, r.Key, *stateF)
 	total := 0
 	for _, g := range groups {
 		total += len(g.lines)
@@ -284,7 +291,8 @@ func printGroups(e *Env, groups []findGroup, limit int) int {
 // findBodyLines는 엔진이 찾은 본문 줄을 find 출력 모양으로 바꾼다.
 // 한 줄: <줄 번호> [<가장 가까운 제목>] <줄>. 줄 번호는 머리말을 포함한 파일 기준이라 sed -n으로 바로 열 수 있다.
 // notes는 넓혀 찾은 항목 별칭 안내 ("(item: 사과 = fruit.apple)").
-func findBodyLines(eng engine.Searcher, w *wiki.Wiki, q engine.Query, here string) ([]string, []findGroup) {
+// state가 있으면 그 상태인 항목 안의 줄만. 사전에 항목 상태가 있는 문서는 제목 꼬리표에 상태를 붙인다 ([비밀번호 · 확정]).
+func findBodyLines(eng engine.Searcher, w *wiki.Wiki, q engine.Query, here, state string) ([]string, []findGroup) {
 	alias, docs := eng.Lines(w, q)
 	var notes []string
 	for _, t := range q.Terms {
@@ -298,14 +306,34 @@ func findBodyLines(eng engine.Searcher, w *wiki.Wiki, q engine.Query, here strin
 	groups := make([]findGroup, 0, len(docs))
 	for _, dl := range docs {
 		g := findGroup{ref: wiki.Ref(dl.Doc, here), best: dl.Best}
+		di, _ := loadItems(w, dl.Doc)
+		showState := di != nil && di.hasItems()
 		for _, l := range dl.Lines {
+			st, by := wiki.DocDefaultState(dl.Doc.Status), ""
+			if di != nil {
+				st, by, _ = di.stateAt(l.N)
+			}
+			if state != "" && st != state {
+				continue
+			}
 			tag := ""
 			if l.Heading != "" {
-				tag = "[" + clipRunes(l.Heading, findHeadingMax) + "] "
+				tag = clipRunes(l.Heading, findHeadingMax)
+			}
+			if showState {
+				if tag != "" {
+					tag += " · "
+				}
+				tag += stateLabel(st, by)
+			}
+			if tag != "" {
+				tag = "[" + tag + "] "
 			}
 			g.lines = append(g.lines, findLine{l.N, l.Score, tag + clipRunes(l.Text, findLineMax)})
 		}
-		groups = append(groups, g)
+		if len(g.lines) > 0 {
+			groups = append(groups, g)
+		}
 	}
 	return notes, groups
 }
@@ -352,15 +380,27 @@ func cmdShow(e *Env) int {
 	fs := newFlags(e, "show")
 	full := fs.Bool("full", false, "show everything")
 	images := fs.Bool("images", false, "print only the full paths of the document's image files (for agents that can read images)")
+	parts := fs.Bool("parts", false, "print only the item status of each heading")
 	args, err := parse(fs, e.Args)
 	if err != nil {
 		return ExitUsage
+	}
+	ref := ""
+	if len(args) == 1 {
+		args[0], ref = splitAddr(args[0])
 	}
 	e.Args = args
 	w, d, code := e.doc("show")
 	if d == nil {
 		return code
 	}
+	if ref != "" {
+		return showItem(e, w, d, ref) // 항목 하나만: llmw show SPEC-x#i3
+	}
+	if *parts {
+		return showParts(e, w, d)
+	}
+	di, _ := loadItems(w, d)
 	if *images {
 		seen := map[string]bool{}
 		for _, im := range d.Images {
@@ -378,6 +418,9 @@ func cmdShow(e *Env) int {
 	text := wiki.NormalizeNewlines(string(b))
 	fmt.Fprintf(e.Out, "# %s\n", d.Path)
 	if *full {
+		if di != nil {
+			text = di.annotate(text, 1) // 숨김 ID가 있는 제목 끝에 [상태] (출력에만)
+		}
 		fmt.Fprintln(e.Out, text)
 		if note := skillLine(w, d); note != "" {
 			fmt.Fprintln(e.Out, note)
@@ -410,6 +453,9 @@ func cmdShow(e *Env) int {
 		}
 	}
 	fmt.Fprintln(e.Out, head)
+	if di != nil && di.hasItems() {
+		fmt.Fprintf(e.Out, T("items: %s — llmw show %s --parts\n"), di.counts(), d.ID)
+	}
 	if note := skillLine(w, d); note != "" {
 		fmt.Fprintln(e.Out, note)
 	}
