@@ -73,13 +73,6 @@ func (e *Env) reindex(root string) int {
 	return ExitOK
 }
 
-func needApproval(e *Env, d *wiki.Doc, what string) int {
-	fmt.Fprintf(e.Err, T("refused: %s is %s (a finished document). A %s needs the user's approval first.\n")+
-		T("Ask the user, then run again with their words in --approved \"...\". For a wording fix that keeps the meaning, use llmw fix.\n"),
-		d.ID, d.Status, what)
-	return ExitNeedsApproval
-}
-
 // ---------- new ----------
 
 func cmdNew(e *Env) int {
@@ -235,7 +228,9 @@ type change struct {
 	hasText   bool
 	target    int // revert 대상
 	kind      string
-	typoLike  bool // 허락 없이 해도 되는 변경 (표기 수정 되돌림)
+	typoLike  bool   // 허락 없이 해도 되는 변경 (표기 수정 되돌림)
+	before    string // 있으면 이 해시를 바꾸기 전 스냅샷으로 쓴다 (손으로 고친 뒤 --record: 마지막 저장 판)
+	noBefore  bool   // 바꾸기 전 판을 알 수 없다 (저장된 적 없는 문서를 손으로 고침)
 }
 
 // apply는 ADR-0006 규칙대로 변경을 적용하고 필요하면 이력을 남긴다. 돌려주는 문자열은 이력 꼬리표.
@@ -275,19 +270,25 @@ func apply(e *Env, w *wiki.Wiki, d *wiki.Doc, c change, o changeOpts) (string, i
 	case wiki.Finished[newStatus]:
 		kind = wiki.KindFinish
 	}
-	if finished && kind == wiki.KindEdit && c.hasText && *o.approved == "" {
-		kind = wiki.KindTypo // fix를 허락 없이 쓰면 표기 수정
+	if finished && kind == wiki.KindEdit && c.hasText && smallEdit(c.old, c.new_) && !hasGrant(w.Root, d) {
+		kind = wiki.KindTypo // 허락 없는 아주 작은 본문 변경만 표기 수정(보류)으로 받는다 (SPEC-approval-grants)
 	}
-	if finished && kind != wiki.KindTypo && !c.typoLike && *o.approved == "" {
+	// 끝맺은 문서의 뜻이 바뀌는 변경은 사용자가 직접 준 허락이 있어야 한다. --approved 글은 허락이 아니다.
+	var grant *grantUse
+	if finished && kind != wiki.KindTypo && !c.typoLike {
 		what := map[string]string{wiki.KindStatus: T("status change"), wiki.KindEdit: T("content change"), wiki.KindRevert: T("revert")}[kind]
 		if what == "" {
 			what = T("change")
 		}
-		return "", needApproval(e, d, what)
+		var code int
+		if grant, code = needGrant(e, w.Root, d, what); grant == nil {
+			return "", code
+		}
 	}
-	if (kind == wiki.KindTypo || c.typoLike) && *o.approved == "" {
+	if (kind == wiki.KindTypo || c.typoLike) && grant == nil {
 		state = wiki.StatePending
 	}
+	origText := text
 
 	if c.hasText {
 		body := text
@@ -330,8 +331,29 @@ func apply(e *Env, w *wiki.Wiki, d *wiki.Doc, c change, o changeOpts) (string, i
 	ent := &wiki.Entry{Date: wiki.Today(), Kind: kind, Actor: *o.by, State: state, Note: *o.note,
 		Approved: *o.approved, Fields: c.fields, Old: c.old, New: c.new_, HasText: c.hasText,
 		Target: c.target, Hash: wiki.Hash(text)}
+	if finished {
+		switch {
+		case c.before != "":
+			ent.Before = c.before
+		case !c.noBefore:
+			ent.Before = snapshotDoc(w.Root, origText) // 되돌림용: 바꾸기 전 문서 전체
+		}
+		if grant != nil {
+			ent.Grant = grant.desc
+		}
+	}
 	if err := h.Append(ent); err != nil {
 		return "", e.fail(err)
+	}
+	if finished {
+		if err := grant.done(); err != nil {
+			fmt.Fprintf(e.Err, T("warning: could not update permissions: %v\n"), err)
+		}
+		g := ""
+		if grant != nil {
+			g = grant.desc
+		}
+		recordFinished(e, w.Root, d, kind, g, *o.by, ent.Before, fmt.Sprintf("history %d", ent.N))
 	}
 	tag := fmt.Sprintf(T(" · history %d(%s)"), ent.N, T(kind))
 	if state == wiki.StatePending {
@@ -571,9 +593,13 @@ func cmdHistory(e *Env) int {
 		if !wiki.Finished[d.Status] {
 			return e.fail(fmt.Errorf(T("%s is not a finished document, so it keeps no history"), d.ID))
 		}
-		c := change{kind: wiki.KindEdit}
-		if *approved == "" {
-			c.kind = wiki.KindTypo
+		c := change{kind: wiki.KindEdit} // 손으로 고친 끝맺은 문서: 크기를 알 수 없으니 허락이 있어야 기록한다
+		// 이미 바뀐 뒤라 지금 내용은 스냅샷이 못 된다: 마지막 저장 판을 바꾸기 전 판으로 남긴다
+		c.noBefore = true
+		if st, err := store.Open(w.Root); err == nil {
+			if h, ok := st.Tree(0)[d.Path]; ok {
+				c.before, c.noBefore = h, false
+			}
 		}
 		tag, code := apply(e, w, d, c, changeOpts{approved: approved, note: record, by: by})
 		if code != ExitOK {
@@ -640,22 +666,30 @@ func cmdRevert(e *Env) int {
 	if en == nil {
 		return e.fail(fmt.Errorf(T("%s has no history entry %d"), d.ID, n))
 	}
-	if !en.HasText && len(en.Fields) == 0 {
+	text, _ := w.ReadDoc(d)
+	c := change{kind: wiki.KindRevert, target: n, typoLike: en.Kind == wiki.KindTypo}
+	switch {
+	case en.HasText:
+		c.old, c.new_, c.hasText = en.New, en.Old, true
+	case len(en.Fields) > 0:
+	case en.Before != "" && en == h.Last():
+		// 글이 기록되지 않은 변경(손으로 고친 뒤 --record 등): 바꾸기 전 스냅샷으로 문서 전체를 되돌린다
+		b, err := (&store.Store{Root: w.Root}).Read(en.Before)
+		if err != nil {
+			return e.fail(fmt.Errorf(T("%s history entry %d: snapshot unreadable: %v"), d.ID, n, err))
+		}
+		if string(b) == text {
+			return e.fail(fmt.Errorf(T("%s is already the same as before history entry %d"), d.ID, n))
+		}
+		c.old, c.new_, c.hasText = text, string(b), true
+	default:
 		return e.fail(fmt.Errorf(T("%s history entry %d has no recorded text and cannot be undone (use llmw restore with a save number)"), d.ID, n))
 	}
-	c := change{kind: wiki.KindRevert, target: n, typoLike: en.Kind == wiki.KindTypo}
-	if en.HasText {
-		c.old, c.new_, c.hasText = en.New, en.Old, true
-	}
-	text, _ := w.ReadDoc(d)
 	for _, f := range en.Fields {
 		if f.Key == "revision" {
 			continue
 		}
 		c.fields = append(c.fields, fieldChange(text, f.Key, f.Old))
-	}
-	if *o.approved == "" && wiki.Finished[d.Status] && en.Kind != wiki.KindTypo {
-		return needApproval(e, d, T("revert"))
 	}
 	tag, code := apply(e, w, d, c, o)
 	if code != ExitOK {

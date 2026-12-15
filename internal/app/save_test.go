@@ -50,6 +50,7 @@ func TestSaveDiffRestore(t *testing.T) {
 	if code, _, _ := W("restore", "ADR-0001", "--save", "3"); code != ExitNeedsApproval {
 		t.Fatalf("허락 없이 끝맺은 문서를 되돌림: %d", code)
 	}
+	terminal(t, "agree")
 	if code, out, errw := W("restore", "ADR-0001", "--save", "3", "--approved", "원래대로"); code != ExitOK {
 		t.Fatalf("restore: %d %s %s", code, out, errw)
 	}

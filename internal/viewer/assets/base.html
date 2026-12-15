@@ -41,6 +41,8 @@
   </footer>
 </aside>
 <main>
+{{if .Unreviewed}}<details class="banner" open><summary>{{printf (t "%d change(s) to finished documents you have not reviewed") (len .Unreviewed)}}</summary><ul>{{range .Unreviewed}}<li>{{.At}} · {{.Ref}} · {{t .Kind}} · {{.By}}</li>{{end}}</ul><p>{{t "Review them in a terminal: llmw changes (undo with llmw revert), then llmw changes --seen"}}</p></details>{{end}}
+{{if .Asked}}<details class="banner" open><summary>{{printf (t "%d change(s) waiting for your permission") (len .Asked)}}</summary><ul>{{range .Asked}}<li>{{.Scope}}:{{.ID}} · {{.What}} · {{.At}} — <code>llmw allow {{.Scope}}:{{.ID}}</code></li>{{end}}</ul><p>{{t "Only you can allow it, in your own terminal (the viewer cannot, so a program on this computer cannot either)."}}</p></details>{{end}}
 {{end}}
 
 {{define "bottom"}}

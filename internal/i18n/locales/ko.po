@@ -55,11 +55,7 @@ msgstr "프로젝트 관리"
 msgid "%d warning(s) — llmw check\n"
 msgstr "경고 %d개 — llmw check\n"
 
-msgid "refused: %s is %s (a finished document). A %s needs the user's approval first.\n"
-msgstr "거부: %s은(는) %s(끝맺은 문서). %s은 사용자 허락이 먼저다.\n"
 
-msgid "Ask the user, then run again with their words in --approved \"...\". For a wording fix that keeps the meaning, use llmw fix.\n"
-msgstr "사용자에게 묻고, 허락한 말 원문을 --approved \"...\"로 넣어 다시 실행. 뜻이 안 바뀌는 표기 수정이면 llmw fix.\n"
 
 msgid "usage: llmw "
 msgstr "사용법: llmw "
@@ -2309,3 +2305,126 @@ msgstr "%s: 너무 커서 가져올 수 없음 (풀면 %d MB 넘음)"
 
 msgid "warning: the first save of the new wiki failed (%s). Run llmw save later\n"
 msgstr "경고: 새 위키의 첫 저장 실패 (%s). 나중에 llmw save로 다시 저장\n"
+
+msgid "%s\nType %s to allow (anything else cancels): "
+msgstr "%s\n허락하려면 %s를 치세요 (다른 글은 취소): "
+
+msgid "%d change(s) marked as reviewed\n"
+msgstr "변경 %d개 확인함\n"
+
+msgid "%d change(s) to finished documents the user has not reviewed yet (%s). Tell the user; they run llmw changes"
+msgstr "사용자가 아직 확인하지 않은 끝맺은 문서 변경 %d개 (%s). 사용자에게 알린다. 사용자는 llmw changes로 본다"
+
+msgid "%s is %s (a finished document). This is a %s."
+msgstr "%s은(는) %s(끝맺은 문서)입니다. 이번 일은 %s입니다."
+
+msgid "%s: %d permission(s) taken back\n"
+msgstr "%s: 허락 %d개 거둠\n"
+
+msgid "(see each with llmw history <ID>, undo with llmw revert <ID> <number>; mark as reviewed with llmw changes --seen)"
+msgstr "(하나씩 보기 llmw history <ID>, 되돌리기 llmw revert <ID> <번호>, 확인 표시 llmw changes --seen)"
+
+msgid "--all needs --always"
+msgstr "--all은 --always와 함께 씁니다"
+
+msgid "--for: use a length like 30m, 24h, 7d or forever"
+msgstr "--for: 30m, 24h, 7d, forever 같은 길이를 쓰세요"
+
+msgid "Allow AI to change %s, %s?"
+msgstr "AI가 %s을(를) 바꾸도록 허락할까요? (%s)"
+
+msgid "Ask the user first. If they agree, they run `llmw allow %s` in their own terminal. Then run this again.\n"
+msgstr "먼저 사용자에게 묻는다. 동의하면 사용자가 자기 터미널에서 `llmw allow %s`를 친다. 그 뒤 다시 한다.\n"
+
+msgid "Mark %d change(s) to finished documents as reviewed?"
+msgstr "끝맺은 문서 변경 %d개를 확인했다고 표시할까요?"
+
+msgid "all of %s"
+msgstr "%s 전체"
+
+msgid "allow <ID> [--always [--for 24h|7d|forever]] | allow --all -p <key> --always | allow --list | allow <ID> --revoke"
+msgstr "allow <ID> [--always [--for 24h|7d|forever]] | allow --all -p <키> --always | allow --list | allow <ID> --revoke"
+
+msgid "allowed  %s  %s (%s)\n"
+msgstr "허락함  %s  %s (%s)\n"
+
+msgid "allowed: %s, %s\n"
+msgstr "허락함: %s, %s\n"
+
+msgid "asked    %s:%s  %s · %s — llmw allow %s:%s\n"
+msgstr "요청됨  %s:%s  %s · %s — llmw allow %s:%s\n"
+
+msgid "cancelled: nothing was changed"
+msgstr "취소함: 아무것도 바꾸지 않음"
+
+msgid "changes [--all] [--seen]"
+msgstr "changes [--all] [--seen]"
+
+msgid "changes to finished documents the user has not looked at yet"
+msgstr "사용자가 아직 확인하지 않은 끝맺은 문서 변경"
+
+msgid "every finished document in %s"
+msgstr "%s의 끝맺은 문서 전체"
+
+msgid "no permissions and no requests"
+msgstr "허락도 요청도 없음"
+
+msgid "no unreviewed changes to finished documents"
+msgstr "확인 안 한 끝맺은 문서 변경 없음"
+
+msgid "nothing to review"
+msgstr "확인할 것 없음"
+
+msgid "once (the next change only)"
+msgstr "한 번 (다음 변경 하나만)"
+
+msgid "refused: %s is %s (a finished document). A %s needs the user's own permission, and --approved text alone is not permission.\n"
+msgstr "거부: %s은(는) %s(끝맺은 문서)입니다. %s은(는) 사용자가 직접 준 허락이 있어야 하고, --approved 글만으로는 허락이 아닙니다.\n"
+
+msgid "refused: llmw allow must be typed by the user in their own terminal (no AI tool can give permission)"
+msgstr "거부: llmw allow는 사용자가 자기 터미널에서 직접 쳐야 합니다 (AI 도구는 허락을 만들 수 없음)"
+
+msgid "refused: only the user can mark changes as reviewed, in their own terminal"
+msgstr "거부: 확인 표시는 사용자가 자기 터미널에서만 할 수 있습니다"
+
+msgid "the user allows changing a finished document (typed in a terminal)"
+msgstr "끝맺은 문서를 바꿔도 된다고 사용자가 허락 (사용자 터미널에서)"
+
+msgid "until "
+msgstr "기한 "
+
+msgid "until revoked"
+msgstr "거둘 때까지"
+
+msgid "until used"
+msgstr "쓸 때까지"
+
+msgid "warning: could not write the change log: %v\n"
+msgstr "경고: 변경 기록을 쓰지 못함: %v\n"
+
+msgid "warning: finished document %s was changed (%s). Tell the user; they review it with llmw changes\n"
+msgstr "경고: 끝맺은 문서 %s을(를) 바꿈 (%s). 사용자에게 알린다. 사용자는 llmw changes로 확인한다\n"
+
+msgid "%s history entry %d: snapshot unreadable: %v"
+msgstr "%s 이력 %d: 스냅샷을 읽지 못함: %v"
+
+msgid "%s is already the same as before history entry %d"
+msgstr "%s은(는) 이미 이력 %d 전과 같음"
+
+msgid "warning: could not update permissions: %v\n"
+msgstr "경고: 허락 상태를 고치지 못함: %v\n"
+
+msgid "  permission: "
+msgstr "  허락: "
+
+msgid "%d change(s) to finished documents you have not reviewed"
+msgstr "아직 확인하지 않은 끝맺은 문서 변경 %d개"
+
+msgid "Review them in a terminal: llmw changes (undo with llmw revert), then llmw changes --seen"
+msgstr "터미널에서 확인: llmw changes (되돌리기 llmw revert), 다 보면 llmw changes --seen"
+
+msgid "%d change(s) waiting for your permission"
+msgstr "허락을 기다리는 변경 %d개"
+
+msgid "Only you can allow it, in your own terminal (the viewer cannot, so a program on this computer cannot either)."
+msgstr "허락은 사용자 터미널에서만 됩니다 (뷰어로는 안 되므로 이 컴퓨터의 다른 프로그램도 못 합니다)."

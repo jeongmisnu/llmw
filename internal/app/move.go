@@ -357,6 +357,16 @@ func cmdMove(e *Env) int {
 	if *dry {
 		return ExitOK
 	}
+	var grant *grantUse
+	if wiki.Finished[d.Status] {
+		// 끝맺은 문서 옮기기는 사용자가 직접 준 허락이 있어야 한다 (SPEC-approval-grants)
+		if grant, code = needGrant(e, r.Root, d, T("move")); grant == nil {
+			return code
+		}
+		if *approved == "" {
+			*approved = "-"
+		}
+	}
 	if *approved == "" {
 		fmt.Fprintf(e.Err, T("refused: moving %s changes existing documents and needs the user's approval first.\n")+
 			T("Show the user the plan above (llmw move ... --dry-run), then run again with their words in --approved \"...\".\n"), from)
@@ -425,6 +435,9 @@ func cmdMove(e *Env) int {
 	if hist != nil {
 		ent := &wiki.Entry{Date: wiki.Today(), Kind: wiki.KindMove, Actor: "AI", State: wiki.StateNone,
 			Note: histReason, Approved: *approved, Hash: wiki.Hash(text)}
+		if grant != nil {
+			ent.Grant, ent.Approved = grant.desc, strings.TrimPrefix(*approved, "-")
+		}
 		if err := tx.touch(hist.Path); err != nil {
 			return tx.fail(e, err)
 		}
@@ -468,6 +481,12 @@ func cmdMove(e *Env) int {
 		if err := tx.write(docAbs, []byte(nt)); err != nil {
 			return tx.fail(e, err)
 		}
+	}
+	if grant != nil {
+		if err := grant.done(); err != nil {
+			fmt.Fprintf(e.Err, T("warning: could not update permissions: %v\n"), err)
+		}
+		recordFinished(e, r.Root, d, wiki.KindMove, grant.desc, "AI", "", reason)
 	}
 	moved := false
 	for _, im := range p.images {

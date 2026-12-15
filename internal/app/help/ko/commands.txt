@@ -608,7 +608,8 @@ llmw set — 상태와 머리말 바꾸기
 id는 바꿀 수 없습니다.
 
 confirmed, done, answered, superseded 상태의 문서(끝맺은 문서)를 바꾸려면
---approved가 필요합니다. 없으면 거부하고 종료 코드 4로 끝납니다.
+사용자가 직접 준 허락이 필요합니다 (llmw help allow). --approved 글만으로는 허락이 아닙니다.
+없으면 거부하고 종료 코드 4로 끝납니다.
 
 예:
   llmw set ADR-0003 confirmed
@@ -676,14 +677,15 @@ llmw fix — 본문 일부 바꾸기
 
 옵션:
   --note <이유>               바꾼 이유 (꼭 필요)
-  --approved "<허락한 말>"    뜻이 바뀌는 변경일 때 사용자의 말 원문
+  --approved "<허락한 말>"    이력에 남길 사용자의 말 원문 (이것만으로는 허락이 아님)
   --by <누가>                 바꾼 주체 (기본 AI)
 
 옛 글은 문서 안에 정확히 한 번 있어야 합니다.
 끝맺은 문서에서:
-  - --approved 없이 고치면 표기 수정(오탈자, 깨진 링크, 서식)으로 기록하고,
-    사용자가 llmw ack로 확인할 때까지 확인 대기로 남습니다
-  - --approved와 함께 고치면 내용 변경으로 기록합니다
+  - 사용자 허락 없이 아주 작은 변경(앞뒤 같은 부분을 빼고 양쪽 8자 이하, 한 줄)은 표기 수정으로
+    기록하고, 사용자가 llmw ack로 확인할 때까지 확인 대기로 남습니다
+  - 그보다 크면 내용 변경이라 사용자의 허락이 있어야 합니다 (llmw help allow)
+  - 어느 쪽이든 변경 기록에 남고 사용자에게 알립니다 (llmw changes)
 초안 문서는 이력 없이 고칩니다.
 
 예:
@@ -699,16 +701,67 @@ llmw history — 끝맺은 문서의 수정 이력
 옵션:
   --full              이력 파일 전체 (바뀐 내용 포함)
   --record <이유>     llmw 밖에서 손으로 고친 것을 이유와 함께 기록
-  --approved "<말>"   --record가 내용 변경일 때 사용자의 말 원문
+  --approved "<말>"   이력에 남길 사용자의 말 원문
   --by <누가>         바꾼 주체 (기본 AI)
 
 이력은 history/<ID>.md에 쌓입니다. 줄마다 번호, 날짜, 종류, 주체, 확인 상태, 이유가 나옵니다.
 손으로 고친 끝맺은 문서는 llmw check가 잡아내고 llmw save가 멈춥니다.
---record로 기록하면 풀립니다.
+--record로 기록하면 풀리고, 사용자의 허락이 있어야 합니다 (llmw help allow).
+마지막 저장 판을 스냅샷으로 남겨 llmw revert로 되돌릴 수 있습니다.
 
 예:
   llmw history ADR-0001
   llmw history ADR-0001 --record "편집기에서 표 서식 정리"
+
+== allow
+llmw allow — 끝맺은 문서를 바꿔도 된다고 사용자가 허락
+
+사용법:
+  llmw allow <ID>                          한 번: 다음 변경 하나만
+  llmw allow <ID> --always [--for <시간>]  기한까지: 30m, 24h (기본), 7d, forever
+  llmw allow --all -p <키> --always        프로젝트의 끝맺은 문서 전체
+  llmw allow --list                        허락과 AI가 요청한 변경 보기
+  llmw allow <ID> --revoke                 허락 거두기
+
+옵션:
+  --always        --for 기한까지 (또는 --revoke까지) 계속 허락
+  --for <시간>    --always가 이어지는 시간
+  --all           문서 하나 대신 프로젝트(-p) 전체
+  --list          허락과 요청 보기
+  --revoke        허락 거두기
+  --note <말>     허락과 함께 남길 말
+
+끝맺은 문서(confirmed, done, answered, superseded)는 사용자가 직접 준 허락이 있어야 바뀝니다.
+AI가 넘기는 --approved 글은 이력에 남지만 허락이 아닙니다.
+llmw allow는 사용자가 자기 터미널에서 직접 쳐야 합니다: 네 글자 확인 낱말을 보여 주고 그대로
+치게 합니다. AI 도구가 돌리는 명령에는 터미널이 없어서 허락을 만들 수 없습니다.
+사용자가 자기 터미널에서 바꾸는 명령을 돌리면 그 자리에서 확인 낱말을 묻습니다.
+
+끝맺은 문서의 변경은 모두 변경 기록(.llmw/audit.log)에 남고, 바꾸기 전 문서를 스냅샷으로
+남기며, 사용자가 확인할 때까지 다음 세션 시작에 보입니다 (llmw changes). 같은 사용자 계정으로
+도는 AI가 파일을 손으로 고칠 수는 있지만, 그러면 llmw save가 멈추고 기록에 남습니다.
+
+예:
+  llmw allow ADR-0003
+  llmw allow ADR-0003 --always --for 2h
+  llmw allow --all -p myapp --always --for 7d
+
+== changes
+llmw changes — 사용자가 아직 확인하지 않은 끝맺은 문서 변경
+
+사용법:
+  llmw changes [--all] [--seen]
+
+옵션:
+  --all    확인한 것까지 모든 변경 기록
+  --seen   확인했다고 표시 (사용자가 자기 터미널에서 확인 낱말을 침)
+
+사용자가 확인하기 전까지 llmw context와 llmw status가 이 변경을 맨 앞에 보여 주므로 AI가
+사용자에게 알립니다. 하나씩 보기는 llmw history <ID>, 되돌리기는 llmw revert <ID> <번호>.
+
+예:
+  llmw changes
+  llmw changes --seen
 
 == ack
 llmw ack — 표기 수정을 사용자가 확인함
@@ -731,8 +784,9 @@ llmw revert — 수정 이력 항목 되돌리기
   llmw revert <ID> <번호> [--approved "<허락한 말>"]
 
 번호는 llmw history <ID>에 나오는 번호입니다. 되돌린 것도 이력에 남습니다.
-끝맺은 문서의 내용 변경을 되돌리려면 사용자의 말 원문이 필요합니다.
-표기 수정은 허락 없이 되돌릴 수 있습니다.
+끝맺은 문서의 내용 변경을 되돌리려면 사용자의 허락이 있어야 합니다 (llmw help allow).
+표기 수정은 허락 없이 되돌릴 수 있습니다. 글이 기록되지 않은 항목(--record)은 마지막 항목일 때
+스냅샷으로 되돌립니다.
 
 옵션: --approved, --note, --by (llmw help set 참고)
 

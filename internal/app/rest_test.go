@@ -21,6 +21,7 @@ func TestLog(t *testing.T) {
 	}
 	W("set", "ADR-0001", "confirmed")
 	W("set", "ADR-0002", "confirmed")
+	terminal(t, "agree")
 	if code, out, errw := W("supersede", "ADR-0001", "ADR-0002", "--approved", "바꾸자"); code != ExitOK {
 		t.Fatalf("supersede: %d %s %s", code, out, errw)
 	}
