@@ -20,6 +20,7 @@ func TestByValueStaysOneLine(t *testing.T) {
 		t.Fatalf("log: %d %q %q", code, out, errw)
 	}
 	run("--wiki", w, "-p", "aa", "set", "ADR-0001", "confirmed")
+	terminal(t, "agree")
 	if code, out, errw := run("--wiki", w, "-p", "aa", "set", "ADR-0001", "summary=새 요약", "--approved", "바꿔", "--by", "에이\n## 9 · x · y"); code != ExitOK {
 		t.Fatalf("set: %d %s %s", code, out, errw)
 	}

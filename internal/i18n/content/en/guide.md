@@ -25,7 +25,7 @@ EOF
 - Two documents with the same number after a merge (duplicate ID): `llmw renumber <ID> [--refs documents that meant the new number]`
 
 ## Finished documents (confirmed·done·answered·superseded)
-- Changes of meaning and status changes: ask the user first, then `--approved "their exact words"`. Without it llmw refuses (exit code 4)
+- Changes of meaning or status: after the user runs `llmw allow <ID>` in their own terminal, use `--approved "their exact words"`. Otherwise refused (exit code 4)
 - Wording fixes (typos, broken links, formatting): fix with `llmw fix`, then tell the user. When the user has seen it: `llmw ack <ID> all`
 - History `llmw history <ID>`, undo `llmw revert <ID> <number>`
 

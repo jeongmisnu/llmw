@@ -623,7 +623,8 @@ key+=value adds to a list field (decided_by, related, affects, supersedes, block
 id cannot be changed.
 
 Changing a document with status confirmed, done, answered or superseded (a finished document)
-needs --approved. Without it, llmw refuses and exits with code 4.
+needs the user's own permission (llmw help allow); --approved text alone is not permission.
+Without it, llmw refuses and exits with code 4.
 
 Examples:
   llmw set ADR-0003 confirmed
@@ -692,14 +693,15 @@ Usage:
 
 Options:
   --note <reason>        reason for the change (required)
-  --approved "<words>"   the user's words, verbatim, when the change alters the meaning
+  --approved "<words>"   the user's words, verbatim, kept in the history (not permission by itself)
   --by <who>             who made the change (default AI)
 
 The old text must appear exactly once in the document.
 In a finished document:
-  - without --approved, the change is recorded as a wording fix (typo, broken link, formatting)
-    and stays pending until the user acknowledges it with llmw ack
-  - with --approved, it is recorded as a content change
+  - a very small change (8 characters or fewer on each side, one line) without the user's
+    permission is recorded as a wording fix and stays pending until the user acknowledges it
+  - anything bigger is a content change and needs the user's permission (llmw help allow)
+  - either way it is logged, and the user is told (llmw changes)
 Draft documents are changed without history.
 
 Examples:
@@ -715,16 +717,68 @@ Usage:
 Options:
   --full              the whole history file (with the changed text)
   --record <reason>   record a change made by hand outside llmw, with its reason
-  --approved "<..>"   the user's words, verbatim, when the recorded change is a content change
+  --approved "<..>"   the user's words, verbatim, kept in the history
   --by <who>          who made the change (default AI)
 
 History is kept in history/<ID>.md. Each line shows the number, date, kind, who, acknowledgement and reason.
 llmw check catches finished documents edited by hand, and llmw save stops on them.
-Recording the change with --record clears that.
+Recording the change with --record clears that, and needs the user's permission (llmw help allow).
+The last saved version is kept as a snapshot, so llmw revert can undo it.
 
 Examples:
   llmw history ADR-0001
   llmw history ADR-0001 --record "tidied table formatting in an editor"
+
+== allow
+llmw allow — the user allows changing a finished document
+
+Usage:
+  llmw allow <ID>                          once: the next change only
+  llmw allow <ID> --always [--for <time>]  until it ends: 30m, 24h (default), 7d, forever
+  llmw allow --all -p <key> --always       every finished document in a project
+  llmw allow --list                        permissions, and changes the AI asked for
+  llmw allow <ID> --revoke                 take a permission back
+
+Options:
+  --always        keep allowing until --for ends (or until --revoke)
+  --for <time>    how long --always lasts
+  --all           the whole project (-p) instead of one document
+  --list          show permissions and requests
+  --revoke        take a permission back
+  --note <words>  a word kept with the permission
+
+A finished document (confirmed, done, answered, superseded) changes only with the user's own
+permission. --approved text from the AI is kept in the history, but it is not permission.
+llmw allow must be typed by the user in their own terminal: it shows a four-letter word and
+asks the user to type it. Commands run by AI tools have no terminal, so they cannot give it.
+When the user runs a change in their own terminal, llmw asks for the word right there.
+
+Every change to a finished document is logged (.llmw/audit.log), keeps a snapshot of the
+document before the change, and is shown at the next session start until the user reviews it
+(llmw changes). An AI that runs as the same user could still edit files by hand; llmw save then
+stops, and the log shows it.
+
+Examples:
+  llmw allow ADR-0003
+  llmw allow ADR-0003 --always --for 2h
+  llmw allow --all -p myapp --always --for 7d
+
+== changes
+llmw changes — changes to finished documents the user has not reviewed yet
+
+Usage:
+  llmw changes [--all] [--seen]
+
+Options:
+  --all    every recorded change, not only the unreviewed ones
+  --seen   mark them as reviewed (the user types a word in their own terminal)
+
+Until the user reviews them, llmw context and llmw status show these changes first, so the AI
+tells the user. See each with llmw history <ID>, undo one with llmw revert <ID> <number>.
+
+Examples:
+  llmw changes
+  llmw changes --seen
 
 == ack
 llmw ack — the user has seen a wording fix
@@ -747,8 +801,9 @@ Usage:
   llmw revert <ID> <number> [--approved "<words>"]
 
 The number is the one shown by llmw history <ID>. The revert is recorded in history too.
-Reverting a content change in a finished document needs the user's words.
-Wording fixes can be reverted without approval.
+Reverting a content change in a finished document needs the user's permission (llmw help allow).
+Wording fixes can be reverted without it. An entry without recorded text (--record) is undone from
+its snapshot, if it is the last entry.
 
 Options: --approved, --note, --by (see llmw help set)
 

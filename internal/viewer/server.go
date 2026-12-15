@@ -5,6 +5,7 @@ package viewer
 import (
 	"embed"
 	"fmt"
+	"github.com/jeongmisnu/llmw/internal/approval"
 	"html/template"
 	"io/fs"
 	"net/http"
@@ -104,7 +105,11 @@ type page struct {
 	Warnings []string
 	// ThemeWarnings는 테마 설정 문제 (잘못된 값, 낮은 대비, 읽을 수 없는 CSS 파일).
 	ThemeWarnings []string
-	Body          any
+	// Unreviewed는 사용자가 아직 확인하지 않은 끝맺은 문서 변경, Asked는 AI의 허락 요청 (SPEC-approval-grants).
+	// 뷰어는 보여 주기만 한다: 허락은 사용자의 터미널에서만 (뷰어 요청은 같은 컴퓨터의 AI도 보낼 수 있어서).
+	Unreviewed []approval.Change
+	Asked      []approval.Request
+	Body       any
 }
 
 // linkRow는 연결된 문서 한 줄. Via는 어디서 가리키는지 (머리말 필드 이름 또는 "본문").
@@ -320,6 +325,10 @@ func (s *Server) base(wk *wiki.Wiki, title, current string) page {
 	th := s.Theme()
 	_, cssWarns := th.CSS()
 	p.ThemeWarnings = append(th.Warnings, cssWarns...)
+	p.Unreviewed, _ = approval.Unseen(s.Root)
+	if st, err := approval.Load(s.Root); err == nil {
+		p.Asked = st.Requests
+	}
 	for _, sc := range wk.Scopes {
 		p.Nav = append(p.Nav, navOf(sc, current))
 	}

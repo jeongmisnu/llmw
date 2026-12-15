@@ -2,8 +2,8 @@ a wiki tool that gives AI coding tools a memory of your plans and decisions
 
 Users plan and decide; AI records with llmw. The commands that write documents are
 usually run by the AI. The commands users run themselves are mostly the first setup
-(init, project add), browsing (serve, find, show, status) and acknowledging wording
-fixes (ack).
+(init, project add), browsing (serve, find, show, status), allowing changes to finished
+documents (allow) and reviewing those changes (changes).
 
 Usage: llmw [--wiki <path>] [-p <key>] [--lang <code>] <command> [args]
        llmw          in a terminal, opens a menu (projects, linking, hooks, upgrade, language, viewer)
@@ -41,6 +41,8 @@ Writing (usually run by the AI)
   attach      add an image to a document (copied into the scope's assets/ folder)
 
 Change history of finished documents
+  allow       the user allows changing a finished document (typed in their own terminal)
+  changes     changes to finished documents the user has not reviewed yet
   history     show the change history
   ack         the user has seen a wording fix
   revert      undo a change history entry

@@ -47,6 +47,8 @@ type Entry struct {
 	HasText                  bool
 	Target                   int // revert 대상 번호
 	Hash                     string
+	Grant                    string // 끝맺은 문서: 쓴 허락 (SPEC-approval-grants). 비면 허락 없이 (표기 수정)
+	Before                   string // 끝맺은 문서: 바꾸기 전 문서 전체의 스냅샷 해시 (.llmw/objects)
 }
 
 // History는 문서 하나의 수정 이력.
@@ -155,6 +157,12 @@ func (e *Entry) render() string {
 	if e.HasText {
 		fmt.Fprintf(&b, "%s %s\n%s\n%s\n%s %s\n%s\n%s\n", fence, C("old"), e.Old, fence, fence, C("new"), e.New, fence)
 	}
+	if e.Grant != "" {
+		fmt.Fprintf(&b, "- grant: %s\n", oneLine(e.Grant))
+	}
+	if e.Before != "" {
+		fmt.Fprintf(&b, "- before: %s\n", e.Before)
+	}
 	fmt.Fprintf(&b, "- hash: %s\n", e.Hash)
 	return b.String()
 }
@@ -186,6 +194,10 @@ func parseEntries(text string) ([]*Entry, error) {
 			cur.Approved, _ = strconv.Unquote(*labeled(l, "approved"))
 		case labeled(l, "reverted entry") != nil:
 			cur.Target, _ = strconv.Atoi(*labeled(l, "reverted entry"))
+		case strings.HasPrefix(l, "- grant: "):
+			cur.Grant = strings.TrimPrefix(l, "- grant: ")
+		case strings.HasPrefix(l, "- before: "):
+			cur.Before = strings.TrimPrefix(l, "- before: ")
 		case strings.HasPrefix(l, "- hash: "):
 			cur.Hash = strings.TrimPrefix(l, "- hash: ")
 		case strings.HasPrefix(l, "- set: "):

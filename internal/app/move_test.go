@@ -47,7 +47,8 @@ func TestMove(t *testing.T) {
 	runIn(t, "## 질문\n[[ADR-0001]]과 [[ADR-0002]]\n", "--wiki", w, "-p", "aa", "new", "q", "질문", "--summary", "q", "--body", "-")
 	A("set", "ADR-0001", "confirmed")
 	A("set", "ADR-0002", "confirmed")
-	// 옮길 문서가 같은 범위 문서를 가리킨다
+	// 옮길 문서가 같은 범위 문서를 가리킨다 (끝맺은 문서 내용 변경: 사용자가 터미널에서 허락)
+	terminal(t, "agree")
 	if code, out, errw := A("fix", "ADR-0001", "한다.", "한다. [[Q-0001]] 참고.", "--note", "링크", "--approved", "좋아"); code != ExitOK {
 		t.Fatalf("fix: %d %s %s", code, out, errw)
 	}
@@ -58,6 +59,7 @@ func TestMove(t *testing.T) {
 	}
 
 	// 허락 없으면 거부, 아무것도 안 바뀜
+	terminal(t, "none")
 	if code, _, errw := A("move", "ADR-0001", "--to", "bb"); code != ExitNeedsApproval || !strings.Contains(errw, "--approved") {
 		t.Fatalf("허락 없이 옮김: %d %s", code, errw)
 	}
@@ -69,6 +71,7 @@ func TestMove(t *testing.T) {
 	if code != ExitOK || !strings.Contains(out, "aa:ADR-0001 → bb:ADR-0002") || !strings.Contains(out, "aa:ADR-0002, aa:Q-0001") {
 		t.Fatalf("dry-run: %d %s %s", code, out, errw)
 	}
+	terminal(t, "agree")
 	if code, out, errw := A("move", "ADR-0001", "--to", "bb", "--approved", "bb로 옮겨", "--note", "bb 일"); code != ExitOK {
 		t.Fatalf("move: %d %s %s", code, out, errw)
 	}

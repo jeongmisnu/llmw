@@ -296,7 +296,7 @@ var mcpTools = []mcpTool{
 			return append(out, "--", title), nil
 		}},
 	{Name: "llmw_set", write: true,
-		Description: "Change a document's status or front matter, such as status confirmed or related+=ADR-0002. A finished document (confirmed, done, answered, superseded) needs approved: the user's own words, quoted exactly. Never write approved yourself.",
+		Description: "Change a document's status or front matter, such as status confirmed or related+=ADR-0002. A finished document (confirmed, done, answered, superseded) changes only after the user allows it in their own terminal (llmw allow <ID>); pass their words in approved. Never write approved yourself.",
 		InputSchema: mcpSchema(map[string]any{
 			"id":       mcpStr("document ID"),
 			"changes":  map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "a status (such as confirmed) and/or key=value or key+=value"},
@@ -319,7 +319,7 @@ var mcpTools = []mcpTool{
 			return append(append(out, "--", id), ch...), err
 		}},
 	{Name: "llmw_fix", write: true,
-		Description: "Replace text in a document's body. old must appear exactly once. A finished document needs approved (the user's own words) unless it is only a wording fix; tell the user about wording fixes.",
+		Description: "Replace text in a document's body. old must appear exactly once. In a finished document, anything bigger than a tiny wording fix needs the user's permission (they run llmw allow <ID> in their own terminal); pass their words in approved. Tell the user about every change.",
 		InputSchema: mcpSchema(map[string]any{
 			"id":       mcpStr("document ID"),
 			"old":      mcpStr("the exact text to replace"),
