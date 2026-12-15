@@ -386,3 +386,30 @@ func TestReferrerPolicyKeepsOrigin(t *testing.T) {
 		t.Errorf("Referrer-Policy %q", p)
 	}
 }
+
+// 설정 파일이 링크면 링크를 그대로 두고 가리키는 파일을 바꾼다. 임시 파일도 남지 않는다.
+func TestSaveThemeSettingsKeepsLink(t *testing.T) {
+	dir := t.TempDir()
+	real := filepath.Join(dir, "dotfiles", "config")
+	writeFile(t, real, "lang: ko\n")
+	file := filepath.Join(dir, "llmw", "config")
+	os.MkdirAll(filepath.Dir(file), 0o755)
+	if err := os.Symlink(real, file); err != nil {
+		t.Skip("no symlinks here:", err)
+	}
+	if err := SaveThemeSettings(file, map[string]string{"theme": "paper"}, false); err != nil {
+		t.Fatal(err)
+	}
+	if st, err := os.Lstat(file); err != nil || st.Mode()&os.ModeSymlink == 0 {
+		t.Fatalf("link replaced: %v %v", st, err)
+	}
+	if b, _ := os.ReadFile(real); string(b) != "lang: ko\ntheme: paper\n" {
+		t.Errorf("target: %q", b)
+	}
+	for _, d := range []string{filepath.Dir(file), filepath.Dir(real)} {
+		ents, _ := os.ReadDir(d)
+		if len(ents) != 1 {
+			t.Errorf("%s: leftover files %v", d, ents)
+		}
+	}
+}

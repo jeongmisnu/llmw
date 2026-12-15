@@ -41,6 +41,7 @@ func TestPipedOutputUnchanged(t *testing.T) {
 }
 
 func TestProjectListTerminal(t *testing.T) {
+	clearNoColor(t)
 	w := newWiki(t)
 	t.Setenv("CLICOLOR_FORCE", "1")
 	t.Setenv("COLUMNS", "40")
@@ -62,6 +63,7 @@ func TestProjectListTerminal(t *testing.T) {
 }
 
 func TestErrorColor(t *testing.T) {
+	clearNoColor(t)
 	t.Setenv("CLICOLOR_FORCE", "1")
 	_, _, errw := run("nosuch")
 	if !strings.HasPrefix(errw, "\x1b[1;31m오류:\x1b[0m") {
@@ -124,4 +126,11 @@ func TestInitFlow(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(w, "projects", "other")); err == nil {
 		t.Fatal("declined project was created")
 	}
+}
+
+// clearNoColor는 NO_COLOR·TERM=dumb인 환경에서도 색 시험이 돌게 한다 (그 둘이 CLICOLOR_FORCE보다 앞선다).
+func clearNoColor(t *testing.T) {
+	t.Helper()
+	t.Setenv("NO_COLOR", "")
+	t.Setenv("TERM", "xterm")
 }

@@ -226,6 +226,9 @@ func isDict(rel string) bool {
 
 // Tracked는 저장 대상 파일인지: .md 파일과 이미지, 검색 사전. 숨은 폴더(.git·.llmw 등)와 macOS `._` 파일 제외.
 func Tracked(rel string) bool {
+	if strings.ContainsAny(rel, "\r\n") {
+		return false // 저장 파일은 한 줄에 경로 하나: 줄바꿈 든 이름은 기록할 수 없다
+	}
 	if isDict(rel) {
 		return true
 	}
@@ -309,6 +312,19 @@ func (s *Store) Changes() ([]File, error) {
 	return Diff(s.Tree(0), cur), nil
 }
 
+// ValidHash는 hash가 sha256 16진수 64자(소문자)인지.
+func ValidHash(hash string) bool {
+	if len(hash) != 64 {
+		return false
+	}
+	for _, c := range hash {
+		if (c < '0' || c > '9') && (c < 'a' || c > 'f') {
+			return false
+		}
+	}
+	return true
+}
+
 func (s *Store) objectPath(hash string) string {
 	return s.dir(ObjectsDir, hash[:2], hash[2:])
 }
@@ -331,12 +347,12 @@ func (s *Store) Put(b []byte) (string, error) {
 	if err := zw.Close(); err != nil {
 		return "", err
 	}
-	return h, WriteFile(p, buf.Bytes(), 0o644) // 같은 내용을 두 llmw가 동시에 넣어도 임시 파일이 겹치지 않는다
+	return h, WriteFileIn(s.Root, p, buf.Bytes(), 0o644) // 같은 내용을 두 llmw가 동시에 넣어도 임시 파일이 겹치지 않는다
 }
 
 // Read는 해시의 내용을 읽는다.
 func (s *Store) Read(hash string) ([]byte, error) {
-	if len(hash) < 3 {
+	if !ValidHash(hash) { // 조작된 저장 파일의 해시가 objects 밖 경로를 가리키지 않게
 		return nil, fmt.Errorf("bad hash %q", hash)
 	}
 	f, err := os.Open(s.objectPath(hash))
@@ -389,16 +405,11 @@ func (s *Store) Commit(files []File, meta Save, read func(path string) ([]byte, 
 	}
 	text := []byte(sv.render())
 	for ; ; n++ {
-		f, err := os.OpenFile(s.dir(SavesDir, fmt.Sprintf("%06d.md", n)), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+		// 임시 파일에 다 쓴 뒤 붙인다: 쓰다 꺼지거나 디스크가 차도 반쯤 쓴 저장 파일이 남지 않고,
+		// 잠금 없이 읽는 쪽(뷰어 등)도 빈 파일이나 반쪽 파일을 보지 않는다.
+		err := CreateFile(s.dir(SavesDir, fmt.Sprintf("%06d.md", n)), text, 0o644)
 		if errors.Is(err, fs.ErrExist) {
 			continue // 다른 llmw가 같은 번호를 먼저 썼다
-		}
-		if err != nil {
-			return nil, err
-		}
-		_, err = f.Write(text)
-		if cerr := f.Close(); err == nil {
-			err = cerr
 		}
 		if err != nil {
 			return nil, err
@@ -466,6 +477,8 @@ func parseSave(text string) (*Save, error) {
 			h := parts[1]
 			if h == "-" {
 				h = ""
+			} else if !ValidHash(h) {
+				return nil, fmt.Errorf("bad hash in line %q", line)
 			}
 			sv.Files = append(sv.Files, File{parts[0], h, parts[2]})
 		}

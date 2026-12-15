@@ -145,7 +145,9 @@ func shHookCommand(t hookTarget, k hookKind, inWiki bool) string {
 	if t.json {
 		tail = "echo '{}'"
 	}
-	return fmt.Sprintf(`R=%s; for c in %s; do command -v "$c" >/dev/null 2>&1 && exec "$c" %s; done; %s`, t.root, cands, k.args(t), tail)
+	// 경로로 찾은 후보는 지금 사용자 것일 때만 실행한다 ([ -O ]): 공유 컴퓨터에서 다른 사용자가
+	// 고정 경로(/home/claude 등)에 둔 실행 파일을 대신 돌리지 않게. PATH의 llmw는 사용자가 고른 것이라 그대로.
+	return fmt.Sprintf(`R=%s; for c in %s; do { [ "$c" = llmw ] || [ -O "$c" ]; } && command -v "$c" >/dev/null 2>&1 && exec "$c" %s; done; %s`, t.root, cands, k.args(t), tail)
 }
 
 // psHookCommand는 Windows PowerShell(5.1)과 pwsh에서 같은 일을 한다. 위키 클론의 cli/bin에서는 이 컴퓨터에 맞는 .exe를 고른다.

@@ -2297,3 +2297,15 @@ msgstr "~ %s: llmw 스킬을 쓸 예정 (--dry-run)\n"
 
 msgid "~ %s: wrote the llmw skill\n"
 msgstr "~ %s: llmw 스킬을 씀\n"
+
+msgid "%v (could not undo every step, check these files by hand: %v)"
+msgstr "%v (전부 되돌리지 못함. 이 파일을 직접 확인: %v)"
+
+msgid "%v (nothing was changed)"
+msgstr "%v (되돌려서 아무것도 바뀌지 않음)"
+
+msgid "%s: too large to import (over %d MB unpacked)"
+msgstr "%s: 너무 커서 가져올 수 없음 (풀면 %d MB 넘음)"
+
+msgid "warning: the first save of the new wiki failed (%s). Run llmw save later\n"
+msgstr "경고: 새 위키의 첫 저장 실패 (%s). 나중에 llmw save로 다시 저장\n"
