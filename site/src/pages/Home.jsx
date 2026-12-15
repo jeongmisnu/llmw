@@ -74,6 +74,7 @@ export default function Home() {
               </div>
             ))}
           </div>
+          <a className="more" href="faq.html"><T en="All questions and answers →" ko="자주 묻는 질문 전체 보기 →" /></a>
         </div>
       </section>
 
