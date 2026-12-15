@@ -52,6 +52,7 @@ type Entry struct {
 // History는 문서 하나의 수정 이력.
 type History struct {
 	ID, Path string // Path: 절대 경로
+	Root     string // 위키 루트: 링크를 따라 위키 밖에 쓰지 않게 (비면 검사 안 함)
 	Entries  []*Entry
 }
 
@@ -62,7 +63,7 @@ func (w *Wiki) HistoryPath(d *Doc) string {
 
 // LoadHistory는 이력을 읽는다. 파일이 없으면 빈 이력.
 func (w *Wiki) LoadHistory(d *Doc) (*History, error) {
-	h := &History{ID: d.ID, Path: w.HistoryPath(d)}
+	h := &History{ID: d.ID, Path: w.HistoryPath(d), Root: w.Root}
 	text, err := readText(h.Path)
 	if os.IsNotExist(err) {
 		return h, nil
@@ -123,6 +124,9 @@ func (h *History) Save() error {
 	for _, e := range h.Entries {
 		b.WriteString("\n")
 		b.WriteString(e.render())
+	}
+	if h.Root != "" {
+		return store.WriteFileIn(h.Root, h.Path, []byte(b.String()), 0o644)
 	}
 	return store.WriteFile(h.Path, []byte(b.String()), 0o644)
 }

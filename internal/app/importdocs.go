@@ -157,7 +157,8 @@ func (s *importSource) loadZip(file string) error {
 		return err
 	}
 	all := map[string][]byte{}
-	if err := readZip(b, all, true); err != nil {
+	budget := zipMaxTotal
+	if err := readZip(b, all, true, &budget); err != nil {
 		return fmt.Errorf("%s: %v", file, err)
 	}
 	names := make([]string, 0, len(all))
@@ -188,7 +189,13 @@ func (s *importSource) loadZip(file string) error {
 	return nil
 }
 
-func readZip(b []byte, out map[string][]byte, nested bool) error {
+// zip 하나에서 풀어 읽는 한도. 믿을 수 없는 내보내기 zip(zip 폭탄)이 메모리를 다 쓰지 않게.
+var (
+	zipMaxEntry int64 = 256 << 20 // 문서·이미지 파일 하나
+	zipMaxTotal int64 = 1 << 30   // 모두 합쳐
+)
+
+func readZip(b []byte, out map[string][]byte, nested bool, budget *int64) error {
 	zr, err := zip.NewReader(bytes.NewReader(b), int64(len(b)))
 	if err != nil {
 		return err
@@ -207,17 +214,32 @@ func readZip(b []byte, out map[string][]byte, nested bool) error {
 			out[name] = nil // 수만 센다
 			continue
 		}
+		limit := zipMaxEntry
+		if strings.HasSuffix(low, ".zip") || *budget < limit { // 안에 든 zip은 남은 한도까지 (노션의 큰 내보내기)
+			limit = *budget
+		}
+		if limit < 0 {
+			limit = 0
+		}
+		if f.UncompressedSize64 > uint64(limit) {
+			return fmt.Errorf(T("%s: too large to import (over %d MB unpacked)"), name, limit>>20)
+		}
 		rc, err := f.Open()
 		if err != nil {
 			return err
 		}
-		data, err := io.ReadAll(rc)
+		// 머리에 적힌 크기는 꾸밀 수 있으므로 실제로 읽는 양도 한도에서 끊는다
+		data, err := io.ReadAll(io.LimitReader(rc, limit+1))
 		rc.Close()
 		if err != nil {
 			return err
 		}
+		if int64(len(data)) > limit {
+			return fmt.Errorf(T("%s: too large to import (over %d MB unpacked)"), name, limit>>20)
+		}
+		*budget -= int64(len(data))
 		if strings.HasSuffix(low, ".zip") {
-			if err := readZip(data, out, false); err != nil {
+			if err := readZip(data, out, false, budget); err != nil {
 				return fmt.Errorf("%s: %v", name, err)
 			}
 			continue

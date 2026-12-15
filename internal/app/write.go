@@ -189,6 +189,9 @@ func cmdNew(e *Env) int {
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 		return e.fail(err)
 	}
+	if err := store.Inside(r.Root, target); err != nil {
+		return e.fail(err)
+	}
 	if err := store.CreateFile(target, []byte(text), 0o644); err != nil {
 		if errors.Is(err, os.ErrExist) { // 잠금 없는 옛 llmw가 같은 번호를 먼저 만들었다
 			return e.fail(fmt.Errorf(T("already exists: %s"), target))
@@ -756,7 +759,7 @@ func addProject(e *Env, root, key, title string) error {
 	if err != nil {
 		return err
 	}
-	if err := store.WriteFile(filepath.Join(target, "PROJECT.md"), []byte(text), 0o644); err != nil {
+	if err := store.WriteFileIn(root, filepath.Join(target, "PROJECT.md"), []byte(text), 0o644); err != nil {
 		return err
 	}
 	p := e.paint(e.Out)

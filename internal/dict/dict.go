@@ -97,7 +97,7 @@ func (f *File) Save(dir string) error {
 	if err := os.MkdirAll(filepath.Dir(Path(dir)), 0o755); err != nil {
 		return err
 	}
-	return store.WriteFile(Path(dir), append(b, '\n'), 0o644)
+	return store.WriteFileIn(dir, Path(dir), append(b, '\n'), 0o644)
 }
 
 func (f *File) sum() string {

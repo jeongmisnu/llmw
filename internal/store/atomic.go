@@ -2,11 +2,71 @@ package store
 
 import (
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 )
+
+// ErrOutside는 위키 안 경로가 링크를 따라 위키 밖을 가리킬 때.
+var ErrOutside = errors.New("refused: this path leads outside the wiki through a link")
+
+// Inside는 path(링크를 따라간 실제 자리)가 root 안에 있으면 nil, 밖이면 ErrOutside.
+// path가 아직 없으면 그 폴더를 따라간다.
+func Inside(root, path string) error {
+	r, err := filepath.Abs(root)
+	if err != nil {
+		return err
+	}
+	if real, err := filepath.EvalSymlinks(r); err == nil {
+		r = real
+	}
+	p, err := filepath.Abs(path)
+	if err != nil {
+		return err
+	}
+	p = resolveExisting(p)
+	rel, err := filepath.Rel(r, p)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) || filepath.IsAbs(rel) {
+		return fmt.Errorf("%w: %s → %s", ErrOutside, path, p)
+	}
+	return nil
+}
+
+// resolveExisting은 p에서 가장 가까운 있는 조상까지 링크를 따라가고, 아직 없는 나머지 이름을 붙인다.
+// (macOS의 /var → /private/var처럼 위쪽 폴더가 링크여도 아직 만들지 않은 파일을 위키 밖으로 보지 않게.)
+func resolveExisting(p string) string {
+	rest := ""
+	for cur := p; ; {
+		if real, err := filepath.EvalSymlinks(cur); err == nil {
+			if rest == "" {
+				return real
+			}
+			return filepath.Join(real, rest)
+		}
+		parent := filepath.Dir(cur)
+		if parent == cur {
+			return p
+		}
+		if rest == "" {
+			rest = filepath.Base(cur)
+		} else {
+			rest = filepath.Join(filepath.Base(cur), rest)
+		}
+		cur = parent
+	}
+}
+
+// WriteFileIn은 WriteFile과 같지만, 링크를 따라가 root(위키) 밖에 쓰게 되면 쓰지 않는다.
+// 위키 문서·이력·색인처럼 위키 안에만 있어야 하는 파일에 쓴다.
+func WriteFileIn(root, path string, data []byte, perm fs.FileMode) error {
+	if err := Inside(root, path); err != nil {
+		return err
+	}
+	return WriteFile(path, data, perm)
+}
 
 // WriteFile은 path를 data로 통째로 바꾼다: 같은 폴더의 임시 파일에 쓰고 rename.
 // 동시에 읽는 쪽(뷰어, 다른 AI의 show·find)은 옛 판이나 새 판 전체만 본다 (SPEC-llmw-concurrency).

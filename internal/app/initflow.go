@@ -7,6 +7,7 @@ package app
 
 import (
 	"bufio"
+	"bytes"
 	"errors"
 	"fmt"
 	"io"
@@ -237,7 +238,11 @@ func initRepo(e *Env) int {
 	}
 	if newWiki {
 		// 처음 쓰는 사용자가 저장을 몰라도 새 위키에 첫 저장이 남게 한다.
-		Run([]string{"--wiki", root, "--no-color", "save", "-m", "llmw init: " + key}, io.Discard, io.Discard)
+		var serr bytes.Buffer
+		if code := Run([]string{"--wiki", root, "--no-color", "save", "-m", "llmw init: " + key}, io.Discard, &serr); code != ExitOK {
+			// 첫 저장이 안 돼도 연결은 계속하되, 조용히 넘어가지 않고 알린다
+			fmt.Fprintf(e.Err, T("warning: the first save of the new wiki failed (%s). Run llmw save later\n"), strings.TrimSpace(serr.String()))
+		}
 	}
 	done := &fileLog{}
 	e.files = done
