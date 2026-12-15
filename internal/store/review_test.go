@@ -113,3 +113,18 @@ func TestWriteFileInRefusesOutside(t *testing.T) {
 		t.Errorf("inside: %q", b)
 	}
 }
+
+// 위키가 링크 폴더 아래에 있어도 (macOS /var → /private/var) 아직 없는 하위 폴더의 파일은 위키 안이다.
+func TestInsideNotYetCreated(t *testing.T) {
+	real := t.TempDir()
+	via := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(real, via); err != nil {
+		t.Skip("no symlinks here:", err)
+	}
+	if err := Inside(via, filepath.Join(via, ".llmw", "new", "file.log")); err != nil {
+		t.Fatal(err)
+	}
+	if err := Inside(via, filepath.Join(via, "..", "x.md")); err == nil {
+		t.Fatal("outside path accepted")
+	}
+}

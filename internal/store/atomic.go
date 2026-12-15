@@ -27,16 +27,36 @@ func Inside(root, path string) error {
 	if err != nil {
 		return err
 	}
-	if real, err := filepath.EvalSymlinks(p); err == nil {
-		p = real
-	} else if d, err := filepath.EvalSymlinks(filepath.Dir(p)); err == nil {
-		p = filepath.Join(d, filepath.Base(p))
-	}
+	p = resolveExisting(p)
 	rel, err := filepath.Rel(r, p)
 	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) || filepath.IsAbs(rel) {
 		return fmt.Errorf("%w: %s → %s", ErrOutside, path, p)
 	}
 	return nil
+}
+
+// resolveExisting은 p에서 가장 가까운 있는 조상까지 링크를 따라가고, 아직 없는 나머지 이름을 붙인다.
+// (macOS의 /var → /private/var처럼 위쪽 폴더가 링크여도 아직 만들지 않은 파일을 위키 밖으로 보지 않게.)
+func resolveExisting(p string) string {
+	rest := ""
+	for cur := p; ; {
+		if real, err := filepath.EvalSymlinks(cur); err == nil {
+			if rest == "" {
+				return real
+			}
+			return filepath.Join(real, rest)
+		}
+		parent := filepath.Dir(cur)
+		if parent == cur {
+			return p
+		}
+		if rest == "" {
+			rest = filepath.Base(cur)
+		} else {
+			rest = filepath.Join(filepath.Base(cur), rest)
+		}
+		cur = parent
+	}
 }
 
 // WriteFileIn은 WriteFile과 같지만, 링크를 따라가 root(위키) 밖에 쓰게 되면 쓰지 않는다.
