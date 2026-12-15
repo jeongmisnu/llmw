@@ -104,3 +104,12 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 	}
 	notFound(w, T("list ")+slug)
 }
+
+// clipLinks는 문서 화면 옆 연결 목록을 앞 listMax줄과 나머지로 나눈다.
+// 나머지는 문서를 떠나지 않도록 그 자리에서 펼친다 (doc.html의 details).
+func clipLinks(ls []linkRow) (shown, rest []linkRow) {
+	if len(ls) > listMax {
+		return ls[:listMax], ls[listMax:]
+	}
+	return ls, nil
+}

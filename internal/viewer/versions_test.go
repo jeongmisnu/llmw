@@ -156,9 +156,9 @@ func TestVersions(t *testing.T) {
 func TestCheckUpdate(t *testing.T) {
 	gh := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/commits/main":
+		case "/commits/develop":
 			w.Write([]byte(`{"sha":"abcdef1234567890","commit":{"message":"Add things\n\nbody","author":{"date":"2026-12-12T01:02:03Z"}}}`))
-		case "/compare/1234567...main":
+		case "/compare/1234567...develop":
 			w.Write([]byte(`{"status":"ahead","ahead_by":3}`))
 		default:
 			http.NotFound(w, r)
@@ -198,6 +198,61 @@ func TestBuildCommit(t *testing.T) {
 	for in, want := range map[string]string{"c7455db": "c7455db", "c7455db-dirty": "c7455db", "v1.2-3-gabc1234": "abc1234", "0.0.1-dev": "", "test": ""} {
 		if got := buildCommit(in); got != want {
 			t.Errorf("%q → %q, 기대 %q", in, got, want)
+		}
+	}
+}
+
+// 릴리스 판은 GitHub 릴리스와 SemVer로 견준다 (SPEC-llmw-stable).
+func TestCheckRelease(t *testing.T) {
+	gh := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/releases" {
+			http.NotFound(w, r)
+			return
+		}
+		w.Write([]byte(`[
+ {"tag_name":"v1.1.0-rc.1","prerelease":true,"published_at":"2027-02-01T00:00:00Z","html_url":"u-rc"},
+ {"tag_name":"v1.0.0","published_at":"2027-01-01T00:00:00Z","html_url":"u-100"},
+ {"tag_name":"v1.2.0","draft":true,"html_url":"u-draft"},
+ {"tag_name":"v0.1.0-beta.2","prerelease":true,"published_at":"2026-12-20T00:00:00Z","html_url":"u-b2"},
+ {"tag_name":"v0.1.0-beta.1","prerelease":true,"published_at":"2026-12-12T00:00:00Z","html_url":"u-b1"}]`))
+	}))
+	defer gh.Close()
+	old := UpdateAPI
+	UpdateAPI = gh.URL
+	defer func() { UpdateAPI = old }()
+
+	cases := []struct {
+		mine, tag string // tag가 비면 최신
+	}{
+		{"0.1.0-beta.1", "v1.1.0-rc.1"}, // 프리릴리스 사용자는 프리릴리스도 본다
+		{"1.0.0", ""},                   // 정식 사용자는 정식만, 초안은 보지 않는다
+		{"0.9.0", "v1.0.0"},
+		{"1.1.0-rc.1", ""},
+		{"1.1.0-beta.3", "v1.1.0-rc.1"}, // beta < rc
+	}
+	for _, c := range cases {
+		u := checkUpdate(context.Background(), c.mine)
+		if !u.Release || u.Error != "" || u.Latest != (c.tag == "") || u.NewTag != c.tag {
+			t.Errorf("%s: %+v", c.mine, u)
+		}
+	}
+	if u := checkUpdate(context.Background(), "0.1.0-beta.1-4-gabc1234"); u.Release {
+		t.Errorf("git describe 개발 빌드는 커밋으로 견준다: %+v", u)
+	}
+}
+
+func TestSemverOrder(t *testing.T) {
+	order := []string{"0.1.0-alpha", "0.1.0-beta.1", "0.1.0-beta.2", "0.1.0-beta.10", "0.1.0-rc.1", "0.1.0", "0.1.1", "1.0.0-beta.1", "1.0.0"}
+	for i := 0; i+1 < len(order); i++ {
+		a, _ := parseSemver(order[i])
+		b, _ := parseSemver(order[i+1])
+		if !a.less(b) || b.less(a) {
+			t.Errorf("%s < %s", order[i], order[i+1])
+		}
+	}
+	for _, bad := range []string{"0.0.1-dev-dirty", "abcdef1", "1.2", "1.2.3-4-gabc1234"} {
+		if _, ok := parseSemver(bad); ok {
+			t.Errorf("%s parsed as a release", bad)
 		}
 	}
 }

@@ -16,6 +16,7 @@ import (
 
 	"github.com/jeongmisnu/llmw/internal/i18n"
 	"github.com/jeongmisnu/llmw/internal/locate"
+	"github.com/jeongmisnu/llmw/internal/store"
 	"github.com/jeongmisnu/llmw/internal/term"
 	"github.com/jeongmisnu/llmw/internal/viewer"
 	"github.com/jeongmisnu/llmw/internal/wiki"
@@ -430,10 +431,10 @@ func (m *menu) chooseProject(title string) (string, bool) {
 	return items[i].label, true
 }
 
-var agentNames = []string{"claude", "gpt", "gemini"}
+var agentNames = []string{"claude", "gpt", "gemini", "cursor", "vscode", "grok"}
 
 func agentLabels() []string {
-	return []string{"Claude Code", "Codex (GPT)", "Gemini CLI"}
+	return []string{"Claude Code", "Codex (GPT)", "Gemini CLI", "Cursor", "VS Code", "Grok Build"}
 }
 
 func (m *menu) linkFolder() bool {
@@ -442,7 +443,8 @@ func (m *menu) linkFolder() bool {
 		return true
 	}
 	_, _, link, _ := m.where()
-	on := []bool{true, false, false}
+	on := make([]bool, len(agentNames))
+	on[0] = true
 	if link != nil {
 		on = agentsOn(link.Agents)
 	}
@@ -572,5 +574,5 @@ func setConfigLine(file, key, val string) error {
 	if text != "" {
 		text += "\n"
 	}
-	return os.WriteFile(file, []byte(text), 0o644)
+	return store.WriteFile(file, []byte(text), 0o644)
 }

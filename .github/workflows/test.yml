@@ -1,7 +1,7 @@
 name: test
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -52,3 +52,47 @@ jobs:
         run: |
           & "$env:RUNNER_TEMP\wiki\cli\bin\llmw-windows-amd64.exe" --version
           if ($LASTEXITCODE -ne 0) { exit 1 }
+  # The one-line installers, against a published release (pinned, so the GitHub API rate limit does not matter).
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      LLMW_VERSION: v0.1.0-beta.1
+    steps:
+      - uses: actions/checkout@v4
+      - if: runner.os != 'Windows'
+        run: |
+          export LLMW_INSTALL_DIR="$RUNNER_TEMP/bin"
+          sh install.sh
+          sh install.sh   # again: updating over an existing llmw
+          "$LLMW_INSTALL_DIR/llmw" --version | grep -qx "llmw ${LLMW_VERSION#v}"
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:LLMW_INSTALL_DIR = "$env:RUNNER_TEMP\bin"
+          Get-Content -Raw install.ps1 | Invoke-Expression
+          Get-Content -Raw install.ps1 | Invoke-Expression
+          $v = & "$env:LLMW_INSTALL_DIR\llmw.exe" --version
+          if ($v -ne "llmw $($env:LLMW_VERSION.TrimStart('v'))") { throw "got $v" }
+          if (-not ([Environment]::GetEnvironmentVariable('Path', 'User') -split ';' -contains $env:LLMW_INSTALL_DIR)) { throw 'not added to user PATH' }
+      - if: runner.os == 'Windows'
+        name: Windows PowerShell 5.1
+        shell: powershell
+        run: |
+          $env:LLMW_INSTALL_DIR = "$env:RUNNER_TEMP\bin51"
+          Get-Content -Raw install.ps1 | Invoke-Expression
+          & "$env:LLMW_INSTALL_DIR\llmw.exe" --version
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      # The Homebrew formula that release.yml writes, installed from a local tap.
+      - if: runner.os == 'macOS'
+        run: |
+          mkdir "$RUNNER_TEMP/rel"
+          curl -fsSL -o "$RUNNER_TEMP/rel/SHA256SUMS" "https://github.com/jeongmisnu/llmw/releases/download/$LLMW_VERSION/SHA256SUMS"
+          .github/packaging/gen.sh "$LLMW_VERSION" "$RUNNER_TEMP/rel"
+          brew tap-new --no-git local/llmw-test
+          cp "$RUNNER_TEMP/rel/llmw.rb" "$(brew --repository)/Library/Taps/local/homebrew-llmw-test/Formula/llmw.rb"
+          brew install local/llmw-test/llmw
+          brew test local/llmw-test/llmw

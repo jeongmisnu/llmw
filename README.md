@@ -5,14 +5,16 @@
 A small CLI that gives AI coding tools a memory of your plans and decisions.
 **Users plan and decide; AI implements and records.** `llmw` keeps those records in a plain Markdown wiki on your computer and hands the AI a short summary at the start of every session, in a few hundred tokens.
 
+**llmw does not call any AI model.** It is a local program that reads and writes Markdown files. The AI tool you already use (Claude Code, Codex, Gemini CLI, Cursor, VS Code, Grok Build, or any tool that can run commands) runs llmw with that tool's own model. The tools named in this README are the ones llmw sets up to get the wiki summary or skill automatically, not models you need to sign up or pay for.
+
 > **Your plans stay on your computer.** llmw does not use git and never uploads your wiki to GitHub or any other remote. It saves and keeps history by itself (`llmw save`, `llmw diff`, `llmw restore`). See [Saving and history without git](#saving-and-history-without-git) and [Privacy, cost and safety](#privacy-cost-and-safety).
 >
-> **Changed in this version:** earlier versions ran `git pull` and `git push` in `llmw sync`, so a wiki with a remote was uploaded to it. That is gone: `llmw sync` has been removed and `llmw save` never leaves your computer. If you used an earlier version, check whether your wiki has a remote (`git -C <wiki> remote -v`), remove it or the remote copy if you did not want it there, and run `llmw import-git` once to keep your history.
+> **Coming from a version before 0.1.0-beta.1?** Those versions ran `git pull` and `git push` in `llmw sync`, so a wiki with a remote was uploaded to it. That is gone: `llmw sync` has been removed and `llmw save` never leaves your computer. Check whether your wiki has a remote (`git -C <wiki> remote -v`), remove it or the remote copy if you did not want it there, and run `llmw import-git` once to keep your history.
 
-> **Early release.** This is the tool as its author uses it every day, opened early to hear what other users think. Expect rough edges.
+> **Beta.** llmw is in beta (0.1.0-beta.x): the tool as its author uses it every day, opened early to hear what other users think. Expect rough edges, and see [Updating llmw](#updating-llmw) for what stays compatible.
 > **Language:** help, messages, errors and the web viewer come in **English** (default) and **Korean**. Pick one with `--lang ko`, `LLMW_LANG=ko`, or a `lang: ko` line in `~/.config/llmw/config`; otherwise `llmw` follows your system locale (`LANG=ko_KR.UTF-8` → Korean; on Windows, the Windows display language). See `llmw help lang`.
 > **Colors:** in a terminal, `llmw` uses colors and an aligned layout for lists. `--no-color` or `NO_COLOR=1` turns colors off. Output read by a pipe (how AI tools run `llmw`) is always plain and unchanged.
-> Each wiki also has its own language (`lang:` in `.llmw/config`) for what llmw writes into it and what the AI reads: templates, `INDEX.md`, change history, `llmw guide` and `llmw context`. `llmw init --wiki` uses your output language. Example wikis: [`example/`](example/) in English, [`example-ko/`](example-ko/) in Korean. Want another language? See [TRANSLATING.md](TRANSLATING.md).
+> Each wiki also has its own language (`lang:` in `.llmw/config`) for what llmw writes into it and what the AI reads: templates, `INDEX.md`, change history, `llmw guide` and `llmw context`. `llmw init --wiki` uses your output language. Want another language? See [TRANSLATING.md](TRANSLATING.md).
 
 ---
 
@@ -28,6 +30,8 @@ A small CLI that gives AI coding tools a memory of your plans and decisions.
 - [Viewing the wiki in a browser](#viewing-the-wiki-in-a-browser)
 - [Images in documents](#images-in-documents)
 - [Hooks](#hooks)
+- [Using a local LLM](#using-a-local-llm)
+- [The llmw skill and plugin](#the-llmw-skill-and-plugin)
 - [Skills per document](#skills-per-document)
 - [Keeping plans out of AI memory](#keeping-plans-out-of-ai-memory)
 - [Safety for finished documents](#safety-for-finished-documents)
@@ -44,18 +48,18 @@ A small CLI that gives AI coding tools a memory of your plans and decisions.
 Short answers to what users ask most.
 
 **Does llmw use AI?**
-No. llmw never calls any AI. It is a local program that reads and writes Markdown files on your computer.
+No. llmw never calls any AI model. It is a local program that reads and writes Markdown files on your computer. Your AI tool runs llmw with that tool's own model.
 
-**Does llmw send my wiki anywhere?**
-No. Your wiki and its history stay in the wiki folder on your computer. llmw does not use git, does not save to GitHub and sends nothing to any server. The viewer (`llmw serve`) runs on your own computer at `127.0.0.1`. The one time llmw goes online is when you press "Check for new version" in the viewer's settings: it reads the latest version from GitHub and sends nothing from your wiki.
+**Does llmw itself upload my wiki?**
+No. Your wiki and its history stay in the wiki folder on your computer. llmw does not use git, does not save to GitHub and sends nothing to any server. The viewer (`llmw serve`) runs on your own computer. The one time llmw itself goes online is when you press "Check for new version" in the viewer's settings: it reads the latest version from GitHub and sends nothing from your wiki. **Your AI tool does read the wiki, though: see the next question.**
 
-**Then who reads my wiki?**
-The AI tool you chose (Claude Code, Codex, Gemini CLI, ...). At the start of a session llmw gives it a short summary, and the AI opens the documents it needs. Only what that AI reads goes to that AI service, and it is handled under that service's data policy, just like any other file you work on with it.
+**Then what does my AI service see?**
+The AI tool you use (Claude Code, Codex, Gemini CLI, ...) reads the wiki. At every session start it gets llmw's summary, and during the session it opens the documents it needs. Whatever the AI reads is sent to that AI service and handled under its data policy, just like any other file you work on with it.
 - At work, use an AI tool your company has approved, such as a business plan of an AI service.
-- Where outside AI services are not allowed, use an AI tool that runs on a model hosted on your company's own servers. llmw works the same way; nothing leaves the company.
+- Where outside AI services are not allowed, you can use an AI tool that runs on a model hosted on your company's own servers, so the wiki is read only by that model. Whether that meets your company's rules is for your company to decide.
 
 **Is it free? Can my company use it?**
-Yes. llmw is free and open source under the MIT License, for individuals and companies, for personal and commercial work. There is no paid version you need. The upcoming server edition (enterprise edition) will be free too; only its source code will not be published.
+Yes. llmw is free and open source under the MIT License, for individuals and companies, for personal and commercial work. There is no paid version you need. A server edition for teams is planned as a separate product: free to use, with its source code not published. llmw itself does not change.
 
 **What should I not write in the wiki?**
 Secrets: passwords, API keys, tokens and similar values. The AI reads the wiki, so keep secrets where you keep secrets and write only their names or where to find them.
@@ -77,7 +81,7 @@ AI is now better than most of us at implementation. What it lacks is **memory**:
 | Users decide, AI records | You make the calls. The AI writes them down with `llmw`. |
 | Few tokens | Documents are written for AI to read with few tokens. A session starts from one `llmw context` output instead of reading whole folders. |
 
-Rough numbers from the author's own projects: session start context went from about 3,250 to 1,540 tokens, and understanding a design went from about 20k tokens of narrative docs to about 1.8k.
+Measured in the author's environment, on the author's own projects: session start context went from about 3,250 to 1,540 tokens, and understanding a design went from about 20k tokens of narrative docs to about 1.8k with the wiki. These are measurements from those projects, not a guarantee for every project; running the same scenario on your own wiki gives the numbers for your environment. To check yours, run `llmw savings`: it replays the same questions on your wiki with grep and file reads and with llmw, and estimates the difference without calling any LLM.
 
 ---
 
@@ -114,18 +118,36 @@ One wiki can serve many projects: the root holds shared documents, and each proj
 
 `llmw` is a single program file with nothing else to install.
 
-**Download a build.** Each release on the [Releases page](https://github.com/jeongmisnu/llmw/releases) has ready-made files for macOS, Linux and Windows, and `SHA256SUMS` to check them. Releases marked **Pre-release** are betas.
+**One line** (recommended). It picks the build for your computer from the [Releases page](https://github.com/jeongmisnu/llmw/releases), checks it against `SHA256SUMS`, and installs it for your user only (no administrator password). Run the same line again to update.
+
+macOS and Linux (installs to `~/.local/bin`):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/jeongmisnu/llmw/main/install.sh | sh
+```
+
+Windows, in PowerShell (installs to `%LOCALAPPDATA%\Programs\llmw` and adds it to your `PATH`; open a new terminal afterwards):
+
+```powershell
+irm https://raw.githubusercontent.com/jeongmisnu/llmw/main/install.ps1 | iex
+```
+
+The newest release is installed, betas included. To pick one, set `LLMW_VERSION` (`curl ... | LLMW_VERSION=v0.1.0-beta.2 sh`, or `$env:LLMW_VERSION='v0.1.0-beta.2'` in PowerShell first). `LLMW_INSTALL_DIR` changes the folder. If the folder is not on your `PATH`, the script prints the line to add. You can read both scripts before running them: [install.sh](install.sh), [install.ps1](install.ps1).
+
+**Homebrew** (macOS and Linux): `brew install jeongmisnu/tap/llmw`, and `brew upgrade llmw` to update.
+
+**Download a build yourself.** Each release on the [Releases page](https://github.com/jeongmisnu/llmw/releases) has ready-made files for macOS, Linux and Windows, and `SHA256SUMS` to check them. Releases marked **Pre-release** are betas.
 
 1. Pick the file for your computer: `llmw-darwin-arm64` (Mac with Apple silicon), `llmw-darwin-amd64` (Intel Mac), `llmw-linux-amd64`, `llmw-linux-arm64`, `llmw-windows-amd64.exe` (most Windows PCs), `llmw-windows-arm64.exe`.
 2. Rename it to `llmw` (Windows: `llmw.exe`) and put it in a folder on your `PATH`, so that the [hooks](#hooks) can find it.
 3. On macOS and Linux, make it runnable: `chmod +x llmw`. On macOS, a file downloaded with a browser is blocked the first time; allow it with `xattr -d com.apple.quarantine llmw`.
-4. Check: `llmw --version` shows the release, for example `llmw 0.1.0-beta.1`.
+4. Check: `llmw --version` shows the release, for example `llmw 0.1.0-beta.2`.
 
 **With Go** (1.22+):
 
 ```sh
 go install github.com/jeongmisnu/llmw/cmd/llmw@latest           # newest release
-go install github.com/jeongmisnu/llmw/cmd/llmw@v0.1.0-beta.1    # one release
+go install github.com/jeongmisnu/llmw/cmd/llmw@v0.1.0-beta.2    # one release
 ```
 
 Or build from source:
@@ -151,7 +173,11 @@ llmw upgrade
 
 `llmw` keeps every version of that text it has ever written, so it only replaces text that is exactly one of them. If you or another AI edited it, or the `<!-- llmw -->` marks do not pair up, `upgrade` leaves the file as it is and tells you; `llmw upgrade --show` prints the new text so you can merge it by hand. Text outside the block is never touched, and `llmw link` follows the same rule. When the text is an old version, `llmw context` says so in one line. Run `upgrade` once in each linked repository.
 
+Version numbers follow [semantic versioning](https://semver.org). From 1.0.0 on, three things stay compatible within a major version: the wiki's files, the commands and options AI tools use (`context`, `find`, `show`, `new`, `set`, `fix`, `save`, `guide`), and the `<!-- llmw -->` block. A wiki records its file format in `.llmw/config` (`format: 1`; a wiki without the line is format 1). If a newer `llmw` ever changes the format, an older `llmw` (say, on another computer or inside an AI tool) still reads the wiki but refuses to change it until you update it. Every release is tested against wikis made by earlier releases. The viewer's settings page checks for a newer release when you press its button.
+
 `upgrade` also brings the hooks up to date. A newer `llmw` may add a hook (such as the [memory reminder](#keeping-plans-out-of-ai-memory)) or change a hook command, and the settings files written by `link` do not change by themselves. `upgrade` rewrites only llmw's own hook entries, for the AI tools listed in `.llmw-link` and tools whose settings already have an llmw hook (in the wiki: only tools that already have one). Your other hooks and settings stay. `llmw context` mentions old hooks in one line too. Codex asks you to trust a changed hook again in `/hooks`.
+
+With the one-line installer, run the same line again, then `llmw upgrade` once in each linked repository.
 
 With `go install`, updating is:
 
@@ -164,7 +190,7 @@ cd ~/code/myapp && llmw upgrade   # once in each linked repository
 
 `llmw` runs on Windows 10 and 11 (x64; an ARM64 build is included too) in PowerShell, Command Prompt and Git Bash.
 
-1. Install Go from [go.dev/dl](https://go.dev/dl/), then in PowerShell:
+1. Install with the [one line](#install) in PowerShell (no Go needed). Or install Go from [go.dev/dl](https://go.dev/dl/), then in PowerShell:
 
    ```powershell
    go install github.com/jeongmisnu/llmw/cmd/llmw@latest
@@ -181,22 +207,24 @@ Session start hooks work on Windows as well (see [Hooks](#hooks)).
 
 ## Quick start
 
-**1. Create a wiki** (a new folder of its own, outside any code repository):
+**1. In your code repository, run `llmw init`.** The first time, that is all:
 
 ```sh
-llmw init --wiki ~/my-wiki
-cd ~/my-wiki && llmw save -m "new wiki"
+cd ~/code/myapp
+llmw init
+```
+
+It asks a few questions, and Enter takes the default each time: where to make the wiki (`~/llm-wiki`), the project (named after the folder), the AI tools you use (Claude Code, Codex, Gemini CLI, Cursor, VS Code, Grok Build; the ones found on your computer are picked), and whether they should also use the wiki through MCP (`llmw mcp`). Then it lists every file it will write and asks before writing any. At the end it shows what you got: the wiki, the project, what each tool is connected with, and what to do next.
+
+In the repository it writes `.llmw-link`, an `llmw` block in `AGENTS.md`, `CLAUDE.md` / `GEMINI.md` pointers as needed, the session start hooks, the [skill reminder hooks](#skills-per-document), the [memory reminder hooks](#keeping-plans-out-of-ai-memory), [the llmw skill](#the-llmw-skill-and-plugin) (`SKILL.md`) and, with MCP, the `llmw` server in each tool's project settings (`.mcp.json`, `.codex/config.toml`, `.gemini/settings.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.grok/config.toml`). Existing content in those files is left alone, settings in your home folder are not changed, and `llmw unlink` removes it all again.
+
+**2. More repositories or wikis.** Run `llmw init` in each repository and pick a project by number, or type a new key. Without questions (for scripts and AI):
+
+```sh
+llmw link myapp --agents claude,cursor --mcp
+llmw init --wiki ~/my-wiki                  # a wiki somewhere else, made on its own
 llmw project add myapp "My App"
 ```
-
-**2. Link a code repository to a wiki project** (run inside the code repository):
-
-```sh
-llmw init                                   # pick a project by number or key (a new key creates it), then your AIs
-llmw link myapp --agents claude,gpt,gemini  # same thing, no questions (for scripts and AI)
-```
-
-This writes `.llmw-link`, an `llmw` block in `AGENTS.md`, `CLAUDE.md` / `GEMINI.md` pointers as needed, the session start hooks, the [skill reminder hooks](#skills-per-document) and the [memory reminder hooks](#keeping-plans-out-of-ai-memory). `llmw unlink` removes them again. Existing content in those files is left alone.
 
 Prefer menus? Type just `llmw` in a terminal: arrow keys and Enter to list and create projects, link or unlink this folder, turn hooks on or off per AI tool, run `llmw upgrade`, look at the save history, pick the screen language and open the viewer. The menu never edits plan documents. When `llmw` is not run in a terminal (an AI tool or a pipe), it prints the help as before.
 
@@ -204,21 +232,22 @@ Prefer menus? Type just `llmw` in a terminal: arrow keys and Enter to list and c
 
 ```sh
 llmw context                          # done automatically by the hook
-llmw find "login"                     # search IDs, titles, summaries
+llmw find "login"                     # IDs, titles, summaries and body lines
 llmw show ADR-0007                    # front matter + summary section
 llmw new adr "Use Go for the CLI" --summary "one line" --body - <<'EOF'
-## 결정
+## Decision
 ...
 EOF
 llmw set ADR-0011 confirmed           # only after you have decided
 llmw save                             # save the wiki: check → index → record (no git, stays on this computer)
 ```
 
-**See an example.** [`example/`](example/) is a small wiki made with these commands: one project, one confirmed decision, one open question.
+**Try it on a scratch wiki.** To look around before using llmw for real, make a throwaway wiki in a temporary folder. Delete the folder when you are done.
 
 ```sh
-llmw --wiki example -p myapp context
-llmw serve --wiki example --open
+llmw init --wiki /tmp/llmw-try
+llmw --wiki /tmp/llmw-try project add demo "Demo"
+llmw serve --wiki /tmp/llmw-try --open
 ```
 
 ### How llmw finds the wiki
@@ -274,6 +303,7 @@ my-wiki/
 | Command | What it does |
 | --- | --- |
 | `llmw guide [adr\|q\|spec\|plan\|log\|rules]` | Short usage guide for AI (about 700 tokens), section lists per document type, writing rules |
+| `llmw mcp [--read-only]` | MCP server for apps that run a local model ([details](#apps-without-a-shell-llmw-mcp)) |
 | `llmw context [--budget N] [--full] [--json]` | Session start context within a token budget (default 1,500): confirmed decisions, rejected options, open questions, next steps |
 | `llmw where` | Which wiki root and project key were found, and why |
 | `llmw status` | Drafts, open questions, warnings, fixes awaiting your acknowledgement, unsaved changes |
@@ -282,13 +312,14 @@ my-wiki/
 
 | Command | What it does |
 | --- | --- |
-| `llmw find <words>` | Search IDs, titles and summaries across all scopes |
+| `llmw find <words>` | Search IDs, titles, summaries and body lines in the current project and common (`--all`: every project) |
 | `llmw show <ID> [--full]` | Front matter and the first section (`--full` for everything) |
 | `llmw ls` | The index of the current scope |
 | `llmw log [<ID>]` | Decision timeline; with an ID, its supersede chain, edit history and related sessions |
 | `llmw path <ID>` | File path of a document |
 | `llmw skill [<ID>...]` | Skills registered for the scope, or the skills of documents (below) |
 | `llmw memory` | Files counted as AI memory, and the memory/wiki boundary ([below](#keeping-plans-out-of-ai-memory)) |
+| `llmw savings [--docs <folder>]` | Estimate how many tokens llmw saves the AI on your own wiki (replays the same questions with grep and file reads vs. llmw; no LLM) |
 
 **Write**
 
@@ -316,6 +347,7 @@ my-wiki/
 | `llmw diff [<ID>] [--save N]` | Changed lines since the last save (or in save N) |
 | `llmw restore <ID\|path> [--save N]` | Bring a document back as it was in a save |
 | `llmw log --saves` | List saves, newest first |
+| `llmw import <folder\|zip>` | Bring existing Markdown docs (README, `docs/`, a Notion export) into the wiki: preview, then `--apply` |
 | `llmw import-git` | One time: copy a git-managed wiki's history into saves |
 
 **Connect**
@@ -323,7 +355,7 @@ my-wiki/
 | Command | What it does |
 | --- | --- |
 | `llmw init` | Link a code repository interactively. `init --wiki [path]` creates a new wiki; `init --hooks` adds hooks to the wiki repo itself |
-| `llmw link <key> --agents claude,gpt,gemini` | Non-interactive `init` |
+| `llmw link <key> --agents claude,gpt,gemini,cursor,vscode,grok [--mcp]` | Non-interactive `init` |
 | `llmw unlink` | Undo `link` |
 | `llmw upgrade [--dry-run] [--show]` | After updating llmw, update the `llmw` text in `AGENTS.md` (unless someone edited it) and the llmw hooks ([Updating llmw](#updating-llmw)) |
 | `llmw serve [--open]` | Read-only web viewer (below) |
@@ -485,6 +517,104 @@ There is no command for the wiki folder: open the three hook files and delete th
 
 ---
 
+## Using a local LLM
+
+llmw never calls an AI and sends nothing anywhere. The wiki is read by whichever AI tool you run in the repository. If that tool runs on a local model (Ollama, LM Studio, vLLM or any OpenAI-compatible server on your own machine or network), your plans never leave it.
+
+### Codex with a local model
+
+Codex can run on a local model, and `llmw link --agents gpt` already sets up Codex (`AGENTS.md` and the hooks in `.codex/hooks.json`). So this works today:
+
+```sh
+llmw link myapp --agents gpt   # or pick Codex in llmw init
+ollama pull gpt-oss:20b
+codex --oss -m gpt-oss:20b     # Codex on Ollama
+```
+
+For LM Studio, vLLM or another OpenAI-compatible server, add it as a model provider in `~/.codex/config.toml` (see the Codex and Ollama documentation). Trust the hooks in `/hooks` as usual. The session start hook then hands the wiki summary to the local model, exactly as with a hosted one.
+
+### Tips for smaller models
+
+- Give the model a context window of at least 32k tokens (Codex asks for 64k). Ollama's default is much smaller.
+- The model has to follow `AGENTS.md` and call shell commands on its own. Models made for tool use and coding do this best. Check with "What has been decided for this project?" in a new session.
+- The start summary is kept to about 1,500 tokens, so it costs a small model little.
+
+### Apps without a shell: `llmw mcp`
+
+Chat apps such as LM Studio, Goose or Continue cannot run `llmw` in a shell, but they can use MCP servers. `llmw mcp` is one: the app starts it and the model calls its tools, which cover every llmw command.
+
+| Tool | Runs |
+| --- | --- |
+| `llmw_context` | `llmw context`: the summary to read first |
+| `llmw_find`, `llmw_show`, `llmw_list` | `llmw find`, `llmw show [--full]`, `llmw ls` |
+| `llmw_status`, `llmw_guide` | `llmw status`, `llmw guide [kind]` |
+| `llmw_note`, `llmw_new` | `llmw note` (a quick draft), `llmw new` |
+| `llmw_set`, `llmw_fix`, `llmw_save` | `llmw set`, `llmw fix`, `llmw save` |
+| `llmw_run` | any other command: `supersede`, `answer`, `move`, `log`, `history`... |
+
+So a model in a chat app works with the wiki exactly like an AI tool with a shell, and the same guards hold: a finished document changes only with your own words in `approved` (`--approved`). Only `serve` and `mcp` itself are not available. `llmw mcp --read-only` offers reading only.
+
+Apps usually start MCP servers outside your repository, so give the wiki and the project. LM Studio (`mcp.json`), and most apps that use the same format:
+
+```json
+{
+  "mcpServers": {
+    "llmw": { "command": "llmw", "args": ["mcp", "--wiki", "/path/to/llm-wiki", "-p", "myapp"] }
+  }
+}
+```
+
+OpenCode (`opencode.json`):
+
+```json
+{
+  "mcp": {
+    "llmw": { "type": "local", "command": ["llmw", "mcp", "--wiki", "/path/to/llm-wiki", "-p", "myapp"] }
+  }
+}
+```
+
+Codex (`~/.codex/config.toml`):
+
+```toml
+[mcp_servers.llmw]
+command = "llmw"
+args = ["mcp", "--wiki", "/path/to/llm-wiki", "-p", "myapp"]
+```
+
+If `llmw` is not on the app's `PATH`, write its full path as the command. Ask "What has been decided for this project?" to check: the model should call `llmw_context`.
+
+---
+
+## The llmw skill and plugin
+
+Most AI coding tools now read the same skill format ([Agent Skills](https://agentskills.io), a folder with a `SKILL.md`). A skill costs about a hundred tokens until the task needs it; then the tool loads the whole text. llmw ships its guide (`llmw guide`) as such a skill, named `llmw`.
+
+**In the repository.** `llmw init` and `llmw link` write the skill where the tools you chose look for it:
+
+| File | Read by |
+| --- | --- |
+| `.claude/skills/llmw/SKILL.md` | Claude Code |
+| `.agents/skills/llmw/SKILL.md` | Codex, Cursor, Grok Build, Antigravity CLI (which replaced Gemini CLI) |
+| `.github/skills/llmw/SKILL.md` | VS Code with Copilot |
+
+Commit them with the rest. Like the `AGENTS.md` block, llmw rewrites a skill file only while it is exactly a version llmw wrote: `llmw upgrade` updates it (and writes it in repositories linked before llmw had skills), and leaves a file someone changed as it is. `llmw unlink` removes it. To put the skill somewhere else, such as your home folder, print it with `llmw guide --skill`.
+
+**As a plugin.** This repository is also a plugin marketplace. The `llmw` plugin bundles the skill, the [`llmw mcp`](#apps-without-a-shell-llmw-mcp) server and the [hooks](#hooks), so a tool gets all three in one install. It does not include the `llmw` program: [install llmw](#install) first, so that `llmw` is on your `PATH`.
+
+```sh
+# Claude Code
+claude plugin marketplace add jeongmisnu/llmw
+claude plugin install llmw@llmw
+
+# Codex
+codex plugin marketplace add jeongmisnu/llmw
+```
+
+The plugin finds the wiki and the project the same way llmw does (`.llmw-link`, then your default wiki). In a repository that already has llmw's own hooks from `llmw link`, the plugin's hooks stay quiet so nothing is said twice. The Codex plugin carries the skill and the MCP server; Codex hooks come from `llmw link`.
+
+Chat apps in a browser (claude.ai, ChatGPT) cannot reach a wiki on your computer, so the plugin does not cover them yet.
+
 ## Skills per document
 
 Some documents are best handled with a particular skill of your AI tool: a design skill for UI specs, a review skill for security decisions. Register the skills a project uses once, under short IDs, in the front matter of `projects/<key>/PROJECT.md`, and put the ID in each document:
@@ -546,7 +676,10 @@ Your plans stay on your computer. `llmw` does not use git and never uploads anyt
 - `llmw status` shows what is not saved yet, `llmw diff` shows the changed lines, `llmw log --saves` lists the saves.
 - `llmw restore <ID> --save N` brings a document back as it was in save N (a deleted one by its path). Finished documents still need your approval.
 - Cloud AI sessions work on the wiki folder on your computer (connected to the session), not on a copy somewhere else.
+- Several AI tools or sessions can use the same wiki at once. Commands that write (`new`, `set`, `fix`, `save` and the others) take turns through a lock file, `.llmw/lock`, so numbers never clash and no change or history entry is lost. Reading never waits, and files are replaced whole, so a reader never sees half a document. If another `llmw` keeps the wiki busy for 10 seconds, the command writes nothing and exits with code 5; run it again.
 - `llmw save` refuses to run when the wiki sits inside the llmw source folder, and this repository's tests fail if any wiki other than the examples is added to it, so your records do not end up in the public llmw repository by mistake.
+
+**Starting from the docs you already have.** An empty wiki helps nobody. `llmw import ~/code/myapp` (a folder, one `.md` file, or a Notion "Markdown & CSV" export `.zip`) shows which documents it would create and writes a plan; nothing changes yet. You can change a row's kind (spec, plan, adr, q or skip), name or title in the plan, then `llmw import --apply` creates them. Each original becomes one draft SPEC with its text kept whole; links between the files become `[[ID]]` and their images are copied into `assets/`. llmw then looks up every line of each original in its new document, prints how many are missing (0), and keeps the table of source → ID in a LOG document. The originals are only read. Ask your AI to write each document's TL;DR and summary afterwards.
 
 **Moving from a git-managed wiki.** Run `llmw import-git` once, before the first `llmw save`: it reads the commit history and records each commit as a save (git is only read, remotes are never touched). After that you can delete the wiki's `.git` folder and any remote copy whenever you like.
 
@@ -571,14 +704,14 @@ Documents are meant to read the same to any AI. `llmw guide rules` has the full 
 
 ## Roadmap
 
-- Local LLMs: let local models in agent tools such as Aider, OpenCode, Continue or Goose use `llmw`, with a shorter guide and context for smaller models
-- Prebuilt binaries on GitHub Releases
+- Local LLMs: more agent tools (such as `llmw link --agents opencode`). See [Using a local LLM](#using-a-local-llm) for what works today
+- Install with winget on Windows: each release already carries the manifests
 
 ---
 
 ## Contributing
 
-Issues and pull requests are welcome, especially reports of how it went with your own AI tool and wiki. Please use the [bug report or feature request form](https://github.com/jeongmisnu/llmw/issues/new/choose), and open an issue before a large change so we can agree on it first. Do not paste your wiki documents or plans into an issue: issues are public. Please run `go vet ./... && go test ./...` before sending a change. Translations are welcome too: [TRANSLATING.md](TRANSLATING.md) explains how to fix one or add a language. `llmw` uses only the Go standard library; please keep it that way.
+Issues and pull requests are welcome, especially reports of how it went with your own AI tool and wiki. Please use the [bug report or feature request form](https://github.com/jeongmisnu/llmw/issues/new/choose), and open an issue before a large change so we can agree on it first. Do not paste your wiki documents or plans into an issue: issues are public. `main` always holds the code of the latest release; send pull requests to the `develop` branch, where the next release is put together. Please run `go vet ./... && go test ./...` before sending a change. Translations are welcome too: [TRANSLATING.md](TRANSLATING.md) explains how to fix one or add a language. `llmw` uses only the Go standard library; please keep it that way.
 
 ## License
 

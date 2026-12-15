@@ -305,7 +305,7 @@ ol.steps { padding-left: 22px; font-size: 14px; } ol.steps li { margin: 4px 0; }
 }
 
 /* 긴 목록: 범위 화면은 앞부분만, "모두 보기"로 전체 목록 화면 (list.go) */
-.more { display: inline-block; margin-top: 10px; font-size: 0.9333rem; font-weight: 600; }
+.see-all { display: inline-block; margin-top: 10px; font-size: 0.9333rem; font-weight: 600; }
 /* 테마 화면 */
 .notice { background: var(--ok-bg); color: var(--ok); padding: 8px 12px; border-radius: 6px; margin: 10px 0; }
 .themeform { max-width: 640px; }
@@ -321,3 +321,5 @@ ol.steps { padding-left: 22px; font-size: 14px; } ol.steps li { margin: 4px 0; }
 .themeform button { margin-top: 8px; padding: 6px 16px; cursor: pointer; }
 .themeform button:disabled { cursor: not-allowed; opacity: 0.6; }
 pre.lines { background: var(--code); padding: 10px 14px; border-radius: 6px; font-size: 0.8667rem; }
+.docside details.rest > summary { cursor: pointer; margin-top: 6px; font-size: 0.9333rem; font-weight: 600; color: var(--accent); }
+.docside details.rest[open] > summary { margin-bottom: 4px; }

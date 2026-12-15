@@ -180,8 +180,9 @@ To look at the output, run llmw with the language you are working on:
 
 ```sh
 go run ./cmd/llmw --lang ko help save
-go run ./cmd/llmw --lang ko --wiki example-ko status
-go run ./cmd/llmw --lang ko --wiki example-ko serve --open
+go run ./cmd/llmw --lang ko init --wiki /tmp/llmw-ko   # a scratch wiki in that language
+go run ./cmd/llmw --lang ko --wiki /tmp/llmw-ko status
+go run ./cmd/llmw --lang ko --wiki /tmp/llmw-ko serve --open
 ```
 
 ## Style

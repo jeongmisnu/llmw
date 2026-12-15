@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/jeongmisnu/llmw/internal/i18n"
+	"github.com/jeongmisnu/llmw/internal/store"
 )
 
 const Common = "common"
@@ -62,7 +63,7 @@ type Wiki struct {
 func skip(name string) bool { return strings.HasPrefix(name, "_") || strings.HasPrefix(name, ".") }
 
 func readText(path string) (string, error) {
-	b, err := os.ReadFile(path)
+	b, err := store.ReadFile(path)
 	if err != nil {
 		return "", err
 	}
@@ -183,6 +184,11 @@ func (w *Wiki) loadDocs(s *Scope) error {
 			id := meta.Get("id")
 			if isPlaceholder(meta.Get("summary")) {
 				w.warn(T("%s: summary is still the template (write a one-line summary)"), rel)
+			}
+			for _, f := range []string{"title", "summary"} {
+				if raw, c, _ := fieldComment(text, f); c != "" {
+					w.warn(T("%s: %s is cut at ' #' (the rest is read as a comment) → llmw set %s %s=\"%s %s\""), rel, f, id, f, UnquoteValue(raw), c)
+				}
 			}
 			if prev, ok := s.byID[id]; ok {
 				w.warn(T("%s: duplicate ID %s (%s)"), rel, id, prev.Path)

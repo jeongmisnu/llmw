@@ -18,6 +18,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/jeongmisnu/llmw/internal/store"
 	"github.com/jeongmisnu/llmw/internal/wiki"
 )
 
@@ -356,6 +357,16 @@ func cmdMove(e *Env) int {
 	if *dry {
 		return ExitOK
 	}
+	var grant *grantUse
+	if wiki.Finished[d.Status] {
+		// 끝맺은 문서 옮기기는 사용자가 직접 준 허락이 있어야 한다 (SPEC-approval-grants)
+		if grant, code = needGrant(e, r.Root, d, T("move")); grant == nil {
+			return code
+		}
+		if *approved == "" {
+			*approved = "-"
+		}
+	}
 	if *approved == "" {
 		fmt.Fprintf(e.Err, T("refused: moving %s changes existing documents and needs the user's approval first.\n")+
 			T("Show the user the plan above (llmw move ... --dry-run), then run again with their words in --approved \"...\".\n"), from)
@@ -374,23 +385,24 @@ func cmdMove(e *Env) int {
 		}
 		histReason += fmt.Sprintf(C(" (images: %s)"), strings.Join(ims, ", "))
 	}
-	// 이미지를 먼저 옮긴다: 실패하면 문서는 그대로다
+	// 한 묶음으로 바꾼다: 중간에 실패하면(Windows 파일 잠금 등) 앞서 바꾼 것을 되돌려 문서가 두 벌 남지 않게.
+	tx := newFileTxn(r.Root)
 	for _, im := range p.images {
 		src := filepath.Join(r.Root, filepath.FromSlash(im.from))
 		dst := filepath.Join(r.Root, filepath.FromSlash(im.to))
 		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
-			return e.fail(err)
+			return tx.fail(e, err)
 		}
 		if im.copy {
-			b, err := os.ReadFile(src)
+			b, err := store.ReadFile(src)
 			if err == nil {
-				err = os.WriteFile(dst, b, 0o644)
+				err = tx.write(dst, b)
 			}
 			if err != nil {
-				return e.fail(err)
+				return tx.fail(e, err)
 			}
-		} else if err := os.Rename(src, dst); err != nil {
-			return e.fail(err)
+		} else if err := tx.rename(src, dst); err != nil {
+			return tx.fail(e, err)
 		}
 	}
 	// 옮긴 문서: 새 자리에 쓰고, 이력이 있거나 끝맺은 문서면 이력을 옮겨 이어 쓴다
@@ -398,7 +410,7 @@ func cmdMove(e *Env) int {
 	var hist *wiki.History
 	if p.histTo != "" {
 		if hist, err = w.LoadHistory(d); err != nil {
-			return e.fail(err)
+			return tx.fail(e, err)
 		}
 		hist.ID = p.newID
 		hist.Path = filepath.Join(r.Root, filepath.FromSlash(p.histTo))
@@ -407,58 +419,74 @@ func cmdMove(e *Env) int {
 			n = last.N + 1
 		}
 		if text, err = wiki.SetFields(text, []wiki.Update{{Key: "revision", Value: strconv.Itoa(n)}}); err != nil {
-			return e.fail(err)
+			return tx.fail(e, err)
 		}
 	}
 	newAbs := filepath.Join(r.Root, filepath.FromSlash(p.newRel))
 	if err := os.MkdirAll(filepath.Dir(newAbs), 0o755); err != nil {
-		return e.fail(err)
+		return tx.fail(e, err)
 	}
-	if err := os.WriteFile(newAbs, []byte(text), 0o644); err != nil {
-		return e.fail(err)
+	if err := tx.write(newAbs, []byte(text)); err != nil {
+		return tx.fail(e, err)
 	}
-	if err := os.Remove(filepath.Join(r.Root, filepath.FromSlash(p.oldRel))); err != nil {
-		return e.fail(err)
+	if err := tx.remove(filepath.Join(r.Root, filepath.FromSlash(p.oldRel))); err != nil {
+		return tx.fail(e, err)
 	}
 	if hist != nil {
 		ent := &wiki.Entry{Date: wiki.Today(), Kind: wiki.KindMove, Actor: "AI", State: wiki.StateNone,
 			Note: histReason, Approved: *approved, Hash: wiki.Hash(text)}
+		if grant != nil {
+			ent.Grant, ent.Approved = grant.desc, strings.TrimPrefix(*approved, "-")
+		}
+		if err := tx.touch(hist.Path); err != nil {
+			return tx.fail(e, err)
+		}
 		if err := hist.Append(ent); err != nil {
-			return e.fail(err)
+			return tx.fail(e, err)
 		}
 		if p.histFrom != "" {
-			if err := os.Remove(filepath.Join(r.Root, filepath.FromSlash(p.histFrom))); err != nil {
-				return e.fail(err)
+			if err := tx.remove(filepath.Join(r.Root, filepath.FromSlash(p.histFrom))); err != nil {
+				return tx.fail(e, err)
 			}
 		}
 	}
 	// 참조를 고친 문서: 끝맺은 문서면 뜻은 그대로인 표기 수정으로 이력에 남긴다
 	for x, nt := range p.refs {
+		docAbs := filepath.Join(r.Root, filepath.FromSlash(x.Path))
 		if wiki.Finished[x.Status] {
 			h, err := w.LoadHistory(x)
 			if err != nil {
-				return e.fail(err)
+				return tx.fail(e, err)
 			}
 			n := 1
 			if last := h.Last(); last != nil {
 				n = last.N + 1
 			}
 			if nt, err = wiki.SetFields(nt, []wiki.Update{{Key: "revision", Value: strconv.Itoa(n)}}); err != nil {
-				return e.fail(err)
+				return tx.fail(e, err)
 			}
-			if err := w.WriteDoc(x, nt); err != nil {
-				return e.fail(err)
+			if err := tx.write(docAbs, []byte(nt)); err != nil {
+				return tx.fail(e, err)
 			}
 			ent := &wiki.Entry{Date: wiki.Today(), Kind: wiki.KindTypo, Actor: "AI", State: wiki.StateNone,
 				Note: fmt.Sprintf(C("reference updated: %s"), reason), Approved: *approved, Hash: wiki.Hash(nt)}
+			if err := tx.touch(h.Path); err != nil {
+				return tx.fail(e, err)
+			}
 			if err := h.Append(ent); err != nil {
-				return e.fail(err)
+				return tx.fail(e, err)
 			}
 			continue
 		}
-		if err := w.WriteDoc(x, nt); err != nil {
-			return e.fail(err)
+		if err := tx.write(docAbs, []byte(nt)); err != nil {
+			return tx.fail(e, err)
 		}
+	}
+	if grant != nil {
+		if err := grant.done(); err != nil {
+			fmt.Fprintf(e.Err, T("warning: could not update permissions: %v\n"), err)
+		}
+		recordFinished(e, r.Root, d, wiki.KindMove, grant.desc, "AI", "", reason)
 	}
 	moved := false
 	for _, im := range p.images {

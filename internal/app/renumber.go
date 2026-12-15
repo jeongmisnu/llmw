@@ -47,7 +47,7 @@ func sameIDFiles(root, scopeDir, folder, id string) ([]string, error) {
 		if strings.HasPrefix(base, "_") || strings.HasPrefix(base, ".") {
 			continue
 		}
-		b, err := os.ReadFile(f)
+		b, err := store.ReadFile(f)
 		if err != nil {
 			return nil, err
 		}
@@ -231,7 +231,7 @@ func cmdRenumber(e *Env) int {
 		return ExitOK
 	}
 
-	b, err := os.ReadFile(abs)
+	b, err := store.ReadFile(abs)
 	if err != nil {
 		return e.fail(err)
 	}
@@ -294,33 +294,47 @@ func cmdRenumber(e *Env) int {
 			return e.fail(fmt.Errorf(T("%s already exists"), newRel))
 		}
 	}
-	if err := os.WriteFile(abs, []byte(text), 0o644); err != nil {
-		return e.fail(err)
+	// 한 묶음으로 바꾼다: 중간에 실패하면 앞서 바꾼 것을 되돌린다.
+	tx := newFileTxn(r.Root)
+	if err := tx.write(abs, []byte(text)); err != nil {
+		return tx.fail(e, err)
 	}
 	if newAbs != abs {
-		if err := os.Rename(abs, newAbs); err != nil {
-			return e.fail(err)
+		if err := tx.rename(abs, newAbs); err != nil {
+			return tx.fail(e, err)
 		}
 	}
 	for _, m := range moves {
-		if err := os.Rename(filepath.Join(r.Root, filepath.FromSlash(m[0])), filepath.Join(r.Root, filepath.FromSlash(m[1]))); err != nil {
-			return e.fail(err)
+		if err := tx.rename(filepath.Join(r.Root, filepath.FromSlash(m[0])), filepath.Join(r.Root, filepath.FromSlash(m[1]))); err != nil {
+			return tx.fail(e, err)
 		}
-		fmt.Fprintf(e.Out, T("  image renamed: %s → %s\n"), m[0], m[1])
 	}
+	var histN int
 	if hist != nil {
 		ent := &wiki.Entry{Date: wiki.Today(), Kind: wiki.KindTypo, Actor: "AI", State: wiki.StatePending,
 			Note:   fmt.Sprintf(C("number clash: two %s, renumbered to %s"), old, newID),
 			Fields: []wiki.FieldChange{idChange}, Hash: wiki.Hash(text)}
-		if err := hist.Append(ent); err != nil {
-			return e.fail(err)
+		if err := tx.touch(hist.Path); err != nil {
+			return tx.fail(e, err)
 		}
-		fmt.Fprintf(e.Out, T("  finished document, so recorded as history %d (wording) · tell the user\n"), ent.N)
+		if err := hist.Append(ent); err != nil {
+			return tx.fail(e, err)
+		}
+		histN = ent.N
 	}
 	for _, rd := range refDocs {
-		if err := w.WriteDoc(rd.d, rd.text); err != nil {
-			return e.fail(err)
+		if err := tx.write(filepath.Join(r.Root, filepath.FromSlash(rd.d.Path)), []byte(rd.text)); err != nil {
+			return tx.fail(e, err)
 		}
+	}
+	// 다 바꾼 뒤에 알린다: 되돌린 일을 바뀌었다고 말하지 않게
+	for _, m := range moves {
+		fmt.Fprintf(e.Out, T("  image renamed: %s → %s\n"), m[0], m[1])
+	}
+	if hist != nil {
+		fmt.Fprintf(e.Out, T("  finished document, so recorded as history %d (wording) · tell the user\n"), histN)
+	}
+	for _, rd := range refDocs {
 		fmt.Fprintf(e.Out, T("  fixed references: %s\n"), wiki.Ref(rd.d, r.Key))
 	}
 	for _, id := range blocked {

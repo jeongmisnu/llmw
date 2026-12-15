@@ -77,17 +77,23 @@ func TestWriteFlow(t *testing.T) {
 	if code, out, _ := W("check"); code != ExitFail || !strings.Contains(out, "이력 없는 변경") {
 		t.Fatalf("check: %d %q", code, out)
 	}
-	if code, out, _ := W("history", "ADR-0001", "--record", "손으로 고침", "--approved", "에코: 좋아"); code != ExitOK || !strings.Contains(out, "(내용)") {
+	if code, _, _ := W("history", "ADR-0001", "--record", "손으로 고침", "--approved", "사용자: 좋아"); code != ExitNeedsApproval {
+		t.Fatalf("record without permission: %d", code)
+	}
+	terminal(t, "agree")
+	if code, out, _ := W("history", "ADR-0001", "--record", "손으로 고침", "--approved", "사용자: 좋아"); code != ExitOK || !strings.Contains(out, "(내용)") {
 		t.Fatalf("record: %d %q", code, out)
 	}
 	if code, out, _ := W("check"); code != ExitOK {
 		t.Fatalf("기록 뒤 check: %q", out)
 	}
 	W("new", "adr", "둘째 결정", "--summary", "s")
-	if code, _, _ := W("supersede", "ADR-0001", "ADR-0002"); code != ExitNeedsApproval {
+	terminal(t, "none")
+	if code, _, _ := W("supersede", "ADR-0001", "ADR-0002", "--approved", "사용자: 바꿔"); code != ExitNeedsApproval {
 		t.Fatalf("supersede 허락 없음: %d", code)
 	}
-	if code, out, _ := W("supersede", "ADR-0001", "ADR-0002", "--approved", "에코: 바꿔"); code != ExitOK || !strings.Contains(out, "superseded") {
+	terminal(t, "agree")
+	if code, out, _ := W("supersede", "ADR-0001", "ADR-0002", "--approved", "사용자: 바꿔"); code != ExitOK || !strings.Contains(out, "superseded") {
 		t.Fatalf("supersede: %d %q", code, out)
 	}
 	W("new", "q", "물음", "--summary", "q")
@@ -97,7 +103,11 @@ func TestWriteFlow(t *testing.T) {
 	if code, out, _ := W("set", "ADR-0002", "affects+=Q-0001"); code != ExitOK || !strings.Contains(out, "affects []→[Q-0001]") {
 		t.Fatalf("set +=: %d %q", code, out)
 	}
-	if code, out, _ := W("history", "ADR-0001"); code != ExitOK || !strings.Contains(out, `허락: "에코: 바꿔"`) {
+	// 같은 키 += 두 번은 둘 다 더한다 (뒤 것이 앞 것을 덮지 않는다)
+	if code, out, _ := W("set", "ADR-0002", "related+=ADR-0001", "related+=Q-0001"); code != ExitOK || !strings.Contains(out, "related -→[ADR-0001, Q-0001]") || strings.Count(out, "related") != 1 {
+		t.Fatalf("set += twice: %d %q", code, out)
+	}
+	if code, out, _ := W("history", "ADR-0001"); code != ExitOK || !strings.Contains(out, `허락: "사용자: 바꿔"`) {
 		t.Fatalf("history: %q", out)
 	}
 	if code, out, errw := W("fix", "ADR-0002", "## 결정", "## 결정 ", "--note", "x"); code != ExitOK {

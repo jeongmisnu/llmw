@@ -88,7 +88,7 @@ func Open(root string) (*Store, error) {
 		if err != nil {
 			continue
 		}
-		b, err := os.ReadFile(s.dir(SavesDir, name))
+		b, err := ReadFile(s.dir(SavesDir, name))
 		if err != nil {
 			return nil, err
 		}
@@ -199,7 +199,7 @@ const DefaultImageMaxMB = 5
 // ImageMaxBytes는 root 위키의 이미지 하나 크기 한도 (바이트).
 func ImageMaxBytes(root string) int64 {
 	mb := int64(DefaultImageMaxMB)
-	if b, err := os.ReadFile(filepath.Join(root, Dir, "config")); err == nil {
+	if b, err := ReadFile(filepath.Join(root, Dir, "config")); err == nil {
 		for _, line := range strings.Split(string(b), "\n") {
 			k, v, ok := strings.Cut(strings.SplitN(line, "#", 2)[0], ":")
 			if ok && strings.TrimSpace(k) == "image_max_mb" {
@@ -212,8 +212,26 @@ func ImageMaxBytes(root string) int64 {
 	return mb << 20
 }
 
-// Tracked는 저장 대상 파일인지: .md 파일과 이미지, 숨은 폴더(.git·.llmw 등)와 macOS `._` 파일 제외.
+// DictFile은 범위 폴더 안 검색 사전 (위키 SPEC-search-dictionary). .llmw 안이지만 저장 기록 대상이다.
+const DictFile = ".llmw/dict.json"
+
+// isDict는 공통(<위키>/.llmw/dict.json) 또는 프로젝트(projects/<키>/.llmw/dict.json) 사전인지.
+func isDict(rel string) bool {
+	if rel == DictFile {
+		return true
+	}
+	p := strings.Split(rel, "/")
+	return len(p) == 4 && p[0] == "projects" && !strings.HasPrefix(p[1], ".") && p[2]+"/"+p[3] == DictFile
+}
+
+// Tracked는 저장 대상 파일인지: .md 파일과 이미지, 검색 사전. 숨은 폴더(.git·.llmw 등)와 macOS `._` 파일 제외.
 func Tracked(rel string) bool {
+	if strings.ContainsAny(rel, "\r\n") {
+		return false // 저장 파일은 한 줄에 경로 하나: 줄바꿈 든 이름은 기록할 수 없다
+	}
+	if isDict(rel) {
+		return true
+	}
 	if !strings.HasSuffix(rel, ".md") && ImageType(rel) == "" {
 		return false
 	}
@@ -235,18 +253,22 @@ func (s *Store) Scan() (map[string]string, error) {
 		if p == s.Root {
 			return nil
 		}
+		rel, _ := filepath.Rel(s.Root, p)
+		rel = filepath.ToSlash(rel)
 		if d.IsDir() {
-			if strings.HasPrefix(d.Name(), ".") {
+			// 숨은 폴더는 건너뛴다. 단 사전이 있는 .llmw (위키 루트, projects/<키>/) 는 dict.json만 본다
+			if strings.HasPrefix(d.Name(), ".") && !isDict(rel+"/dict.json") {
 				return filepath.SkipDir
+			}
+			if strings.HasSuffix("/"+filepath.ToSlash(filepath.Dir(rel)), "/.llmw") {
+				return filepath.SkipDir // .llmw/saves·objects 등은 보지 않는다
 			}
 			return nil
 		}
-		rel, _ := filepath.Rel(s.Root, p)
-		rel = filepath.ToSlash(rel)
 		if !d.Type().IsRegular() || !Tracked(rel) {
 			return nil
 		}
-		b, err := os.ReadFile(p)
+		b, err := ReadFile(p)
 		if err != nil {
 			return err
 		}
@@ -290,6 +312,19 @@ func (s *Store) Changes() ([]File, error) {
 	return Diff(s.Tree(0), cur), nil
 }
 
+// ValidHash는 hash가 sha256 16진수 64자(소문자)인지.
+func ValidHash(hash string) bool {
+	if len(hash) != 64 {
+		return false
+	}
+	for _, c := range hash {
+		if (c < '0' || c > '9') && (c < 'a' || c > 'f') {
+			return false
+		}
+	}
+	return true
+}
+
 func (s *Store) objectPath(hash string) string {
 	return s.dir(ObjectsDir, hash[:2], hash[2:])
 }
@@ -312,16 +347,12 @@ func (s *Store) Put(b []byte) (string, error) {
 	if err := zw.Close(); err != nil {
 		return "", err
 	}
-	tmp := p + ".tmp"
-	if err := os.WriteFile(tmp, buf.Bytes(), 0o644); err != nil {
-		return "", err
-	}
-	return h, os.Rename(tmp, p)
+	return h, WriteFileIn(s.Root, p, buf.Bytes(), 0o644) // 같은 내용을 두 llmw가 동시에 넣어도 임시 파일이 겹치지 않는다
 }
 
 // Read는 해시의 내용을 읽는다.
 func (s *Store) Read(hash string) ([]byte, error) {
-	if len(hash) < 3 {
+	if !ValidHash(hash) { // 조작된 저장 파일의 해시가 objects 밖 경로를 가리키지 않게
 		return nil, fmt.Errorf("bad hash %q", hash)
 	}
 	f, err := os.Open(s.objectPath(hash))
@@ -344,9 +375,10 @@ func (s *Store) Commit(files []File, meta Save, read func(path string) ([]byte, 
 		return nil, nil
 	}
 	if read == nil {
-		read = func(p string) ([]byte, error) { return os.ReadFile(filepath.Join(s.Root, filepath.FromSlash(p))) }
+		read = func(p string) ([]byte, error) { return ReadFile(filepath.Join(s.Root, filepath.FromSlash(p))) }
 	}
-	sv := &Save{Date: meta.Date, By: meta.By, Message: oneLine(meta.Message), Source: meta.Source, Approved: meta.Approved}
+	// 값마다 한 줄로: 줄바꿈이 든 값(--by 등)이 `- 이름: 값` 줄이나 파일 줄로 읽히지 않게
+	sv := &Save{Date: oneLine(meta.Date), By: oneLine(meta.By), Message: oneLine(meta.Message), Source: oneLine(meta.Source), Approved: meta.Approved}
 	if sv.Date == "" {
 		sv.Date = Now().Format("2006-01-02 15:04")
 	}
@@ -373,16 +405,11 @@ func (s *Store) Commit(files []File, meta Save, read func(path string) ([]byte, 
 	}
 	text := []byte(sv.render())
 	for ; ; n++ {
-		f, err := os.OpenFile(s.dir(SavesDir, fmt.Sprintf("%06d.md", n)), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+		// 임시 파일에 다 쓴 뒤 붙인다: 쓰다 꺼지거나 디스크가 차도 반쯤 쓴 저장 파일이 남지 않고,
+		// 잠금 없이 읽는 쪽(뷰어 등)도 빈 파일이나 반쪽 파일을 보지 않는다.
+		err := CreateFile(s.dir(SavesDir, fmt.Sprintf("%06d.md", n)), text, 0o644)
 		if errors.Is(err, fs.ErrExist) {
 			continue // 다른 llmw가 같은 번호를 먼저 썼다
-		}
-		if err != nil {
-			return nil, err
-		}
-		_, err = f.Write(text)
-		if cerr := f.Close(); err == nil {
-			err = cerr
 		}
 		if err != nil {
 			return nil, err
@@ -450,6 +477,8 @@ func parseSave(text string) (*Save, error) {
 			h := parts[1]
 			if h == "-" {
 				h = ""
+			} else if !ValidHash(h) {
+				return nil, fmt.Errorf("bad hash in line %q", line)
 			}
 			sv.Files = append(sv.Files, File{parts[0], h, parts[2]})
 		}
@@ -462,7 +491,7 @@ func parseSave(text string) (*Save, error) {
 func SourceGuard(root string) error {
 	dir, _ := filepath.Abs(root)
 	for {
-		b, err := os.ReadFile(filepath.Join(dir, "go.mod"))
+		b, err := ReadFile(filepath.Join(dir, "go.mod"))
 		if err == nil && strings.HasPrefix(strings.TrimSpace(string(b)), "module github.com/jeongmisnu/llmw") {
 			return fmt.Errorf("%s", dir)
 		}

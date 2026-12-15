@@ -1,0 +1,44 @@
+name: private-words
+# Fails when a pull request would publish a word from the owner's private list:
+# added lines, file names, commit messages, the branch name, the PR title and body.
+# The list lives in the repository secret LLMW_PRIVATE_WORDS, never in the repository.
+# Logs show only the place and the entry number, not the word.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+  push:
+    branches: [main, develop]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  # Pull requests: "check" (require this one in the ruleset). Pushes and manual runs: "tree".
+  check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      LLMW_PRIVATE_WORDS: ${{ secrets.LLMW_PRIVATE_WORDS }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Pull request title, body and branch
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_BRANCH: ${{ github.head_ref }}
+        run: |
+          printf '%s' "$PR_TITLE" | python3 .github/scripts/private_words.py text "PR title"
+          printf '%s' "$PR_BODY" | python3 .github/scripts/private_words.py text "PR body"
+          printf '%s' "$PR_BRANCH" | python3 .github/scripts/private_words.py text "branch name"
+      - name: Added lines and commit messages
+        run: python3 .github/scripts/private_words.py diff "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}"
+  tree:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      LLMW_PRIVATE_WORDS: ${{ secrets.LLMW_PRIVATE_WORDS }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Whole tree
+        run: python3 .github/scripts/private_words.py tree

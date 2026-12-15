@@ -9,6 +9,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/jeongmisnu/llmw/internal/store"
 )
 
 // CheckThemeSetting은 사용자가 정하려는 theme 키와 값을 검사한다. key는 "theme" 또는 "theme." 뒤 부분.
@@ -98,15 +100,13 @@ func SaveThemeSettings(file string, set map[string]string, reset bool) error {
 	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
 		return err
 	}
-	tmp := file + ".tmp"
 	text := strings.Join(out, "\n")
 	if text != "" {
 		text += "\n"
 	}
-	if err := os.WriteFile(tmp, []byte(text), mode); err != nil {
-		return err
-	}
-	return os.Rename(tmp, file)
+	// 겹치지 않는 임시 파일에 쓰고 바꾼다: CLI와 뷰어가 동시에 저장해도 임시 파일이 부딪치지 않고,
+	// 설정 파일이 링크(dotfiles 등)면 링크는 그대로 두고 가리키는 파일을 바꾼다.
+	return store.WriteFile(file, []byte(text), mode)
 }
 
 // sortKeys는 "theme"을 먼저, 나머지는 이름순.

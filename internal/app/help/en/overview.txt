@@ -2,8 +2,8 @@ a wiki tool that gives AI coding tools a memory of your plans and decisions
 
 Users plan and decide; AI records with llmw. The commands that write documents are
 usually run by the AI. The commands users run themselves are mostly the first setup
-(init, project add), browsing (serve, find, show, status) and acknowledging wording
-fixes (ack).
+(init, project add), browsing (serve, find, show, status), allowing changes to finished
+documents (allow) and reviewing those changes (changes).
 
 Usage: llmw [--wiki <path>] [-p <key>] [--lang <code>] <command> [args]
        llmw          in a terminal, opens a menu (projects, linking, hooks, upgrade, language, viewer)
@@ -20,12 +20,14 @@ Browsing
   serve       view the wiki in a browser (read-only)
   theme       show or change the viewer theme (saved in your user settings)
   status      things to look at: drafts, open questions, warnings, pending acks, unsaved changes
-  find        search IDs, titles and summaries
+  find        search IDs, titles, summaries and body lines
+  dict        the search dictionary: same words find also searches for
   show        a document's front matter and first section
   ls          list the documents of the current project
   log         decision history, or one document's lineage
   path        a document's file path
   context     the summary an AI gets when a session starts
+  savings     estimate how many tokens llmw saves on your wiki (no LLM)
   skill       skills registered for the project, or a document's skills
   memory      which files count as AI memory (the memory reminder hook)
 
@@ -39,6 +41,8 @@ Writing (usually run by the AI)
   attach      add an image to a document (copied into the scope's assets/ folder)
 
 Change history of finished documents
+  allow       the user allows changing a finished document (typed in their own terminal)
+  changes     changes to finished documents the user has not reviewed yet
   history     show the change history
   ack         the user has seen a wording fix
   revert      undo a change history entry
@@ -52,9 +56,11 @@ Checking and saving (no git; nothing leaves this computer)
   import-git  one time: copy a git wiki's history into llmw saves
   renumber    resolve duplicate numbers
   move        move a document to another project or common
+  import      bring existing Markdown docs (README, docs/, a Notion export) into the wiki
 
 For AI
   guide       a short guide the AI reads once
+  mcp         MCP server, so apps running a local model can use the wiki
 
 Global options (before or after the command)
   --wiki <path>         wiki folder to use. Found automatically when omitted (llmw help where)

@@ -25,7 +25,7 @@ EOF
 - 합친 뒤 중복 ID면 `llmw renumber <ID> [--refs 새 번호를 뜻한 문서]`
 
 ## 끝맺은 문서 (confirmed·done·answered·superseded)
-- 뜻이 바뀌는 변경과 상태 변경: 사용자에게 먼저 묻고 `--approved "허락 원문"`. 없으면 llmw가 거부한다 (종료 코드 4)
+- 뜻·상태 변경: 사용자가 자기 터미널에서 `llmw allow <ID>`로 허락한 뒤 `--approved "허락 원문"`. 없으면 거부 (코드 4)
 - 표기 수정(오탈자·깨진 링크·서식): `llmw fix`로 고친 뒤 사용자에게 알린다. 사용자가 확인하면 `llmw ack <ID> all`
 - 이력 `llmw history <ID>`, 되돌리기 `llmw revert <ID> <번호>`
 

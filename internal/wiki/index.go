@@ -2,10 +2,11 @@ package wiki
 
 import (
 	"fmt"
-	"os"
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/jeongmisnu/llmw/internal/store"
 )
 
 const (
@@ -179,7 +180,7 @@ func (w *Wiki) RenderText(s *Scope) string { return strings.Join(w.Render(s), "\
 // WriteIndexes는 모든 범위의 INDEX.md를 다시 쓴다.
 func (w *Wiki) WriteIndexes() error {
 	for _, s := range w.Scopes {
-		if err := os.WriteFile(filepath.Join(s.Dir, "INDEX.md"), []byte(w.RenderText(s)), 0o644); err != nil {
+		if err := store.WriteFileIn(w.Root, filepath.Join(s.Dir, "INDEX.md"), []byte(w.RenderText(s)), 0o644); err != nil {
 			return err
 		}
 	}

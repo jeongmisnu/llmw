@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/jeongmisnu/llmw/internal/i18n"
+	"github.com/jeongmisnu/llmw/internal/store"
 )
 
 // 수정 이력 (ADR-0006, SPEC-llmw "수정 이력"): <범위>/history/<ID>.md, 덧붙이기만 한다.
@@ -46,11 +47,14 @@ type Entry struct {
 	HasText                  bool
 	Target                   int // revert 대상 번호
 	Hash                     string
+	Grant                    string // 끝맺은 문서: 쓴 허락 (SPEC-approval-grants). 비면 허락 없이 (표기 수정)
+	Before                   string // 끝맺은 문서: 바꾸기 전 문서 전체의 스냅샷 해시 (.llmw/objects)
 }
 
 // History는 문서 하나의 수정 이력.
 type History struct {
 	ID, Path string // Path: 절대 경로
+	Root     string // 위키 루트: 링크를 따라 위키 밖에 쓰지 않게 (비면 검사 안 함)
 	Entries  []*Entry
 }
 
@@ -61,7 +65,7 @@ func (w *Wiki) HistoryPath(d *Doc) string {
 
 // LoadHistory는 이력을 읽는다. 파일이 없으면 빈 이력.
 func (w *Wiki) LoadHistory(d *Doc) (*History, error) {
-	h := &History{ID: d.ID, Path: w.HistoryPath(d)}
+	h := &History{ID: d.ID, Path: w.HistoryPath(d), Root: w.Root}
 	text, err := readText(h.Path)
 	if os.IsNotExist(err) {
 		return h, nil
@@ -123,12 +127,17 @@ func (h *History) Save() error {
 		b.WriteString("\n")
 		b.WriteString(e.render())
 	}
-	return os.WriteFile(h.Path, []byte(b.String()), 0o644)
+	if h.Root != "" {
+		return store.WriteFileIn(h.Root, h.Path, []byte(b.String()), 0o644)
+	}
+	return store.WriteFile(h.Path, []byte(b.String()), 0o644)
 }
 
 func (e *Entry) render() string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "## %d · %s · %s · %s · %s\n", e.N, e.Date, C(e.Kind), e.Actor, stateText(e.State))
+	// 누가(--by)는 머리 줄 한 칸이라 줄바꿈과 칸 구분 " · "를 넣지 않는다
+	actor := oneLine(strings.ReplaceAll(e.Actor, "·", "-"))
+	fmt.Fprintf(&b, "## %d · %s · %s · %s · %s\n", e.N, e.Date, C(e.Kind), actor, stateText(e.State))
 	if e.Note != "" {
 		fmt.Fprintf(&b, "- %s: %s\n", C("reason"), oneLine(e.Note))
 	}
@@ -147,6 +156,12 @@ func (e *Entry) render() string {
 	}
 	if e.HasText {
 		fmt.Fprintf(&b, "%s %s\n%s\n%s\n%s %s\n%s\n%s\n", fence, C("old"), e.Old, fence, fence, C("new"), e.New, fence)
+	}
+	if e.Grant != "" {
+		fmt.Fprintf(&b, "- grant: %s\n", oneLine(e.Grant))
+	}
+	if e.Before != "" {
+		fmt.Fprintf(&b, "- before: %s\n", e.Before)
 	}
 	fmt.Fprintf(&b, "- hash: %s\n", e.Hash)
 	return b.String()
@@ -179,6 +194,10 @@ func parseEntries(text string) ([]*Entry, error) {
 			cur.Approved, _ = strconv.Unquote(*labeled(l, "approved"))
 		case labeled(l, "reverted entry") != nil:
 			cur.Target, _ = strconv.Atoi(*labeled(l, "reverted entry"))
+		case strings.HasPrefix(l, "- grant: "):
+			cur.Grant = strings.TrimPrefix(l, "- grant: ")
+		case strings.HasPrefix(l, "- before: "):
+			cur.Before = strings.TrimPrefix(l, "- before: ")
 		case strings.HasPrefix(l, "- hash: "):
 			cur.Hash = strings.TrimPrefix(l, "- hash: ")
 		case strings.HasPrefix(l, "- set: "):

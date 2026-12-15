@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/jeongmisnu/llmw/internal/store"
-	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -84,6 +83,7 @@ type ctxData struct {
 	questionCount       bool
 	logRef, logNext     string
 	omitted             map[string]int
+	commonFolded        int // 프로젝트 세션에서 한 줄로 접은 공용 확정 결정 수
 }
 
 // notChosen은 ADR의 "검토한 대안" 표, SPEC·PLAN의 "하지 않기로 한 것" 목록을 한 줄씩 뽑는다.
@@ -172,11 +172,42 @@ func buildContext(r *locate.Result, w *wiki.Wiki) *ctxData {
 			}
 		}
 	}
+	c.notChosen = dropBoilerplateAlts(c.notChosen)
 	return c
 }
 
+// boilerplateMin: 같은 대안 글이 이만큼 많은 문서에 똑같이 있으면 자리 채움 글로 보고 context에서 뺀다
+// (예: 옮겨 온 문서마다 붙은 "따로 적지 않음"). 정보가 없는 줄이 예산을 먹지 않게 한다.
+const boilerplateMin = 3
+
+func dropBoilerplateAlts(in []*ctxAlt) []*ctxAlt {
+	count := map[string]int{}
+	for _, a := range in {
+		seen := map[string]bool{}
+		for _, alt := range a.alts {
+			if !seen[alt] {
+				seen[alt] = true
+				count[alt]++
+			}
+		}
+	}
+	var out []*ctxAlt
+	for _, a := range in {
+		var keep []string
+		for _, alt := range a.alts {
+			if count[alt] < boilerplateMin {
+				keep = append(keep, alt)
+			}
+		}
+		if len(keep) > 0 {
+			out = append(out, &ctxAlt{ref: a.ref, alts: keep})
+		}
+	}
+	return out
+}
+
 func wikiReadProject(root, key string) (string, error) {
-	b, err := os.ReadFile(filepath.Join(root, "projects", key, "PROJECT.md"))
+	b, err := store.ReadFile(filepath.Join(root, "projects", key, "PROJECT.md"))
 	return wiki.NormalizeNewlines(string(b)), err
 }
 
@@ -191,8 +222,11 @@ func (c *ctxData) render() string {
 		b = append(b, c.Intro...)
 	}
 	b = append(b, "", C("## confirmed decisions (do not redesign)"))
-	if len(c.confirmed) == 0 {
+	if len(c.confirmed) == 0 && c.commonFolded == 0 {
 		b = append(b, C("- (none)"))
+	}
+	if c.commonFolded > 0 {
+		b = append(b, fmt.Sprintf(C("- common: %d more confirmed decisions (llmw ls -p common)"), c.commonFolded))
 	}
 	for _, d := range c.confirmed {
 		if d.titleOnly {
@@ -277,7 +311,7 @@ func (c *ctxData) shrink() bool {
 		c.omitted[omitNext]++
 		return true
 	}
-	if c.Scope != wiki.Common && (c.dropAlt(true) || c.titleOnly(true)) {
+	if c.Scope != wiki.Common && (c.dropAlt(true) || c.titleOnly(true) || c.foldCommon()) {
 		return true
 	}
 	if len(c.questions) > 0 && !c.questionCount {
@@ -291,6 +325,26 @@ func (c *ctxData) shrink() bool {
 		return true
 	}
 	return c.dropAlt(false) || c.titleOnly(false)
+}
+
+// foldCommon은 프로젝트 세션에서 공용 확정 결정(제목만 남은 것)을 개수 한 줄로 접는다.
+// 공용 결정의 핵심(허락·재설계 금지)은 원칙 줄에 이미 있다.
+func (c *ctxData) foldCommon() bool {
+	var keep []*ctxDoc
+	n := 0
+	for _, d := range c.confirmed {
+		if isCommonRef(d.ref) {
+			n++
+			continue
+		}
+		keep = append(keep, d)
+	}
+	if n == 0 {
+		return false
+	}
+	c.confirmed = keep
+	c.commonFolded += n
+	return true
 }
 
 func isCommonRef(ref string) bool { return strings.HasPrefix(ref, wiki.Common+":") }
@@ -340,8 +394,12 @@ func cmdContext(e *Env) int {
 	asJSON := fs.Bool("json", false, "JSON")
 	hook := fs.Bool("hook", false, "세션 시작 훅용: 실패해도 빈 출력, 종료 0")
 	hookJSON := fs.Bool("hook-json", false, "--hook과 같되 Gemini CLI용 JSON (hookSpecificOutput.additionalContext)")
+	plugin := fs.Bool("plugin", false, "hook of the llmw plugin: stay quiet when the repository has its own llmw hooks")
 	if _, err := parse(fs, e.Args); err != nil {
 		return ExitUsage
+	}
+	if *plugin && pluginHookSkip(e) {
+		return ExitOK
 	}
 	if *hookJSON {
 		*hook = true
@@ -369,11 +427,18 @@ func cmdContext(e *Env) int {
 	}
 	stale := staleAgentsNote(r)
 	out += stale
+	unseen := unseenNote(r.Root)
+	if unseen != "" {
+		out = "! " + unseen + "\n\n" + out // 세션 맨 위: AI가 사용자에게 먼저 알리게 (SPEC-approval-grants)
+	}
 	if *asJSON {
 		j := map[string]any{"wiki": c.Wiki, "scope": c.Scope, "save": c.Save, "tokens": EstTokens(out),
 			"principles": translatedPrinciples(), "intro": c.Intro, "omitted": c.omitted}
 		if stale != "" {
 			j["agents_outdated"] = true
+		}
+		if unseen != "" {
+			j["unreviewed_changes"] = unseen
 		}
 		var conf, prog, qs []map[string]string
 		for _, d := range c.confirmed {
@@ -468,6 +533,9 @@ func cmdStatus(e *Env) int {
 			parts = append(parts, fmt.Sprintf("%s(%d)", id, acks[id]))
 		}
 		lines = append(lines, T("wording fixes waiting for the user: ")+strings.Join(parts, ", ")+T(" — tell the user, then llmw ack <ID> all"))
+	}
+	if note := unseenNote(r.Root); note != "" {
+		lines = append([]string{note}, lines...)
 	}
 	if st, err := store.Open(r.Root); err == nil {
 		if files, err := st.Changes(); err == nil && len(files) > 0 {

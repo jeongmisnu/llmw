@@ -5,6 +5,7 @@ package viewer
 import (
 	"embed"
 	"fmt"
+	"github.com/jeongmisnu/llmw/internal/approval"
 	"html/template"
 	"io/fs"
 	"net/http"
@@ -104,7 +105,11 @@ type page struct {
 	Warnings []string
 	// ThemeWarnings는 테마 설정 문제 (잘못된 값, 낮은 대비, 읽을 수 없는 CSS 파일).
 	ThemeWarnings []string
-	Body          any
+	// Unreviewed는 사용자가 아직 확인하지 않은 끝맺은 문서 변경, Asked는 AI의 허락 요청 (SPEC-approval-grants).
+	// 뷰어는 보여 주기만 한다: 허락은 사용자의 터미널에서만 (뷰어 요청은 같은 컴퓨터의 AI도 보낼 수 있어서).
+	Unreviewed []approval.Change
+	Asked      []approval.Request
+	Body       any
 }
 
 // linkRow는 연결된 문서 한 줄. Via는 어디서 가리키는지 (머리말 필드 이름 또는 "본문").
@@ -233,20 +238,22 @@ type metaRow struct {
 }
 
 type docView struct {
-	Doc       docRow
-	Scope     scopeNav
-	Path      string
-	Meta      []metaRow
-	TOC       []Heading
-	HTML      template.HTML
-	Outgoing  []linkRow // 이 문서가 가리키는 문서
-	Incoming  []linkRow // 이 문서를 가리키는 문서
-	Banner    template.HTML
-	History   string
-	Changes   []historyRow // 끝맺은 문서의 수정 이력, 최신순
-	Versions  int          // 이 문서가 바뀐 저장 수
-	Graph     template.HTML
-	GraphHref string
+	Doc               docRow
+	Scope             scopeNav
+	Path              string
+	Meta              []metaRow
+	TOC               []Heading
+	HTML              template.HTML
+	Outgoing          []linkRow // 이 문서가 가리키는 문서
+	Incoming          []linkRow // 이 문서를 가리키는 문서
+	OutTotal, InTotal int       // 자르기 전 개수 (list.go)
+	OutRest, InRest   []linkRow // listMax를 넘은 나머지: 그 자리에서 펼친다
+	Banner            template.HTML
+	History           string
+	Changes           []historyRow // 끝맺은 문서의 수정 이력, 최신순
+	Versions          int          // 이 문서가 바뀐 저장 수
+	Graph             template.HTML
+	GraphHref         string
 }
 
 type option struct {
@@ -318,6 +325,10 @@ func (s *Server) base(wk *wiki.Wiki, title, current string) page {
 	th := s.Theme()
 	_, cssWarns := th.CSS()
 	p.ThemeWarnings = append(th.Warnings, cssWarns...)
+	p.Unreviewed, _ = approval.Unseen(s.Root)
+	if st, err := approval.Load(s.Root); err == nil {
+		p.Asked = st.Requests
+	}
 	for _, sc := range wk.Scopes {
 		p.Nav = append(p.Nav, navOf(sc, current))
 	}
@@ -398,7 +409,7 @@ func (s *Server) showScope(w http.ResponseWriter, key string) {
 		n := navOf(sc, key)
 		v.Title, v.Status, v.Summary = n.Title, n.Status, sc.Meta.Get("summary")
 		v.CodePath = sc.Meta.Get("code_path")
-		if text, err := os.ReadFile(filepath.Join(sc.Dir, "PROJECT.md")); err == nil {
+		if text, err := store.ReadFile(filepath.Join(sc.Dir, "PROJECT.md")); err == nil {
 			_, body := wiki.ParseFrontMatter(wiki.NormalizeNewlines(string(text)))
 			h, _ := Render(body, &linker{wk: wk, scope: key, dir: "projects/" + key})
 			v.Project = template.HTML(h)
@@ -443,6 +454,9 @@ func (s *Server) doc(w http.ResponseWriter, r *http.Request) {
 	h, toc := Render(body, lk)
 	v := docView{Doc: rowOf(d, key), Scope: navOf(sc, key), Path: d.Path, HTML: template.HTML(h),
 		Outgoing: outgoing(wk, d, key), Incoming: incoming(wk, d, key)}
+	v.OutTotal, v.InTotal = len(v.Outgoing), len(v.Incoming)
+	v.Outgoing, v.OutRest = clipLinks(v.Outgoing)
+	v.Incoming, v.InRest = clipLinks(v.Incoming)
 	for _, t := range toc {
 		if t.Level == 2 || t.Level == 3 {
 			v.TOC = append(v.TOC, t)
@@ -644,7 +658,7 @@ func (s *Server) raw(w http.ResponseWriter, r *http.Request) {
 		notFound(w, rel)
 		return
 	}
-	b, err := os.ReadFile(real)
+	b, err := store.ReadFile(real)
 	if err != nil {
 		notFound(w, rel)
 		return
@@ -698,7 +712,7 @@ func (s *Server) image(w http.ResponseWriter, r *http.Request) {
 			notFound(w, rel)
 			return
 		}
-		if b, err = os.ReadFile(real); err != nil {
+		if b, err = store.ReadFile(real); err != nil {
 			notFound(w, rel)
 			return
 		}
