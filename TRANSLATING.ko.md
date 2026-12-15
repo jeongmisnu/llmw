@@ -176,8 +176,9 @@ go vet ./... && go test ./...
 
 ```sh
 go run ./cmd/llmw --lang ko help save
-go run ./cmd/llmw --lang ko --wiki example-ko status
-go run ./cmd/llmw --lang ko --wiki example-ko serve --open
+go run ./cmd/llmw --lang ko init --wiki /tmp/llmw-ko   # 그 언어로 연습용 위키 만들기
+go run ./cmd/llmw --lang ko --wiki /tmp/llmw-ko status
+go run ./cmd/llmw --lang ko --wiki /tmp/llmw-ko serve --open
 ```
 
 ## 문체

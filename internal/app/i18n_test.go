@@ -34,7 +34,7 @@ func TestEnglishOutput(t *testing.T) {
 	if code, out, _ := run("--lang", "en", "help", "lang"); code != ExitOK || !strings.HasPrefix(out, "llmw --lang") {
 		t.Errorf("help lang: %d %q", code, out)
 	}
-	if _, out, _ := run("--lang", "en", "where", "--wiki", "../../example"); !strings.Contains(out, "language: en (--lang)") {
+	if _, out, _ := run("--lang", "en", "where", "--wiki", newWiki(t)); !strings.Contains(out, "language: en (--lang)") {
 		t.Errorf("where: %q", out)
 	}
 }

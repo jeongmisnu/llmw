@@ -14,7 +14,7 @@ A small CLI that gives AI coding tools a memory of your plans and decisions.
 > **Beta.** llmw is in beta (0.1.0-beta.x): the tool as its author uses it every day, opened early to hear what other users think. Expect rough edges, and see [Updating llmw](#updating-llmw) for what stays compatible.
 > **Language:** help, messages, errors and the web viewer come in **English** (default) and **Korean**. Pick one with `--lang ko`, `LLMW_LANG=ko`, or a `lang: ko` line in `~/.config/llmw/config`; otherwise `llmw` follows your system locale (`LANG=ko_KR.UTF-8` → Korean; on Windows, the Windows display language). See `llmw help lang`.
 > **Colors:** in a terminal, `llmw` uses colors and an aligned layout for lists. `--no-color` or `NO_COLOR=1` turns colors off. Output read by a pipe (how AI tools run `llmw`) is always plain and unchanged.
-> Each wiki also has its own language (`lang:` in `.llmw/config`) for what llmw writes into it and what the AI reads: templates, `INDEX.md`, change history, `llmw guide` and `llmw context`. `llmw init --wiki` uses your output language. Example wikis: [`example/`](example/) in English, [`example-ko/`](example-ko/) in Korean. Want another language? See [TRANSLATING.md](TRANSLATING.md).
+> Each wiki also has its own language (`lang:` in `.llmw/config`) for what llmw writes into it and what the AI reads: templates, `INDEX.md`, change history, `llmw guide` and `llmw context`. `llmw init --wiki` uses your output language. Want another language? See [TRANSLATING.md](TRANSLATING.md).
 
 ---
 
@@ -218,11 +218,12 @@ llmw set ADR-0011 confirmed           # only after you have decided
 llmw save                             # save the wiki: check → index → record (no git, stays on this computer)
 ```
 
-**See an example.** [`example/`](example/) is a small wiki made with these commands: one project, one confirmed decision, one open question.
+**Try it on a scratch wiki.** To look around before using llmw for real, make a throwaway wiki in a temporary folder. Delete the folder when you are done.
 
 ```sh
-llmw --wiki example -p myapp context
-llmw serve --wiki example --open
+llmw init --wiki /tmp/llmw-try
+llmw --wiki /tmp/llmw-try project add demo "Demo"
+llmw serve --wiki /tmp/llmw-try --open
 ```
 
 ### How llmw finds the wiki
