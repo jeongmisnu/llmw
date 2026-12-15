@@ -251,12 +251,13 @@ Examples:
 llmw find — search IDs, titles, summaries and body lines
 
 Usage:
-  llmw find <word>... [--limit N] [--meta] [--all]
+  llmw find <word>... [--limit N] [--meta] [--all] [--state <item status>]
 
 Options:
   --limit N   most body lines to print (default 20, 0 = all)
   --meta      search IDs, titles and summaries only, not bodies
   --all       search every project, not only the current one and common
+  --state S   only lines in items with status S (proposed, confirmed, superseded, deprecated)
 
 Only places that contain every word match. Quoted words are split into words too.
 Searches the current project and common (every scope when the current scope is common, or with --all).
@@ -267,6 +268,8 @@ Same words in the search dictionary (llmw dict) match too; LLMW_DICT_OFF=1 turns
 Lines are grouped by document, best documents first; each document shows 3 lines first and
 says how many more it has. Line numbers count from the top of the file, front matter included,
 so llmw path and sed -n open them directly.
+In a document whose items have a status (llmw set <ID>#<heading>), the heading tag also says
+the item status: "[Password · confirmed]", "[Session · superseded → SPEC-session#i2]".
 
 Examples:
   llmw find login
@@ -300,15 +303,18 @@ Examples:
 llmw show — show a document's front matter and first section
 
 Usage:
-  llmw show <ID> [--full | --images]
+  llmw show <ID>[#<item>] [--full | --images | --parts]
 
 Options:
   --full     show the whole document
   --images   print only the full paths of the document's image files
+  --parts    print only the status of each heading (item)
 
 An ID is ADR-0003 in the same scope, myapp:ADR-0003 in another project, common:ADR-0003 for common.
 Images are listed under the front matter, one line each: path, size and alt text. Their
 contents are never printed. An AI that can read images opens the paths from --images itself.
+SPEC-x#i3 (or SPEC-x#<heading>) shows that item only: the heading and everything under it.
+In --full, headings with an item ID end with their status, like "### Password {#i3} [confirmed]".
 
 Examples:
   llmw show ADR-0001

@@ -7,14 +7,14 @@ msgstr "new adr|q|log \"제목\" | new spec|plan <이름> \"제목\"  [--summary
 msgid "create a document (numbered automatically, --body - reads stdin)"
 msgstr "문서 만들기 (번호 자동, --body -는 표준 입력)"
 
-msgid "set <ID> [status] [key=value | key+=value,value]... [--approved \"user's words\"] [--note reason]"
-msgstr "set <ID> [status] [키=값 | 키+=값,값]... [--approved \"사용자 말\"] [--note 이유]"
+msgid "set <ID> [status] [key=value | key+=value,value]... | set <ID>#<item> <item status> [--approved \"user's words\"] [--note reason]"
+msgstr "set <ID> [status] [키=값 | 키+=값,값]... | set <ID>#<항목> <항목 상태> [--approved \"사용자 말\"] [--note 이유]"
 
 msgid "change status and front matter (--approved for finished documents)"
 msgstr "status·머리말 바꾸기 (끝맺은 문서는 --approved)"
 
-msgid "supersede <old ADR> <new ADR> --approved \"user's words\""
-msgstr "supersede <옛ADR> <새ADR> --approved \"사용자 말\""
+msgid "supersede <old ADR> <new ADR> | supersede <ID>#<item> <new ID>[#<item>] [--approved \"user's words\"]"
+msgstr "supersede <옛ADR> <새ADR> | supersede <ID>#<항목> <새 ID>[#<항목>] [--approved \"사용자 말\"]"
 
 msgid "replace an old decision with a new one"
 msgstr "옛 결정을 새 결정으로 대체"
@@ -267,8 +267,8 @@ msgstr "링크·ID·필수 필드·작성 규칙 검사 (파일 안 바꿈)"
 msgid "show the INDEX of the current scope"
 msgstr "현재 범위의 INDEX 보기"
 
-msgid "find <word>... [--limit N] [--meta] [--all]"
-msgstr "find <낱말>... [--limit N] [--meta] [--all]"
+msgid "find <word>... [--limit N] [--meta] [--all] [--state <item status>]"
+msgstr "find <낱말>... [--limit N] [--meta] [--all] [--state <항목 상태>]"
 
 msgid "search IDs, titles, summaries and body lines of the current project and common"
 msgstr "현재 프로젝트와 공용의 ID·제목·요약·본문 줄 검색"
@@ -1377,8 +1377,8 @@ msgid "  draft: fill the other sections later (llmw guide %s). Only the user con
 msgstr "  초안: 나머지 섹션은 나중에 채운다 (llmw guide %s). 확정은 사용자만 (llmw set). 그다음 llmw save\n"
 
 # images (SPEC-doc-images)
-msgid "show <ID> [--full | --images]"
-msgstr "show <ID> [--full | --images]"
+msgid "show <ID>[#<item>] [--full | --images | --parts]"
+msgstr "show <ID>[#<항목>] [--full | --images | --parts]"
 
 msgid "attach <ID> <image file> [--alt \"what it shows\"] [--name short-name]"
 msgstr "attach <ID> <이미지 파일> [--alt \"무엇을 보여 주는지\"] [--name 짧은이름]"
@@ -2428,3 +2428,57 @@ msgstr "허락을 기다리는 변경 %d개"
 
 msgid "Only you can allow it, in your own terminal (the viewer cannot, so a program on this computer cannot either)."
 msgstr "허락은 사용자 터미널에서만 됩니다 (뷰어로는 안 되므로 이 컴퓨터의 다른 프로그램도 못 합니다)."
+
+msgid "stopped"
+msgstr "중단"
+
+msgid "items: %s — llmw show %s --parts\n"
+msgstr "항목: %s — llmw show %s --parts\n"
+
+msgid " (inherited)"
+msgstr " (물려받음)"
+
+msgid "# %s items (document status %s)\n"
+msgstr "# %s 항목 (문서 상태 %s)\n"
+
+msgid "%s has more than one heading %q. Use its item ID (llmw show %s --parts)"
+msgstr "%s에 제목 %q가 여럿입니다. 항목 ID로 가리키세요 (llmw show %s --parts)"
+
+msgid "%s has no heading %q (see llmw show %s --parts)"
+msgstr "%s에 제목 %q가 없습니다 (llmw show %s --parts로 확인)"
+
+msgid "%s: headings with item IDs that the dictionary does not know: %s (IDs are given by llmw set <ID>#<heading>)"
+msgstr "%s: 사전에 없는 항목 ID가 제목에 있습니다: %s (ID는 llmw set <ID>#<제목>이 붙입니다)"
+
+msgid "%s: item %s (%s) is in the dictionary but no heading has {#%s}"
+msgstr "%s: 항목 %s (%s)가 사전에는 있는데 {#%s}를 단 제목이 없습니다"
+
+msgid "%s: item %s is superseded but does not say by what"
+msgstr "%s: 항목 %s가 대체됐는데 무엇으로 대체됐는지 없습니다"
+
+msgid "%s: item %s is superseded by %s, which does not exist"
+msgstr "%s: 항목 %s를 대체한 %s가 없습니다"
+
+msgid "%s:%s: the dictionary has items of a document that does not exist"
+msgstr "%s:%s: 사전에 없는 문서의 항목이 있습니다"
+
+msgid "item status change (%s: %s → %s)"
+msgstr "항목 상태 변경 (%s: %s → %s)"
+
+msgid "item status must be one of %s"
+msgstr "항목 상태는 %s 중 하나여야 합니다"
+
+msgid "no project '%s'"
+msgstr "프로젝트 '%s'가 없습니다"
+
+msgid "usage: llmw set <ID>#<heading or item ID> <proposed|confirmed|superseded|deprecated>"
+msgstr "사용법: llmw set <ID>#<제목 또는 항목 ID> <proposed|confirmed|superseded|deprecated>"
+
+msgid "use llmw supersede <ID>#<item> <new ID>[#<item>] to say what replaces it"
+msgstr "무엇으로 대체하는지 llmw supersede <ID>#<항목> <새 ID>[#<항목>]로 적으세요"
+
+msgid "only lines in items with this status (proposed, confirmed, superseded, deprecated)"
+msgstr "이 상태인 항목 안의 줄만 (proposed, confirmed, superseded, deprecated)"
+
+msgid "print only the item status of each heading"
+msgstr "제목마다 항목 상태만 찍기"

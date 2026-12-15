@@ -23,9 +23,9 @@ const ExitNeedsApproval = 4
 func init() {
 	register(command{name: "new", usage: "new adr|q|log \"title\" | new spec|plan <name> \"title\"  [--summary line] [--body -|text] [--meta k=v]... [--slug s]",
 		summary: "create a document (numbered automatically, --body - reads stdin)", v1: true, run: cmdNew})
-	register(command{name: "set", usage: "set <ID> [status] [key=value | key+=value,value]... [--approved \"user's words\"] [--note reason]",
+	register(command{name: "set", usage: "set <ID> [status] [key=value | key+=value,value]... | set <ID>#<item> <item status> [--approved \"user's words\"] [--note reason]",
 		summary: "change status and front matter (--approved for finished documents)", v1: true, run: cmdSet})
-	register(command{name: "supersede", usage: "supersede <old ADR> <new ADR> --approved \"user's words\"",
+	register(command{name: "supersede", usage: "supersede <old ADR> <new ADR> | supersede <ID>#<item> <new ID>[#<item>] [--approved \"user's words\"]",
 		summary: "replace an old decision with a new one", v1: true, run: cmdSupersede})
 	register(command{name: "answer", usage: "answer <Q-ID> <ADR-ID>", summary: "link the ADR that answers a question", v1: true, run: cmdAnswer})
 	register(command{name: "fix", usage: "fix <ID> \"old\" \"new\" --note reason [--approved \"user's words\"]",
@@ -255,11 +255,20 @@ func apply(e *Env, w *wiki.Wiki, d *wiki.Doc, c change, o changeOpts) (string, i
 		}
 	}
 	finished := wiki.Finished[d.Status]
+	// 본문 변경은 문서가 아니라 고치는 글이 속한 항목의 상태로 허락을 따진다 (SPEC-item-status, ADR-0031).
+	// 사전에 이 문서의 항목 상태가 없으면 지금처럼 문서 status로 따진다.
+	guarded := finished // 사용자 허락이 있어야 하는지
+	if c.hasText && c.kind == "" && !c.typoLike {
+		if f, ok := textFinished(w, d, text, c.old); ok {
+			guarded = f
+		}
+	}
+	logged := finished || guarded // 이력에 남기는지 (끝맺은 문서는 이력 해시를 맞춰야 한다)
 	kind, state := "", wiki.StateNone
 	switch {
 	case c.kind != "":
 		kind = c.kind
-	case finished && c.hasText:
+	case logged && c.hasText:
 		kind = wiki.KindEdit
 	case finished && c.relAdd:
 		kind = wiki.KindTypo
@@ -270,12 +279,16 @@ func apply(e *Env, w *wiki.Wiki, d *wiki.Doc, c change, o changeOpts) (string, i
 	case wiki.Finished[newStatus]:
 		kind = wiki.KindFinish
 	}
-	if finished && kind == wiki.KindEdit && c.hasText && smallEdit(c.old, c.new_) && !hasGrant(w.Root, d) {
+	if guarded && kind == wiki.KindEdit && c.hasText && smallEdit(c.old, c.new_) && !hasGrant(w.Root, d) {
 		kind = wiki.KindTypo // 허락 없는 아주 작은 본문 변경만 표기 수정(보류)으로 받는다 (SPEC-approval-grants)
 	}
 	// 끝맺은 문서의 뜻이 바뀌는 변경은 사용자가 직접 준 허락이 있어야 한다. --approved 글은 허락이 아니다.
 	var grant *grantUse
-	if finished && kind != wiki.KindTypo && !c.typoLike {
+	needs := finished
+	if c.hasText && c.kind == "" && !c.typoLike {
+		needs = guarded // 끝맺은 문서 안 제안 항목은 허락 없이, 제안 문서 안 확정 항목은 허락을 받아 고친다
+	}
+	if needs && kind != wiki.KindTypo && !c.typoLike {
 		what := map[string]string{wiki.KindStatus: T("status change"), wiki.KindEdit: T("content change"), wiki.KindRevert: T("revert")}[kind]
 		if what == "" {
 			what = T("change")
@@ -331,7 +344,7 @@ func apply(e *Env, w *wiki.Wiki, d *wiki.Doc, c change, o changeOpts) (string, i
 	ent := &wiki.Entry{Date: wiki.Today(), Kind: kind, Actor: *o.by, State: state, Note: *o.note,
 		Approved: *o.approved, Fields: c.fields, Old: c.old, New: c.new_, HasText: c.hasText,
 		Target: c.target, Hash: wiki.Hash(text)}
-	if finished {
+	if finished || grant != nil {
 		switch {
 		case c.before != "":
 			ent.Before = c.before
@@ -345,7 +358,7 @@ func apply(e *Env, w *wiki.Wiki, d *wiki.Doc, c change, o changeOpts) (string, i
 	if err := h.Append(ent); err != nil {
 		return "", e.fail(err)
 	}
-	if finished {
+	if (finished && needs) || grant != nil {
 		if err := grant.done(); err != nil {
 			fmt.Fprintf(e.Err, T("warning: could not update permissions: %v\n"), err)
 		}
@@ -421,6 +434,26 @@ func cmdSet(e *Env) int {
 		fmt.Fprintln(e.Err, T("usage: llmw ")+T(lookup("set").usage))
 		return ExitUsage
 	}
+	if docID, ref := splitAddr(args[0]); ref != "" {
+		// 항목 하나의 상태 (SPEC-item-status): llmw set SPEC-x#i3 confirmed
+		if len(args) != 2 {
+			fmt.Fprintln(e.Err, T("usage: llmw set <ID>#<heading or item ID> <proposed|confirmed|superseded|deprecated>"))
+			return ExitUsage
+		}
+		_, w, d, code := e.docArg(docID)
+		if d == nil {
+			return code
+		}
+		if args[1] == "superseded" {
+			return e.fail(errors.New(T("use llmw supersede <ID>#<item> <new ID>[#<item>] to say what replaces it")))
+		}
+		out, code := setItem(e, w, d, ref, itemChange{state: args[1]}, o)
+		if code != ExitOK {
+			return code
+		}
+		fmt.Fprintln(e.Out, out)
+		return ExitOK
+	}
 	r, w, d, code := e.docArg(args[0])
 	if d == nil {
 		return code
@@ -477,6 +510,23 @@ func cmdSupersede(e *Env) int {
 	if err != nil || len(args) != 2 {
 		fmt.Fprintln(e.Err, T("usage: llmw ")+T(lookup("supersede").usage))
 		return ExitUsage
+	}
+	if docID, ref := splitAddr(args[0]); ref != "" {
+		// 항목 하나를 대체 (SPEC-item-status): llmw supersede SPEC-x#i3 SPEC-y#i2
+		_, w, d, code := e.docArg(docID)
+		if d == nil {
+			return code
+		}
+		by, err := itemAddr(w, d.Scope, args[1])
+		if err != nil {
+			return e.fail(err)
+		}
+		out, code := setItem(e, w, d, ref, itemChange{state: "superseded", by: by}, o)
+		if code != ExitOK {
+			return code
+		}
+		fmt.Fprintln(e.Out, out)
+		return ExitOK
 	}
 	r, w, old, code := e.docArg(args[0])
 	if old == nil {
