@@ -128,7 +128,7 @@ msgstr "%s: 이력 없음\n"
 3. `internal/app/help/en/`을 `internal/app/help/ja/`로 복사해 두 파일을 번역합니다.
 4. 선택이지만 환영합니다: 위키 묶음. `internal/i18n/content/en/`을 `internal/i18n/content/ja/`로 복사해 번역하고,
    `wiki.po`는 1번처럼 `content/ko/wiki.po`에서 만듭니다.
-5. 모든 `help/<언어>/commands.txt`의 `== lang` 부분 `언어:` 줄과 `README.md`, `README.ko.md`의 언어 안내에 새 언어를 적습니다.
+5. 모든 `help/<언어>/commands.txt`의 `== lang` 부분 `언어:` 줄과 `README.md`, `README.ko.md`, `docs/usage.md`, `docs/usage.ko.md`의 언어 안내에 새 언어를 적습니다.
 6. 아래 검사를 돌리고 직접 실행해 봅니다: `go run ./cmd/llmw --lang ja help`, 위키 묶음은
    `go run ./cmd/llmw --lang ja init --wiki /tmp/ja-wiki`.
 
