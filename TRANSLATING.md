@@ -131,7 +131,7 @@ Say you are adding Japanese (`ja`):
 4. Optional but welcome: a wiki pack. Copy `internal/i18n/content/en/` to `internal/i18n/content/ja/`,
    translate the files, and create `wiki.po` from `content/ko/wiki.po` the same way as in step 1.
 5. Add the language to the `Languages:` line in the `== lang` section of every `help/<lang>/commands.txt`,
-   and to the language notes in `README.md` and `README.ko.md`.
+   and to the language notes in `README.md`, `README.ko.md`, `docs/usage.md` and `docs/usage.ko.md`.
 6. Run the checks below, then try it: `go run ./cmd/llmw --lang ja help`, and for a wiki pack
    `go run ./cmd/llmw --lang ja init --wiki /tmp/ja-wiki`.
 
