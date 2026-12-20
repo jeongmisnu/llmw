@@ -337,12 +337,12 @@ func bodyLines(doc int, all []string) []rLine {
 		if h := strings.TrimLeft(line, "#"); h != line && strings.HasPrefix(h, " ") {
 			lv := len(line) - len(h)
 			if lv < len(heads) {
-				heads[lv] = strings.TrimSpace(h)
+				heads[lv] = wiki.StripItemID(strings.TrimSpace(h))
 				for k := lv + 1; k < len(heads); k++ {
 					heads[k] = ""
 				}
 			}
-			heading = strings.TrimSpace(h)
+			heading = wiki.StripItemID(strings.TrimSpace(h)) // 숨김 항목 ID {#i3}는 보여 주지 않는다
 		}
 		if line == "" {
 			continue

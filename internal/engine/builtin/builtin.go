@@ -125,7 +125,7 @@ func (Engine) Lines(w *wiki.Wiki, q engine.Query) (map[string][]string, []engine
 		for ; i < len(all); i++ {
 			line := strings.TrimSpace(all[i])
 			if h := strings.TrimLeft(line, "#"); h != line && strings.HasPrefix(h, " ") {
-				heading = strings.TrimSpace(h)
+				heading = wiki.StripItemID(strings.TrimSpace(h)) // 숨김 항목 ID {#i3}는 보여 주지 않는다
 			}
 			if line == "" {
 				continue
