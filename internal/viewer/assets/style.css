@@ -157,59 +157,106 @@ a.img img { display: block; max-width: 100%; height: auto; border: 1px solid var
 .filters button { cursor: pointer; }
 .snip { font-size: 0.8667rem; color: var(--muted); margin-top: 3px; padding-left: 10px; border-left: 2px solid var(--line); }
 mark { background: var(--warn-bg); color: var(--fg); padding: 0 1px; border-radius: 2px; }
-.graphbox { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); overflow: hidden; }
-svg.graph { display: block; width: 100%; height: auto; cursor: grab; user-select: none; }
+/* 그래프: 어두운 밤하늘 바탕에 문서 종류별로 빛나는 구슬, 색이 번지는 연결선 */
+.graphbox { position: relative; border-radius: 20px; overflow: hidden; border: 1px solid var(--glass-border);
+  background:
+    radial-gradient(1px 1px at 50% 50%, rgba(255,255,255,.10) 1px, transparent 1.5px) 0 0 / 24px 24px,
+    radial-gradient(ellipse 60% 50% at 15% 0%, rgba(139,92,246,.30), transparent 70%),
+    radial-gradient(ellipse 55% 50% at 95% 100%, rgba(6,182,212,.24), transparent 70%),
+    radial-gradient(ellipse 40% 35% at 70% 20%, rgba(236,72,153,.14), transparent 70%),
+    linear-gradient(160deg, #0d1128, #080b1a 60%, #0a1020);
+  box-shadow: 0 20px 50px -20px rgba(15, 18, 60, .55), inset 0 1px 0 rgba(255,255,255,.08); }
+svg.graph { display: block; width: 100%; height: auto; cursor: grab; user-select: none; --label: #e7ecff; --label-halo: #0a0e22; }
+svg.graph.small { border-radius: 14px; background:
+    radial-gradient(ellipse 80% 60% at 20% 0%, rgba(139,92,246,.30), transparent 70%),
+    radial-gradient(ellipse 70% 60% at 100% 100%, rgba(6,182,212,.22), transparent 70%), #0b0f24; }
 .graphwrap { position: relative; }
 .graphwrap svg.graph { height: 72vh; min-height: 420px; touch-action: none; }
-.gtools { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; font-size: 0.8667rem; }
+.gtools { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; font-size: 0.8667rem; }
 .gfind { flex: 1 1 auto; display: flex; align-items: center; gap: 8px; color: var(--muted); }
-.gfind input { flex: 0 1 300px; padding: 5px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); font: inherit; }
+.gfind input { flex: 0 1 300px; padding: 7px 12px; border: 1px solid var(--glass-border); border-radius: 12px; background: var(--glass-strong); color: var(--fg); font: inherit; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 .gspread { display: flex; align-items: center; gap: 8px; color: var(--muted); }
 .gspread[hidden] { display: none; }
-.gspread input { width: 140px; accent-color: var(--accent); }
-.gtools button { font: inherit; padding: 5px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); cursor: pointer; }
-.graphinfo { position: absolute; top: 50px; right: 10px; width: 260px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); font-size: 0.8667rem; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+.gspread input { width: 140px; accent-color: #8b5cf6; }
+.gtools button { font: inherit; padding: 7px 14px; border: 1px solid var(--glass-border); border-radius: 12px; background: var(--glass-strong); color: var(--fg); cursor: pointer; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.gtools button:hover { box-shadow: 0 0 0 3px color-mix(in srgb, #8b5cf6 25%, transparent); }
+.graphinfo { position: absolute; top: 60px; right: 14px; width: 280px; padding: 14px 16px; border-radius: 16px; font-size: 0.8667rem; color: #e7ecff;
+  background: rgba(20, 24, 52, .55); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(16px) saturate(160%); -webkit-backdrop-filter: blur(16px) saturate(160%);
+  box-shadow: 0 16px 40px -12px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.12); animation: pop-in .28s cubic-bezier(.2,.9,.3,1.3); }
 .graphinfo p { margin: 0 0 4px; }
-.graphinfo .k { color: var(--muted); font-size: 0.8rem; }
-.graphinfo .t { font-weight: 600; }
-.graphinfo .s, .graphinfo .n { color: var(--muted); }
-.graphinfo .acts { margin: 8px 0 0; display: flex; gap: 12px; flex-wrap: wrap; }
+.graphinfo .k { color: #a5b4fc; font-size: 0.8rem; }
+.graphinfo .t { font-weight: 700; font-size: 1rem; }
+.graphinfo .s, .graphinfo .n { color: #b8c0e0; }
+.graphinfo .acts { margin: 10px 0 0; display: flex; gap: 8px; flex-wrap: wrap; }
+.graphinfo .acts a { padding: 4px 10px; border-radius: 10px; background: rgba(139,92,246,.25); color: #ede9fe; border: 1px solid rgba(167,139,250,.35); }
+.graphinfo .acts a:hover { background: rgba(139,92,246,.45); text-decoration: none; }
+@keyframes pop-in { from { opacity: 0; transform: translateY(6px) scale(.97); } }
 svg.graph.small { cursor: default; }
 svg.graph:active { cursor: grabbing; }
-svg.graph .edges line { stroke: var(--muted); stroke-opacity: 0.45; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
-svg.graph .edges line.cross { stroke-dasharray: 3 4; stroke-opacity: 0.18; }
+
+/* 연결선: 출발 색 → 도착 색. 고른 문서의 선은 빛이 흐른다 (방향 = 가리키는 쪽). */
+svg.graph .edges line { stroke-opacity: 0.55; stroke-width: 1.6; stroke-linecap: round; vector-effect: non-scaling-stroke; transition: stroke-opacity .3s, stroke-width .3s; }
+svg.graph .edges line.cross { stroke-dasharray: 2 5; stroke-opacity: 0.3; }
 svg.graph.js .edges line.cross { display: none; }
 svg.graph.js .edges line.cross.hl { display: inline; }
-svg.graph.js .node circle { vector-effect: non-scaling-stroke; }
+svg.graph .arrowhead { fill: #c7d2fe; fill-opacity: 0.55; }
+svg.graph.dim .edges line { stroke-opacity: 0.06; }
+svg.graph.dim .edges line.hl { stroke-opacity: 1; stroke-width: 2.6; stroke-dasharray: 10 7; animation: flow 0.9s linear infinite; }
+@keyframes flow { to { stroke-dashoffset: -17; } }
+
+/* 문서 구슬: 바깥 빛(halo) + 구슬(core) + 상태 고리(ring) */
+svg.graph .node { color: #94a3b8; transition: opacity .3s; }
+svg.graph .node.k-adr { color: #a78bfa; } svg.graph .node.k-spec { color: #22d3ee; } svg.graph .node.k-plan { color: #fbbf24; }
+svg.graph .node.k-q { color: #f472b6; } svg.graph .node.k-log { color: #34d399; }
+svg.graph .node circle { vector-effect: non-scaling-stroke; transform-box: fill-box; transform-origin: center; }
+svg.graph .node .core { stroke: rgba(255,255,255,.55); stroke-width: 0.8; transition: transform .25s cubic-bezier(.2,.9,.3,1.4); }
+svg.graph .node .halo { opacity: .9; pointer-events: none; transition: transform .3s, opacity .3s; }
+svg.graph .node .ring { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-opacity: 0; pointer-events: none; }
+svg.graph .node.st-confirmed .ring, svg.graph .node.st-active .ring { stroke-opacity: .75; }
+svg.graph .node.st-draft .ring, svg.graph .node.st-proposed .ring, svg.graph .node.st-paused .ring { stroke-opacity: .9; stroke-dasharray: 3 3; animation: spin 6s linear infinite; }
+svg.graph .node.st-open .halo { animation: pulse 2.2s ease-in-out infinite; }
+svg.graph .node.st-open .ring { stroke-opacity: .9; }
+svg.graph .node.st-superseded, svg.graph .node.st-deprecated, svg.graph .node.st-done, svg.graph .node.st-answered, svg.graph .node.archived { filter: grayscale(.85); opacity: 0.5; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pulse { 0%, 100% { transform: scale(.85); opacity: .55; } 50% { transform: scale(1.25); opacity: 1; } }
+svg.graph .node:hover .core { transform: scale(1.25); }
+svg.graph .node:hover .halo { transform: scale(1.3); opacity: 1; }
+svg.graph .node.focus .ring, svg.graph .node.sel .ring { stroke: #fff; stroke-opacity: 1; stroke-width: 2.2; stroke-dasharray: none; }
+svg.graph .node.sel .core { transform: scale(1.3); }
+svg.graph .node.sel .halo { transform: scale(1.6); opacity: 1; }
+svg.graph.js .node.match .ring { stroke: #fff; stroke-opacity: 1; stroke-width: 2.4; stroke-dasharray: none; }
+svg.graph .ripple { fill: none; stroke: #fff; stroke-width: 2; vector-effect: non-scaling-stroke; transform-box: fill-box; transform-origin: center; pointer-events: none; }
 svg.graph.js .node text.off { display: none; }
 svg.graph.js .node text { vector-effect: non-scaling-stroke; }
-svg.graph.js .node.match circle { stroke-width: 4; }
 svg.graph:not(.js) text.cluster { font-size: 1rem; }
-svg.graph text.cluster { font-weight: 600; fill: var(--fg); cursor: zoom-in; stroke: none; paint-order: stroke; }
+svg.graph text.cluster { font-weight: 700; letter-spacing: .04em; fill: currentColor; cursor: zoom-in; stroke: none; }
 svg.graph text.cluster:hover { text-decoration: underline; }
-svg.graph .arrowhead { fill: var(--muted); fill-opacity: 0.6; }
-svg.graph .node circle { fill: var(--off-bg); stroke-width: 2.5; }
-svg.graph .node.st-confirmed circle { fill: var(--ok-bg); }
-svg.graph .node.st-draft circle, svg.graph .node.st-proposed circle { fill: var(--warn-bg); }
-svg.graph .node.st-open circle { fill: var(--info-bg); }
-svg.graph .node.st-superseded, svg.graph .node.st-deprecated, svg.graph .node.archived { opacity: 0.55; }
-svg.graph .node.focus circle { stroke-width: 4; }
 svg.graph:not(.js) .node text { font-size: 0.7333rem; }
-svg.graph .node text { fill: var(--fg); text-anchor: middle; font-family: var(--font-mono); paint-order: stroke; stroke: var(--panel); stroke-width: 3px; }
+svg.graph .node text { fill: var(--label); text-anchor: middle; font-family: var(--font-body); font-weight: 600; paint-order: stroke; stroke: var(--label-halo); stroke-width: 3.5px; stroke-linejoin: round; }
 svg.graph.small .node text { font-size: 0.6667rem; }
-svg.graph .node:hover circle { stroke-width: 4; }
-svg.graph.dim .node { opacity: 0.2; }
-svg.graph.dim .edges line { stroke-opacity: 0.08; }
+svg.graph.dim .node { opacity: 0.18; }
 svg.graph.dim .node.hl { opacity: 1; }
-svg.graph.dim .edges line.hl { stroke-opacity: 0.9; stroke: var(--accent); }
-.sc0 { stroke: #2f5fb3; } .sc1 { stroke: #b5562f; } .sc2 { stroke: #2e7d4f; } .sc3 { stroke: #8a4fb3; }
-.sc4 { stroke: #a8871c; } .sc5 { stroke: #2f8f9a; } .sc6 { stroke: #b33f6e; }
-.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.8667rem; color: var(--muted); margin-top: 10px; align-items: center; }
-.legend .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; border: 2.5px solid currentColor; margin-right: 5px; vertical-align: -1px; background: var(--off-bg); }
-.legend .dot.sc0 { border-color: #2f5fb3; } .legend .dot.sc1 { border-color: #b5562f; } .legend .dot.sc2 { border-color: #2e7d4f; }
-.legend .dot.sc3 { border-color: #8a4fb3; } .legend .dot.sc4 { border-color: #a8871c; } .legend .dot.sc5 { border-color: #2f8f9a; } .legend .dot.sc6 { border-color: #b33f6e; }
-.legend .dot.fill { border-color: var(--line); }
-.legend .dot.fill.st-confirmed { background: var(--ok-bg); } .legend .dot.fill.st-draft { background: var(--warn-bg); } .legend .dot.fill.st-open { background: var(--info-bg); }
+svg.graph .zone { fill: currentColor; fill-opacity: .06; stroke: currentColor; stroke-opacity: .22; stroke-width: 1; vector-effect: non-scaling-stroke; }
+svg.graph.dim .zone { fill-opacity: .03; stroke-opacity: .1; }
+/* 범위 색: 묶음 바닥·이름·범례에만 쓴다 */
+.sc0 { color: #60a5fa; } .sc1 { color: #fb923c; } .sc2 { color: #4ade80; } .sc3 { color: #c084fc; }
+.sc4 { color: #facc15; } .sc5 { color: #2dd4bf; } .sc6 { color: #f472b6; }
+@media (prefers-reduced-motion: reduce) {
+  svg.graph *, .graphinfo { animation: none !important; transition: none !important; }
+}
+
+/* 범례: 종류 = 구슬 색, 상태 = 고리, 범위 = 묶음 바닥 색 */
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 0.8667rem; color: var(--muted); margin-top: 12px; align-items: center; }
+.legend .group { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 6px 12px; border-radius: 14px; background: var(--glass); border: 1px solid var(--glass-border); }
+.legend .group b { font-weight: 600; color: var(--fg); font-size: 0.8rem; }
+.legend .orb { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; box-shadow: 0 0 8px 1px var(--c); background: radial-gradient(circle at 35% 30%, #fff 0, var(--c) 55%, #1e1b4b 120%); }
+.legend .orb.k-adr { --c: #8b5cf6; } .legend .orb.k-spec { --c: #06b6d4; } .legend .orb.k-plan { --c: #f59e0b; }
+.legend .orb.k-q { --c: #ec4899; } .legend .orb.k-log { --c: #10b981; } .legend .orb.k-doc { --c: #94a3b8; }
+.legend .rg { display: inline-block; width: 13px; height: 13px; border-radius: 50%; margin-right: 6px; vertical-align: -2px; border: 1.6px solid #8b5cf6; background: radial-gradient(circle, #8b5cf6 0 38%, transparent 42%); }
+.legend .rg.draft { border-style: dashed; }
+.legend .rg.open { box-shadow: 0 0 0 3px rgba(236,72,153,.25); border-color: #ec4899; background: radial-gradient(circle, #ec4899 0 38%, transparent 42%); }
+.legend .rg.off { filter: grayscale(1); opacity: .5; }
+.legend .zn { display: inline-block; width: 16px; height: 11px; border-radius: 4px; margin-right: 6px; vertical-align: -1px; border: 1px solid currentColor; background: color-mix(in srgb, currentColor 22%, transparent); }
 .legend .hint { flex-basis: 100%; font-size: 0.8rem; }
 .docside .more { float: right; font-weight: 400; }
 .docside svg.graph { margin: 0 -6px; width: calc(100% + 12px); }
@@ -323,3 +370,66 @@ ol.steps { padding-left: 22px; font-size: 14px; } ol.steps li { margin: 4px 0; }
 pre.lines { background: var(--code); padding: 10px 14px; border-radius: 6px; font-size: 0.8667rem; }
 .docside details.rest > summary { cursor: pointer; margin-top: 6px; font-size: 0.9333rem; font-weight: 600; color: var(--accent); }
 .docside details.rest[open] > summary { margin-bottom: 4px; }
+
+/* ── 글래스 바탕: 은은하게 번지는 오로라 위에 반투명 유리 패널을 띄운다 ──
+   유리 색은 테마의 --panel에서 섞어 만들어 프리셋·사용자 색을 따른다. */
+:root {
+  --glass: color-mix(in srgb, var(--panel) 38%, transparent);
+  --glass-strong: color-mix(in srgb, var(--bg) 72%, transparent);
+  --glass-border: rgba(255, 255, 255, .65);
+  --glass-shadow: 0 10px 40px -12px rgba(40, 40, 120, .22), inset 0 1px 0 rgba(255, 255, 255, .7);
+  --aurora-1: #c4b5fd; --aurora-2: #a5f3fc; --aurora-3: #fbcfe8; --aurora-4: #bfdbfe;
+  --aurora-base: color-mix(in srgb, var(--bg) 80%, #e9e7ff);
+  --glow: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --glass: color-mix(in srgb, var(--panel) 30%, transparent);
+    --glass-strong: color-mix(in srgb, var(--bg) 60%, transparent);
+    --glass-border: rgba(255, 255, 255, .10);
+    --glass-shadow: 0 14px 50px -14px rgba(0, 0, 0, .7), inset 0 1px 0 rgba(255, 255, 255, .06);
+    --aurora-1: rgba(124, 58, 237, .60); --aurora-2: rgba(8, 145, 178, .50); --aurora-3: rgba(219, 39, 119, .40); --aurora-4: rgba(37, 99, 235, .50);
+    --aurora-base: color-mix(in srgb, var(--bg) 70%, #0a0b1e);
+  }
+}
+html, body { background: var(--aurora-base); }
+body { position: relative; isolation: isolate; }
+body::before { content: ""; position: fixed; inset: -10vmax; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(48vmax 38vmax at 8% 6%, var(--aurora-1), transparent 70%),
+    radial-gradient(40vmax 34vmax at 92% 12%, var(--aurora-3), transparent 70%),
+    radial-gradient(30vmax 24vmax at 50% 50%, var(--aurora-4), transparent 70%),
+    radial-gradient(50vmax 40vmax at 78% 92%, var(--aurora-2), transparent 70%),
+    radial-gradient(30vmax 26vmax at 18% 88%, var(--aurora-4), transparent 70%);
+  filter: saturate(115%); animation: drift 40s ease-in-out infinite alternate; }
+@keyframes drift { to { transform: translate3d(3vmax, -2vmax, 0) rotate(4deg) scale(1.05); } }
+
+.side, main, .card, .stat, .docside .box, .overview, .filters, details.file, div.file {
+  background: var(--glass); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(22px) saturate(170%); -webkit-backdrop-filter: blur(22px) saturate(170%); }
+.side { margin: 14px 0 14px 14px; height: calc(100vh - 28px); top: 14px; border-radius: 22px; padding: 20px 14px; }
+main { margin: 14px; border-radius: 26px; padding: 32px 44px 60px; }
+.brand { display: inline-flex; align-items: center; gap: 8px; background: linear-gradient(100deg, #7c3aed, #2563eb 50%, #0891b2); -webkit-background-clip: text; background-clip: text; color: transparent; }
+h1 { background: linear-gradient(100deg, var(--fg) 30%, color-mix(in srgb, var(--accent) 80%, #7c3aed)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+h1 small { -webkit-text-fill-color: var(--muted); }
+.search input { border-radius: 12px; background: var(--glass-strong); border-color: var(--glass-border); }
+.search input:focus { outline: none; box-shadow: 0 0 0 3px var(--glow); }
+.tools a { border-radius: 10px; }
+.tools a:hover { background: var(--glass-strong); box-shadow: 0 0 14px -2px var(--glow); }
+.scope { border-radius: 12px; transition: background .2s, transform .2s; }
+.scope:hover { background: var(--glass-strong); transform: translateX(2px); }
+.scope.on { background: var(--glass-strong); box-shadow: inset 3px 0 0 var(--accent), 0 4px 16px -6px var(--glow); }
+.card, .stat { border-radius: 18px; transition: transform .25s cubic-bezier(.2,.9,.3,1.2), box-shadow .25s; }
+.card:hover, .stat:hover { transform: translateY(-3px); border-color: var(--glass-border); box-shadow: var(--glass-shadow), 0 14px 30px -10px var(--glow); }
+.stat b { background: linear-gradient(120deg, currentColor, color-mix(in srgb, currentColor 55%, #7c3aed)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.docside .box { border-radius: 16px; }
+.filters { padding: 10px 14px; border-radius: 16px; }
+.filters select, .filters button, .filters input[type=search] { border-radius: 10px; background: var(--glass-strong); border-color: var(--glass-border); }
+.badge { border: 1px solid color-mix(in srgb, currentColor 25%, transparent); backdrop-filter: blur(6px); }
+.docs li { border-bottom-color: color-mix(in srgb, var(--line) 70%, transparent); }
+.md pre, .md code { background: color-mix(in srgb, var(--code) 75%, transparent); }
+@media (max-width: 900px) {
+  .side { margin: 10px; height: auto; border-radius: 18px; }
+  main { margin: 0 10px 10px; padding: 20px; border-radius: 20px; }
+}
+@media (prefers-reduced-motion: reduce) { body::before { animation: none; } .card, .stat, .scope { transition: none; } }

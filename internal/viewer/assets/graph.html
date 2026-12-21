@@ -27,8 +27,9 @@
   </aside>
 </div>
 <div class="legend">
-  {{range .Legend}}<span><i class="dot {{.Class}}"></i>{{.Name}}</span>{{end}}
-  <span><i class="dot fill st-confirmed"></i>{{t "confirmed"}}</span><span><i class="dot fill st-draft"></i>{{t "draft, proposed"}}</span><span><i class="dot fill st-open"></i>{{t "open question"}}</span><span><i class="dot fill"></i>{{t "done, superseded"}}</span>
-  <span class="hint">{{t "border = scope, fill = status, arrow = link direction. Wheel to zoom, drag to move. Click a document to see its links, double-click to open it. Click a project name to zoom to it"}}</span>
+  <span class="group"><b>{{t "kind"}}</b><span><i class="orb k-adr"></i>{{t "decision"}}</span><span><i class="orb k-spec"></i>{{t "spec"}}</span><span><i class="orb k-plan"></i>{{t "plan"}}</span><span><i class="orb k-q"></i>{{t "question"}}</span><span><i class="orb k-log"></i>{{t "session log"}}</span><span><i class="orb k-doc"></i>{{t "other"}}</span></span>
+  <span class="group"><b>{{t "status"}}</b><span><i class="rg"></i>{{t "confirmed"}}</span><span><i class="rg draft"></i>{{t "draft, proposed"}}</span><span><i class="rg open"></i>{{t "open question"}}</span><span><i class="rg off"></i>{{t "done, superseded"}}</span></span>
+  {{if .Legend}}<span class="group"><b>{{t "project"}}</b>{{range .Legend}}<span class="{{.Class}}"><i class="zn"></i>{{.Name}}</span>{{end}}</span>{{end}}
+  <span class="hint">{{t "orb color = kind, ring = status, glowing floor = project, flowing light = link direction. Wheel to zoom, drag to move. Click a document to spread out its links, double-click to open it. Click a project name to zoom to it"}}</span>
 </div>
 {{end}}{{template "bottom" .}}{{end}}

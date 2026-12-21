@@ -1,9 +1,12 @@
 // 그래프 화면: 휠 확대·축소, 끌어서 이동, 문서 선택과 이웃 강조, 그래프 안 찾기.
 // 라벨은 확대 배율과 관계없이 같은 글자 크기로 보이고, 겹치는 라벨은 연결 많은 문서부터 남긴다.
+// 움직임: 처음에 구슬이 차례로 떠오르고, 문서를 고르면 이웃이 둘레로 부드럽게 펼쳐지며 화면이 따라간다.
+// 움직임 줄이기 설정(prefers-reduced-motion)이면 바로 옮긴다.
 // 위키를 바꾸지 않는다.
 (function () {
   document.querySelectorAll("svg.graph").forEach(function (svg) {
     var small = svg.classList.contains("small");
+    var calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
     var lines = Array.prototype.slice.call(svg.querySelectorAll(".edges line"));
     var nodes = Array.prototype.slice.call(svg.querySelectorAll(".node"));
     var neighbors = nodes.map(function () { return []; });
@@ -46,9 +49,72 @@
     var texts = nodes.map(function (n) { return n.querySelector("text"); });
     var titles = Array.prototype.slice.call(svg.querySelectorAll("text.cluster"));
     var circ = nodes.map(function (n) {
-      var c = n.querySelector("circle");
+      var c = n.querySelector("circle.core") || n.querySelector("circle");
       return { x: +c.getAttribute("cx"), y: +c.getAttribute("cy"), r: +c.getAttribute("r") };
     });
+    // lay = 간격 배율을 적용한 자리, off = 펼침으로 더한 거리. 화면 자리(circ) = lay + off.
+    var lay = circ.map(function (c) { return { x: c.x, y: c.y }; });
+    var off = circ.map(function () { return { x: 0, y: 0 }; });
+    var allCircles = nodes.map(function (n) { return Array.prototype.slice.call(n.querySelectorAll("circle")); });
+    var ends = lines.map(function (l) { return [+l.getAttribute("data-a"), +l.getAttribute("data-b")]; });
+    var grads = lines.map(function (l) { var id = l.getAttribute("data-grad"); return id ? svg.getElementById(id) : null; });
+    function draw() { // 구슬·선·그라데이션을 지금 자리로 옮긴다
+      circ.forEach(function (c, i) {
+        c.x = lay[i].x + off[i].x; c.y = lay[i].y + off[i].y;
+        allCircles[i].forEach(function (el) { el.setAttribute("cx", c.x); el.setAttribute("cy", c.y); });
+        if (texts[i]) texts[i].setAttribute("x", c.x);
+      });
+      lines.forEach(function (l, j) {
+        var a = circ[ends[j][0]], b = circ[ends[j][1]];
+        var dx = b.x - a.x, dy = b.y - a.y, d = Math.max(Math.hypot(dx, dy), 0.01), r = b.r + 1.5;
+        var x2 = b.x - dx / d * r, y2 = b.y - dy / d * r;
+        l.setAttribute("x1", a.x); l.setAttribute("y1", a.y); l.setAttribute("x2", x2); l.setAttribute("y2", y2);
+        var g = grads[j];
+        if (g) { g.setAttribute("x1", a.x); g.setAttribute("y1", a.y); g.setAttribute("x2", x2); g.setAttribute("y2", y2); }
+      });
+    }
+    function ease(t) { return 1 - Math.pow(1 - t, 3); }
+    function easeBack(t) { var c = 1.4; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); }
+    // 펼침: 고른 문서의 이웃을 둘레로 밀어낸다 (가까운 이웃일수록 더).
+    var offAnim = 0;
+    function spreadAround(i) {
+      var target = circ.map(function () { return { x: 0, y: 0 }; });
+      if (i >= 0) {
+        var c = lay[i], seen = {};
+        neighbors[i].forEach(function (j) {
+          if (seen[j] || j === i) return;
+          seen[j] = true;
+          var dx = lay[j].x - c.x, dy = lay[j].y - c.y, d = Math.hypot(dx, dy);
+          if (d < 0.01) { dx = 1; dy = 0; d = 1; }
+          if (d > 170) return; // 멀리 있는 이웃(다른 묶음 등)은 제자리에 둔다
+          var want = Math.max(d, 120) + 30;
+          target[j] = { x: dx / d * (want - d), y: dy / d * (want - d) };
+        });
+      }
+      var from = off.map(function (o) { return { x: o.x, y: o.y }; });
+      var id = ++offAnim, t0 = performance.now(), dur = calm ? 0 : 650;
+      (function step(now) {
+        if (id !== offAnim) return;
+        var t = dur ? Math.min(1, (now - t0) / dur) : 1, e = easeBack(t);
+        off.forEach(function (o, j) {
+          o.x = from[j].x + (target[j].x - from[j].x) * e;
+          o.y = from[j].y + (target[j].y - from[j].y) * e;
+        });
+        draw(); relabel();
+        if (t < 1) requestAnimationFrame(step);
+      })(t0);
+      return target;
+    }
+    // 고른 자리에서 빛 고리가 퍼진다.
+    function ripple(i) {
+      if (calm || !vp.animate) return;
+      var r = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      r.setAttribute("class", "ripple"); r.setAttribute("cx", circ[i].x); r.setAttribute("cy", circ[i].y); r.setAttribute("r", circ[i].r + 2);
+      r.setAttribute("stroke", getComputedStyle(nodes[i]).color);
+      vp.insertBefore(r, vp.querySelector(".nodes"));
+      var a = r.animate([{ transform: "scale(1)", opacity: 0.9 }, { transform: "scale(5)", opacity: 0 }], { duration: 900, easing: "cubic-bezier(.2,.7,.3,1)" });
+      a.onfinish = function () { r.remove(); };
+    }
     var deg = nodes.map(function (n) { return +n.getAttribute("data-deg"); });
     var s = 1, tx = 0, ty = 0;
     var k = 1, gx = svg.viewBox.baseVal.width / 2, gy = svg.viewBox.baseVal.height / 2; // 노드 간격 배율과 그 기준점
@@ -124,28 +190,43 @@
       });
     }
 
+    // 화면 이동을 부드럽게 (가는 동안 라벨도 다시 놓는다).
+    var camAnim = 0;
+    function camera(ns, ntx, nty) {
+      var id = ++camAnim, s0 = s, x0 = tx, y0 = ty, t0 = performance.now(), dur = calm ? 0 : 520;
+      (function step(now) {
+        if (id !== camAnim) return;
+        var t = dur ? Math.min(1, (now - t0) / dur) : 1, e = ease(t);
+        s = s0 + (ns - s0) * e; tx = x0 + (ntx - x0) * e; ty = y0 + (nty - y0) * e;
+        place();
+        if (t < 1) requestAnimationFrame(step);
+      })(t0);
+    }
     function zoomAt(p, ns) {
+      camAnim++;
       ns = Math.min(16, Math.max(0.5 / k, ns));
       tx = p.x - (p.x - tx) * ns / s; ty = p.y - (p.y - ty) * ns / s; s = ns; relabel();
     }
     function fitBox(x0, y0, x1, y1, maxS) {
       var vb = svg.viewBox.baseVal, pad = 40 / ppu();
       var ns = Math.min(vb.width / (x1 - x0 + 2 * pad), vb.height / (y1 - y0 + 2 * pad), maxS || 16);
-      s = Math.max(0.5 / k, ns);
-      tx = vb.width / 2 - (x0 + x1) / 2 * s; ty = vb.height / 2 - (y0 + y1) / 2 * s;
-      relabel();
+      ns = Math.max(0.5 / k, ns);
+      camera(ns, vb.width / 2 - (x0 + x1) / 2 * ns, vb.height / 2 - (y0 + y1) / 2 * ns);
     }
-    function fitNodes(list, maxS) {
+    function fitNodes(list, maxS, at) {
       if (!list.length) return;
       var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
       list.forEach(function (i) {
-        var c = circ[i];
+        var c = at ? { x: lay[i].x + at[i].x, y: lay[i].y + at[i].y, r: circ[i].r } : circ[i];
         x0 = Math.min(x0, c.x - c.r); y0 = Math.min(y0, c.y - c.r);
         x1 = Math.max(x1, c.x + c.r); y1 = Math.max(y1, c.y + c.r + 20);
       });
       fitBox(x0, y0, x1, y1, maxS);
     }
-    function fitAll() { s = 1 / k; tx = gx - gx / k; ty = gy - gy / k; relabel(); }
+    function fitAll(now) {
+      if (now) { camAnim++; s = 1 / k; tx = gx - gx / k; ty = gy - gy / k; relabel(); return; }
+      camera(1 / k, gx - gx / k, gy - gy / k);
+    }
 
     svg.addEventListener("wheel", function (ev) {
       ev.preventDefault();
@@ -161,6 +242,7 @@
       var p = point(ev);
       if (Math.abs(p.x - drag.x) + Math.abs(p.y - drag.y) > 3 / ppu()) moved = true;
       if (!moved) return;
+      camAnim++;
       tx += p.x - drag.x; ty += p.y - drag.y; drag = p; relabel();
     });
     window.addEventListener("pointerup", function () { drag = null; });
@@ -179,15 +261,29 @@
       info.querySelector("a.center").setAttribute("href", n.getAttribute("data-graph"));
       info.hidden = false;
     }
-    function select(i) {
+    function select(i, quiet) {
+      if (selected >= 0) nodes[selected].classList.remove("sel");
       selected = i;
+      var at = spreadAround(i);
       if (i < 0) {
         if (matches.length) highlight(matches); else clearHl();
       } else {
+        nodes[i].classList.add("sel");
         highlight([i].concat(neighbors[i]));
+        ripple(i);
+        // 펼친 이웃이 화면 밖으로 나가면 함께 보이게 따라간다.
+        if (!quiet) {
+          var vb = svg.viewBox.baseVal, out = false;
+          [i].concat(neighbors[i]).forEach(function (j) {
+            var x = (lay[j].x + at[j].x) * s + tx, y = (lay[j].y + at[j].y) * s + ty;
+            if (x < 20 || y < 20 || x > vb.width - 20 || y > vb.height - 20) out = true;
+          });
+          if (out) fitNodes([i].concat(neighbors[i]), Math.max(s, 1.2), at);
+        }
       }
       showInfo(i);
       relabel();
+      return at;
     }
 
     svg.addEventListener("click", function (ev) {
@@ -242,7 +338,7 @@
       find.addEventListener("keydown", function (ev) {
         if (ev.key === "Enter") {
           ev.preventDefault();
-          if (matches.length === 1) { select(matches[0]); fitNodes([matches[0]].concat(neighbors[matches[0]]), 3); }
+          if (matches.length === 1) { var at = select(matches[0], true); fitNodes([matches[0]].concat(neighbors[matches[0]]), 3, at); }
           else fitNodes(matches, 3);
         } else if (ev.key === "Escape") {
           find.value = ""; find.dispatchEvent(new Event("input"));
@@ -250,7 +346,7 @@
       });
     }
     var fit = box.querySelector("button.fit");
-    if (fit) fit.addEventListener("click", function () { select(-1); fitAll(); });
+    if (fit) fit.addEventListener("click", function () { select(-1, true); fitAll(); });
     document.addEventListener("keydown", function (ev) {
       if (ev.key === "Escape" && document.activeElement !== find) select(-1);
     });
@@ -260,28 +356,23 @@
     var spread = box.querySelector(".gspread");
     if (spread) {
       var range = spread.querySelector("input");
-      var base = circ.map(function (c) { return { x: c.x, y: c.y }; });
+      var base = lay.map(function (c) { return { x: c.x, y: c.y }; });
       var tbase = titles.map(function (t) {
         return { x: +t.getAttribute("x"), y: +t.getAttribute("y"), b: t.getAttribute("data-box").split(" ").map(Number) };
       });
       var vb0 = svg.viewBox.baseVal;
-      var ends = lines.map(function (l) { return [+l.getAttribute("data-a"), +l.getAttribute("data-b")]; });
+      var zones = Array.prototype.slice.call(svg.querySelectorAll("rect.zone"));
       function setSpread(nk) {
         // 보던 곳이 그대로 가운데에 남도록 이동량도 맞춘다.
         var cx = (vb0.width / 2 - tx) / s, cy = (vb0.height / 2 - ty) / s;
         var wx = gx + (cx - gx) / k * nk, wy = gy + (cy - gy) / k * nk;
         k = nk;
-        circ.forEach(function (c, i) {
-          c.x = gx + (base[i].x - gx) * k; c.y = gy + (base[i].y - gy) * k;
-          var el = nodes[i].querySelector("circle");
-          el.setAttribute("cx", c.x); el.setAttribute("cy", c.y);
-          if (texts[i]) texts[i].setAttribute("x", c.x);
-        });
-        lines.forEach(function (l, j) {
-          var a = circ[ends[j][0]], b = circ[ends[j][1]];
-          var dx = b.x - a.x, dy = b.y - a.y, d = Math.max(Math.hypot(dx, dy), 0.01), r = b.r + 1.5;
-          l.setAttribute("x1", a.x); l.setAttribute("y1", a.y);
-          l.setAttribute("x2", b.x - dx / d * r); l.setAttribute("y2", b.y - dy / d * r);
+        lay.forEach(function (c, i) { c.x = gx + (base[i].x - gx) * k; c.y = gy + (base[i].y - gy) * k; });
+        draw();
+        zones.forEach(function (z, j) { // 묶음 바닥은 묶음 상자(이름의 data-box)에 여백을 더한 것
+          var o = tbase[j].b;
+          z.setAttribute("x", gx + (o[0] - gx) * k - 22); z.setAttribute("y", gy + (o[1] - gy) * k - 11);
+          z.setAttribute("width", o[2] * k + 44); z.setAttribute("height", o[3] * k + 55);
         });
         titles.forEach(function (t, j) {
           var o = tbase[j];
@@ -292,7 +383,7 @@
         relabel();
       }
       var saved = parseFloat(localStorage.getItem("llmw.graph.spread"));
-      if (saved >= +range.min && saved <= +range.max) { range.value = saved; setSpread(saved); fitAll(); }
+      if (saved >= +range.min && saved <= +range.max) { range.value = saved; setSpread(saved); fitAll(true); }
       range.addEventListener("input", function () {
         setSpread(+range.value);
         localStorage.setItem("llmw.graph.spread", range.value);
@@ -300,6 +391,19 @@
       spread.hidden = false;
     }
     var f = nodes.findIndex(function (n) { return n.classList.contains("focus"); });
-    if (f >= 0) select(f); else relabel();
+    if (f >= 0) select(f, true); else relabel();
+    // 처음 열 때 구슬이 가운데에서 가까운 차례로 떠오르고, 선은 뒤따라 번진다.
+    if (!calm && vp.animate) {
+      var cx0 = gx, cy0 = gy, far = 1;
+      circ.forEach(function (c) { far = Math.max(far, Math.hypot(c.x - cx0, c.y - cy0)); });
+      nodes.forEach(function (n, i) {
+        var d = Math.hypot(circ[i].x - cx0, circ[i].y - cy0) / far;
+        n.querySelectorAll("circle").forEach(function (el) {
+          el.animate([{ transform: "scale(0)", opacity: 0 }, { transform: "scale(1)" }], { duration: 700, delay: 80 + d * 650, easing: "cubic-bezier(.2,.9,.3,1.35)", fill: "backwards" });
+        });
+      });
+      var eg = svg.querySelector(".edges");
+      if (eg) eg.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, delay: 500, fill: "backwards" });
+    }
   });
 })();
