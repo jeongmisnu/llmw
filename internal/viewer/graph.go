@@ -409,11 +409,11 @@ func (g *graph) svg(w, h float64, here string, small bool) template.HTML {
 	}
 	fmt.Fprintf(&b, `<svg class="%s" viewBox="0 0 %.0f %.0f" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="%s">`, cls, vw, vh, html.EscapeString(T("document link graph")))
 	b.WriteString(`<defs><marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker>`)
-	// 문서 종류마다 빛나는 구슬(가운데 밝은 점 → 종류 색 → 어두운 가장자리)과 그 둘레의 은은한 빛.
+	// 문서 종류마다 구슬(가운데 밝은 점 → 종류 색 → 어두운 가장자리)과 그 둘레의 옅은 빛.
 	for _, k := range kindOrder {
 		c := kindColors[k]
 		fmt.Fprintf(&b, `<radialGradient id="%s-core-%s" cx="50%%" cy="50%%" r="60%%" fx="35%%" fy="30%%"><stop offset="0" stop-color="%s"/><stop offset="0.55" stop-color="%s"/><stop offset="1" stop-color="%s"/></radialGradient>`, pre, k, c.light, c.base, c.deep)
-		fmt.Fprintf(&b, `<radialGradient id="%s-halo-%s"><stop offset="0" stop-color="%s" stop-opacity="0.85"/><stop offset="0.4" stop-color="%s" stop-opacity="0.28"/><stop offset="1" stop-color="%s" stop-opacity="0"/></radialGradient>`, pre, k, c.base, c.base, c.base)
+		fmt.Fprintf(&b, `<radialGradient id="%s-halo-%s"><stop offset="0" stop-color="%s" stop-opacity="0.6"/><stop offset="0.4" stop-color="%s" stop-opacity="0.15"/><stop offset="1" stop-color="%s" stop-opacity="0"/></radialGradient>`, pre, k, c.base, c.base, c.base)
 	}
 	// 연결선은 출발 문서 색에서 도착 문서 색으로 번진다. 자리가 바뀌면 graph.js가 좌표를 함께 옮긴다.
 	type seg struct{ x1, y1, x2, y2 float64 }
@@ -477,7 +477,7 @@ func (g *graph) svg(w, h float64, here string, small bool) template.HTML {
 		fmt.Fprintf(&b, `<a href="%s" class="node k-%s %s%s" data-i="%d" data-key="%s" data-deg="%d" data-title="%s" data-summary="%s" data-graph="%s"><title>%s %s — %s</title>`,
 			esc(docHref(d)), k, esc(st), focus, i, esc(nodeKey(d)), nd.deg, esc(d.Title), esc(d.Summary), esc("/graph?focus="+url.QueryEscape(nodeKey(d))), esc(nodeKey(d)), esc(d.Title), esc(d.Summary))
 		x, y := px(nd.x), py(nd.y)
-		fmt.Fprintf(&b, `<circle class="halo" cx="%.1f" cy="%.1f" r="%.1f" fill="url(#%s-halo-%s)"/>`, x, y, r*3.2, pre, k)
+		fmt.Fprintf(&b, `<circle class="halo" cx="%.1f" cy="%.1f" r="%.1f" fill="url(#%s-halo-%s)"/>`, x, y, r*2.2, pre, k)
 		fmt.Fprintf(&b, `<circle class="core %s" cx="%.1f" cy="%.1f" r="%.1f" fill="url(#%s-core-%s)"/>`, scopeClass[d.Scope], x, y, r, pre, k)
 		fmt.Fprintf(&b, `<circle class="ring" cx="%.1f" cy="%.1f" r="%.1f"/>`, x, y, r+3)
 		if !small || nd.focus || len(g.nodes) <= 12 {

@@ -1,6 +1,6 @@
 // 그래프 화면: 휠 확대·축소, 끌어서 이동, 문서 선택과 이웃 강조, 그래프 안 찾기.
 // 라벨은 확대 배율과 관계없이 같은 글자 크기로 보이고, 겹치는 라벨은 연결 많은 문서부터 남긴다.
-// 움직임: 처음에 구슬이 차례로 떠오르고, 문서를 고르면 이웃이 둘레로 부드럽게 펼쳐지며 화면이 따라간다.
+// 움직임: 처음에 구슬이 옅게 나타나고, 문서를 고르면 가까운 이웃이 조금 벌어지며 화면이 따라간다.
 // 움직임 줄이기 설정(prefers-reduced-motion)이면 바로 옮긴다.
 // 위키를 바꾸지 않는다.
 (function () {
@@ -74,7 +74,6 @@
       });
     }
     function ease(t) { return 1 - Math.pow(1 - t, 3); }
-    function easeBack(t) { var c = 1.4; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); }
     // 펼침: 고른 문서의 이웃을 둘레로 밀어낸다 (가까운 이웃일수록 더).
     var offAnim = 0;
     function spreadAround(i) {
@@ -87,15 +86,15 @@
           var dx = lay[j].x - c.x, dy = lay[j].y - c.y, d = Math.hypot(dx, dy);
           if (d < 0.01) { dx = 1; dy = 0; d = 1; }
           if (d > 170) return; // 멀리 있는 이웃(다른 묶음 등)은 제자리에 둔다
-          var want = Math.max(d, 120) + 30;
+          var want = Math.max(d, 100) + 14;
           target[j] = { x: dx / d * (want - d), y: dy / d * (want - d) };
         });
       }
       var from = off.map(function (o) { return { x: o.x, y: o.y }; });
-      var id = ++offAnim, t0 = performance.now(), dur = calm ? 0 : 650;
+      var id = ++offAnim, t0 = performance.now(), dur = calm ? 0 : 450;
       (function step(now) {
         if (id !== offAnim) return;
-        var t = dur ? Math.min(1, (now - t0) / dur) : 1, e = easeBack(t);
+        var t = dur ? Math.min(1, (now - t0) / dur) : 1, e = ease(t);
         off.forEach(function (o, j) {
           o.x = from[j].x + (target[j].x - from[j].x) * e;
           o.y = from[j].y + (target[j].y - from[j].y) * e;
@@ -104,16 +103,6 @@
         if (t < 1) requestAnimationFrame(step);
       })(t0);
       return target;
-    }
-    // 고른 자리에서 빛 고리가 퍼진다.
-    function ripple(i) {
-      if (calm || !vp.animate) return;
-      var r = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-      r.setAttribute("class", "ripple"); r.setAttribute("cx", circ[i].x); r.setAttribute("cy", circ[i].y); r.setAttribute("r", circ[i].r + 2);
-      r.setAttribute("stroke", getComputedStyle(nodes[i]).color);
-      vp.insertBefore(r, vp.querySelector(".nodes"));
-      var a = r.animate([{ transform: "scale(1)", opacity: 0.9 }, { transform: "scale(5)", opacity: 0 }], { duration: 900, easing: "cubic-bezier(.2,.7,.3,1)" });
-      a.onfinish = function () { r.remove(); };
     }
     var deg = nodes.map(function (n) { return +n.getAttribute("data-deg"); });
     var s = 1, tx = 0, ty = 0;
@@ -270,7 +259,6 @@
       } else {
         nodes[i].classList.add("sel");
         highlight([i].concat(neighbors[i]));
-        ripple(i);
         // 펼친 이웃이 화면 밖으로 나가면 함께 보이게 따라간다.
         if (!quiet) {
           var vb = svg.viewBox.baseVal, out = false;
@@ -392,18 +380,7 @@
     }
     var f = nodes.findIndex(function (n) { return n.classList.contains("focus"); });
     if (f >= 0) select(f, true); else relabel();
-    // 처음 열 때 구슬이 가운데에서 가까운 차례로 떠오르고, 선은 뒤따라 번진다.
-    if (!calm && vp.animate) {
-      var cx0 = gx, cy0 = gy, far = 1;
-      circ.forEach(function (c) { far = Math.max(far, Math.hypot(c.x - cx0, c.y - cy0)); });
-      nodes.forEach(function (n, i) {
-        var d = Math.hypot(circ[i].x - cx0, circ[i].y - cy0) / far;
-        n.querySelectorAll("circle").forEach(function (el) {
-          el.animate([{ transform: "scale(0)", opacity: 0 }, { transform: "scale(1)" }], { duration: 700, delay: 80 + d * 650, easing: "cubic-bezier(.2,.9,.3,1.35)", fill: "backwards" });
-        });
-      });
-      var eg = svg.querySelector(".edges");
-      if (eg) eg.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, delay: 500, fill: "backwards" });
-    }
+    // 처음 열 때 그래프가 옅게 나타난다.
+    if (!calm && vp.animate) vp.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350, easing: "ease-out" });
   });
 })();
