@@ -70,7 +70,13 @@ func TestRankModes(t *testing.T) {
 	if _, docs = (Engine{}).Lines(w, q); len(docs) != 0 {
 		t.Fatalf("기본은 AND: %q", texts(docs))
 	}
+	// mix: 낱말 하나만 맞은 줄은 내놓지 않는다 (답이 없는 말에 조용하게)
 	q.Rank = RankMix
+	if _, docs = (Engine{}).Lines(w, q); len(docs) != 0 {
+		t.Fatalf("mix 하나만 맞음: %q", texts(docs))
+	}
+	// mix: 다 맞는 줄이 없으면 낱말을 60% 넘게 덮은 줄을 rankPartialMax줄까지
+	q = engine.Query{Terms: []string{"사과", "빨강", "없는말"}, Scopes: w.Scopes, Rank: RankMix}
 	_, docs = Engine{}.Lines(w, q)
 	n := strings.Count(texts(docs), "\n")
 	if n == 0 || n > rankPartialMax {

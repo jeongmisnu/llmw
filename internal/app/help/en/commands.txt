@@ -18,8 +18,8 @@ Then it sums up: the wiki, the project, what each tool got, the files, and what 
 Connecting creates these in the code repository:
   - .llmw-link: the project key this repository uses (commit it)
   - an llmw block in AGENTS.md, and an @AGENTS.md line in CLAUDE.md or GEMINI.md when needed
-  - session start hooks, skill reminder hooks and memory reminder hooks for the AI tools you chose
-    (Claude Code, Codex, Gemini CLI). See llmw help memory
+  - session start hooks, skill reminder hooks, memory reminder hooks and input hooks for the AI tools
+    you chose (Claude Code, Codex, Gemini CLI). See llmw help memory and llmw help prompt
   - the llmw skill (SKILL.md), the guide an AI tool loads only when it works with the wiki:
     .claude/skills/llmw (Claude Code), .agents/skills/llmw (Codex, Cursor, Grok Build, Gemini CLI's
     successor Antigravity CLI), .github/skills/llmw (VS Code with Copilot). See llmw guide --skill
@@ -420,6 +420,46 @@ Examples:
   llmw skill
   llmw skill SPEC-login ADR-0003
   llmw set SPEC-login skill=ui
+
+== prompt
+llmw prompt — hand the AI the related plans every time the user speaks
+
+Usage:
+  llmw prompt <what the user said>   what the input hook would hand the AI for this
+  llmw prompt --hook                 for AI tool hooks (reads the hook JSON on stdin)
+
+Options:
+  --hook   used by the hooks that llmw link and llmw init --hooks add. Never fails
+
+The session start hook gives the AI a summary of the wiki once. Later in a long
+conversation the AI does not think of looking in the wiki, and answers "that is not
+possible" about something the wiki already plans. The input hook runs every time the
+user sends a message: llmw searches the wiki with the words of the message and, when
+some documents are closely related, adds their IDs and one-line summaries (at most 3)
+to the AI's context:
+
+  llmw wiki documents related to this (check with `llmw show <ID>` ...):
+  - SPEC-login [confirmed] Login — email and one-time code, no passwords
+
+When nothing is closely related (for example "merge it" or "run the tests again"),
+it adds nothing. Handing the AI the wrong documents is worse than handing none, so a
+document has to match at least two of the message's words, one of them in its title,
+summary or a section heading, and most of the message's words. It never blocks the
+message.
+
+When it runs:
+  Claude Code   UserPromptSubmit
+  Codex         UserPromptSubmit
+  Gemini CLI    BeforeAgent
+
+Limits:
+  - Installing llmw adds no hooks. In repositories linked with an older llmw, run
+    llmw upgrade (or llmw link again)
+  - Words are matched as written, with the search dictionary (llmw dict). A message
+    in other words than the wiki's may get nothing
+
+Examples:
+  llmw prompt "can the login use a one-time code?"
 
 == memory
 llmw memory — keep plans out of AI memory files

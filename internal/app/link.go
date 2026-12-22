@@ -115,7 +115,7 @@ var (
 		},
 		args: func(hookTarget) string { return "skill --hook" },
 	}
-	hookKinds = []hookKind{sessionHook, skillHook, memoryHook}
+	hookKinds = []hookKind{sessionHook, skillHook, memoryHook, promptHook}
 )
 
 // HookCommand는 훅 명령. 위키 저장소 안이면 그 저장소의 cli/bin/llmw, 코드 저장소면 PATH의 llmw → 위키 클론 순서로 찾고,

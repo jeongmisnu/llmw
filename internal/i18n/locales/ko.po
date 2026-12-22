@@ -2428,3 +2428,15 @@ msgstr "허락을 기다리는 변경 %d개"
 
 msgid "Only you can allow it, in your own terminal (the viewer cannot, so a program on this computer cannot either)."
 msgstr "허락은 사용자 터미널에서만 됩니다 (뷰어로는 안 되므로 이 컴퓨터의 다른 프로그램도 못 합니다)."
+
+msgid "prompt <what the user said> | prompt --hook"
+msgstr "prompt <사용자가 한 말> | prompt --hook"
+
+msgid "the related documents the input hook hands the AI for what the user said (nothing when the link is weak)"
+msgstr "사용자가 한 말에 입력 훅이 AI에게 건네는 관련 문서 (관련이 약하면 없음)"
+
+msgid "usage: llmw prompt <what the user said>"
+msgstr "사용법: llmw prompt <사용자가 한 말>"
+
+msgid "(nothing: no document is closely related, so the hook stays quiet)"
+msgstr "(없음: 관련이 강한 문서가 없어 훅은 아무것도 넣지 않음)"

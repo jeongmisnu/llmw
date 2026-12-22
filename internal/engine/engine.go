@@ -58,6 +58,17 @@ type Searcher interface {
 	Lines(w *wiki.Wiki, q Query) (aliases map[string][]string, docs []DocLines)
 	// Docs는 문서 단위 순위 (뷰어 검색). 낱말이 없으면 거르기 조건에 맞는 문서를 모두 돌려준다.
 	Docs(w *wiki.Wiki, q Query) []DocHit
+	// Related는 사용자 말(입력 훅)과 관련이 강한 문서만 점수 높은 순으로 돌려준다 (위키 SPEC-prompt-hook).
+	// q.Terms는 앞단이 말에서 뽑은 낱말이고, 모두 맞을 필요는 없다 (OR). 관련이 약하면 빈 목록이다:
+	// 잘못 건네는 것이 안 건네는 것보다 나쁘다.
+	Related(w *wiki.Wiki, q Query) []RelatedHit
+}
+
+// RelatedHit은 Related의 결과 하나. Terms는 문서에서 맞은 낱말 (말에 나온 순서).
+type RelatedHit struct {
+	Doc   *wiki.Doc
+	Score float64
+	Terms []string
 }
 
 // DefaultName은 따로 고르지 않았을 때 쓰는 엔진.

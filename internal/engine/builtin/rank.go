@@ -116,7 +116,7 @@ func rankedLines(docs []rDoc, lines []rLine, q engine.Query, alias map[string][]
 		if inLine == 0 && !headOnly {
 			continue
 		}
-		if !full && !o[RankMix] {
+		if !full && (!o[RankMix] || !partialEnough(covered, n)) {
 			continue
 		}
 		var s float64
@@ -200,6 +200,12 @@ func rankedLines(docs []rDoc, lines []rLine, q engine.Query, alias map[string][]
 	}
 	sort.SliceStable(groups, func(a, b int) bool { return groups[a].Best > groups[b].Best })
 	return groups
+}
+
+// partialEnough는 mix에서 낱말 일부만 덮은 줄을 후보로 둘지: 둘 이상, 그리고 60% 이상 덮어야 한다.
+// 낱말 하나만 맞은 줄까지 내놓으면 위키에 답이 없는 말에도 늘 무언가를 건넨다 (SPEC-prompt-hook의 잘못 건넴).
+func partialEnough(covered, n int) bool {
+	return covered >= 2 && float64(covered) >= 0.6*float64(n)
 }
 
 // termCount는 낱말(또는 같은 말, 항목 ID)이 줄에 몇 번 있는지. 낱말 자체가 있으면 그 수, 없으면 대신하는 말의 수.

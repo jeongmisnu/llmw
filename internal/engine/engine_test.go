@@ -12,6 +12,7 @@ func (f fake) Name() string                                            { return 
 func (fake) Meta(*wiki.Wiki, Query) []*wiki.Doc                        { return nil }
 func (fake) Lines(*wiki.Wiki, Query) (map[string][]string, []DocLines) { return nil, nil }
 func (fake) Docs(*wiki.Wiki, Query) []DocHit                           { return nil }
+func (fake) Related(*wiki.Wiki, Query) []RelatedHit                    { return nil }
 
 func TestRegistry(t *testing.T) {
 	if Default() != nil {

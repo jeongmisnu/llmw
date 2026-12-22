@@ -30,6 +30,7 @@ Browsing
   savings     estimate how many tokens llmw saves on your wiki (no LLM)
   skill       skills registered for the project, or a document's skills
   memory      which files count as AI memory (the memory reminder hook)
+  prompt      the related documents the input hook hands the AI for what the user said
 
 Writing (usually run by the AI)
   new         create a document (ADR, Q, SPEC, PLAN, LOG)
