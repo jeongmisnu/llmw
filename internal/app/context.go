@@ -417,7 +417,7 @@ func cmdContext(e *Env) int {
 		}
 		return e.fail(err)
 	}
-	if *hook && r.Link == nil && r.RootFrom != T("above the current folder: ")+locate.MarkerDir+"/" && e.Global.Wiki == "" {
+	if *hook && !hookConnected(e, r) {
 		return empty() // 연결 안 된 저장소에서는 아무것도 넣지 않는다
 	}
 	c := buildContext(r, w)
@@ -427,6 +427,9 @@ func cmdContext(e *Env) int {
 	}
 	stale := staleAgentsNote(r)
 	out += stale
+	if n := keepPendingNote(r); n != "" {
+		out += n + "\n"
+	}
 	unseen := unseenNote(r.Root)
 	if unseen != "" {
 		out = "! " + unseen + "\n\n" + out // 세션 맨 위: AI가 사용자에게 먼저 알리게 (SPEC-approval-grants)
@@ -533,6 +536,11 @@ func cmdStatus(e *Env) int {
 			parts = append(parts, fmt.Sprintf("%s(%d)", id, acks[id]))
 		}
 		lines = append(lines, T("wording fixes waiting for the user: ")+strings.Join(parts, ", ")+T(" — tell the user, then llmw ack <ID> all"))
+	}
+	if items, err := readKeep(r.Root, r.Key); err == nil {
+		if n := len(pendingKeep(items)); n > 0 {
+			lines = append(lines, fmt.Sprintf(T("%d candidate(s) waiting for the user to pick — llmw keep"), n))
+		}
 	}
 	if note := unseenNote(r.Root); note != "" {
 		lines = append([]string{note}, lines...)

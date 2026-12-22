@@ -1,0 +1,52 @@
+decision	휴가 신청은 하루 전까지만 되게 하자
+decision	배경은 흰색 유지
+decision	3번으로 가자
+decision	댓글 기능은 안 넣을 거야
+decision	그건 다음 버전에 넣자
+decision	할 일 목록은 최대 50개
+decision	색은 네 추천대로 갈게
+decision	주말은 근무일에서 빼는 게 맞아
+decision	메신저 이름은 사과톡으로 할래
+decision	작은 화면에서는 옆 메뉴를 숨기자
+decision	drop the dark theme for now
+decision	Let's use one database for both tools
+preference	답할 때 결론 먼저
+preference	앞으로는 요약만 보여줘
+preference	그림 말고 글로 설명해 주는 게 편해
+preference	커밋은 내가 할 테니까 하지 마
+preference	존댓말로 해줘
+preference	표는 너무 많아 줄여
+preference	Don't touch the config files
+preference	I like short lists
+correction	아니 그 화면 말고
+correction	휴가가 아니라 외근이라고 했잖아
+correction	오해한 것 같은데 결재는 두 단계야
+correction	그건 옛날 규칙이야 지금은 다섯 명까지
+correction	No, weekly means Monday to Sunday
+correction	that's not what I asked for
+-	결재 화면 스크린샷 찍어줘
+-	다 됐으면 알려줘
+-	어디까지 했어
+-	화면이 안 떠 고쳐줘
+-	저 버튼 눌러도 아무 일도 안 일어나
+-	오늘 회의 내용 붙여줄게
+-	좋아 그럼 PR 올리자
+-	빨리 해줘
+-	방금 한 거 되돌려줘
+-	링크 다시 보내줘
+-	이거 왜 두 개로 나와
+-	일정이 안 보이는데 원인이 뭘까
+-	한글 파일 이름이 깨져
+-	로그 보니까 시간이 9시간 차이 나
+-	그건 나중에 다시 얘기하자
+-	잠깐만 기다려
+-	설정 파일 열어봐
+-	이대로 두면 문제 생겨?
+-	목록이 비어 있으면 안내 글 넣어줘
+-	버튼 이름만 바꿔줘
+-	Check the logs for yesterday
+-	The export takes forever
+-	Rename the file and run it again
+-	Let's look at the second error
+-	Can we undo that
+-	Great, next one
