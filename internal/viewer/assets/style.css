@@ -160,22 +160,20 @@ mark { background: var(--warn-bg); color: var(--fg); padding: 0 1px; border-radi
 /* 그래프: 어두운 밤하늘 바탕에 문서 종류별로 빛나는 구슬, 색이 번지는 연결선 */
 .graphbox { position: relative; border-radius: 20px; overflow: hidden; border: 1px solid var(--glass-border);
   background:
-    radial-gradient(1px 1px at 50% 50%, rgba(255,255,255,.06) 1px, transparent 1.5px) 0 0 / 24px 24px,
-    radial-gradient(ellipse 60% 50% at 15% 0%, rgba(139,92,246,.12), transparent 70%),
-    linear-gradient(160deg, #10142a, #0b0e1e);
-  box-shadow: 0 20px 50px -20px rgba(15, 18, 60, .55), inset 0 1px 0 rgba(255,255,255,.08); }
+    radial-gradient(1px 1px at 50% 50%, rgba(255,255,255,.05) 1px, transparent 1.5px) 0 0 / 24px 24px, #11141f;
+  box-shadow: var(--glass-shadow); }
 svg.graph { display: block; width: 100%; height: auto; cursor: grab; user-select: none; --label: #e7ecff; --label-halo: #0a0e22; }
 svg.graph.small { border-radius: 14px; background:
-    radial-gradient(ellipse 80% 60% at 20% 0%, rgba(139,92,246,.12), transparent 70%), #0e1226; }
+    #11141f; }
 .graphwrap { position: relative; }
 .graphwrap svg.graph { height: 72vh; min-height: 420px; touch-action: none; }
 .gtools { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; font-size: 0.8667rem; }
 .gfind { flex: 1 1 auto; display: flex; align-items: center; gap: 8px; color: var(--muted); }
-.gfind input { flex: 0 1 300px; padding: 7px 12px; border: 1px solid var(--glass-border); border-radius: 12px; background: var(--glass-strong); color: var(--fg); font: inherit; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.gfind input { flex: 0 1 300px; padding: 7px 12px; border: 1px solid var(--glass-border); border-radius: 12px; background: var(--glass-strong); color: var(--fg); font: inherit; }
 .gspread { display: flex; align-items: center; gap: 8px; color: var(--muted); }
 .gspread[hidden] { display: none; }
 .gspread input { width: 140px; accent-color: #8b5cf6; }
-.gtools button { font: inherit; padding: 7px 14px; border: 1px solid var(--glass-border); border-radius: 12px; background: var(--glass-strong); color: var(--fg); cursor: pointer; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.gtools button { font: inherit; padding: 7px 14px; border: 1px solid var(--glass-border); border-radius: 12px; background: var(--glass-strong); color: var(--fg); cursor: pointer; }
 .gtools button:hover { box-shadow: 0 0 0 3px color-mix(in srgb, #8b5cf6 25%, transparent); }
 .graphinfo { position: absolute; top: 60px; right: 14px; width: 280px; padding: 14px 16px; border-radius: 16px; font-size: 0.8667rem; color: #e7ecff;
   background: rgba(20, 24, 52, .55); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(16px) saturate(160%); -webkit-backdrop-filter: blur(16px) saturate(160%);
@@ -363,57 +361,37 @@ pre.lines { background: var(--code); padding: 10px 14px; border-radius: 6px; fon
 .docside details.rest > summary { cursor: pointer; margin-top: 6px; font-size: 0.9333rem; font-weight: 600; color: var(--accent); }
 .docside details.rest[open] > summary { margin-bottom: 4px; }
 
-/* ── 글래스 바탕: 은은하게 번지는 오로라 위에 반투명 유리 패널을 띄운다 ──
-   유리 색은 테마의 --panel에서 섞어 만들어 프리셋·사용자 색을 따른다. */
+/* ── 바탕: 단색 바탕 위에 둥근 판(사이드바·본문)을 살짝 띄운다. 그라데이션·빛 번짐은 쓰지 않는다 ──
+   판 색은 테마의 --bg·--panel·--line을 따른다. */
 :root {
-  --glass: color-mix(in srgb, var(--panel) 38%, transparent);
-  --glass-strong: color-mix(in srgb, var(--bg) 72%, transparent);
-  --glass-border: rgba(255, 255, 255, .65);
-  --glass-shadow: 0 10px 40px -12px rgba(40, 40, 120, .22), inset 0 1px 0 rgba(255, 255, 255, .7);
-  --aurora-1: rgba(196, 181, 253, .45); --aurora-2: rgba(165, 243, 252, .40); --aurora-3: rgba(251, 207, 232, .35); --aurora-4: rgba(191, 219, 254, .40);
-  --aurora-base: color-mix(in srgb, var(--bg) 80%, #e9e7ff);
-  --glow: color-mix(in srgb, var(--accent) 35%, transparent);
+  --glass: var(--panel);
+  --glass-strong: var(--bg);
+  --glass-border: var(--line);
+  --glass-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 4px 16px -8px rgba(0, 0, 0, .10);
+  --glow: color-mix(in srgb, var(--accent) 30%, transparent);
 }
 @media (prefers-color-scheme: dark) {
-  :root {
-    --glass: color-mix(in srgb, var(--panel) 30%, transparent);
-    --glass-strong: color-mix(in srgb, var(--bg) 60%, transparent);
-    --glass-border: rgba(255, 255, 255, .10);
-    --glass-shadow: 0 14px 50px -14px rgba(0, 0, 0, .7), inset 0 1px 0 rgba(255, 255, 255, .06);
-    --aurora-1: rgba(124, 58, 237, .22); --aurora-2: rgba(8, 145, 178, .18); --aurora-3: rgba(219, 39, 119, .10); --aurora-4: rgba(37, 99, 235, .16);
-    --aurora-base: color-mix(in srgb, var(--bg) 70%, #0a0b1e);
-  }
+  :root { --glass-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 20px -10px rgba(0, 0, 0, .5); }
 }
-html, body { background: var(--aurora-base); }
-body { position: relative; isolation: isolate; }
-body::before { content: ""; position: fixed; inset: -10vmax; z-index: -1; pointer-events: none;
-  background:
-    radial-gradient(48vmax 38vmax at 8% 6%, var(--aurora-1), transparent 70%),
-    radial-gradient(40vmax 34vmax at 92% 12%, var(--aurora-3), transparent 70%),
-    radial-gradient(50vmax 40vmax at 78% 92%, var(--aurora-2), transparent 70%),
-    radial-gradient(30vmax 26vmax at 18% 88%, var(--aurora-4), transparent 70%);
-  }
+html, body { background: var(--panel); }
 
 .side, main, .card, .stat, .docside .box, .overview, .filters, details.file, div.file {
-  background: var(--glass); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow);
-  backdrop-filter: blur(22px) saturate(170%); -webkit-backdrop-filter: blur(22px) saturate(170%); }
-.side { margin: 14px 0 14px 14px; height: calc(100vh - 28px); top: 14px; border-radius: 22px; padding: 20px 14px; }
-main { margin: 14px; border-radius: 26px; padding: 32px 44px 60px; }
+  background: var(--bg); border: 1px solid var(--line); box-shadow: var(--glass-shadow); }
+.side { margin: 12px 0 12px 12px; height: calc(100vh - 24px); top: 12px; border-radius: 16px; padding: 20px 14px; }
+main { margin: 12px; border-radius: 16px; padding: 32px 44px 60px; }
 .search input { border-radius: 12px; background: var(--glass-strong); border-color: var(--glass-border); }
 .search input:focus { outline: none; box-shadow: 0 0 0 3px var(--glow); }
 .tools a { border-radius: 10px; }
-.tools a:hover { background: var(--glass-strong); }
+.tools a:hover { background: var(--panel); }
 .scope { border-radius: 12px; transition: background .2s; }
-.scope:hover { background: var(--glass-strong); }
-.scope.on { background: var(--glass-strong); box-shadow: inset 3px 0 0 var(--accent); }
-.card, .stat { border-radius: 18px; transition: border-color .2s; }
+.scope:hover { background: var(--panel); }
+.scope.on { background: var(--panel); box-shadow: inset 3px 0 0 var(--accent); }
+.card, .stat { border-radius: 14px; background: var(--panel); box-shadow: none; transition: border-color .2s; }
 .card:hover, .stat:hover { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
-.docside .box { border-radius: 16px; }
-.filters { padding: 10px 14px; border-radius: 16px; }
+.docside .box { border-radius: 12px; background: var(--panel); box-shadow: none; }
+.filters { padding: 10px 14px; border-radius: 12px; background: var(--panel); box-shadow: none; }
 .filters select, .filters button, .filters input[type=search] { border-radius: 10px; background: var(--glass-strong); border-color: var(--glass-border); }
-.badge { border: 1px solid color-mix(in srgb, currentColor 25%, transparent); backdrop-filter: blur(6px); }
 .docs li { border-bottom-color: color-mix(in srgb, var(--line) 70%, transparent); }
-.md pre, .md code { background: color-mix(in srgb, var(--code) 75%, transparent); }
 @media (max-width: 900px) {
   .side { margin: 10px; height: auto; border-radius: 18px; }
   main { margin: 0 10px 10px; padding: 20px; border-radius: 20px; }
