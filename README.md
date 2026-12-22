@@ -33,6 +33,7 @@ A small CLI that gives AI coding tools a memory of your plans and decisions.
 - [The llmw skill and plugin](#the-llmw-skill-and-plugin)
 - [Skills per document](#skills-per-document)
 - [Keeping plans out of AI memory](#keeping-plans-out-of-ai-memory)
+- [Collecting what to save](#collecting-what-to-save)
 - [Safety for finished documents](#safety-for-finished-documents)
 - [Saving and history without git](#saving-and-history-without-git)
 - [Writing rules](#writing-rules)
@@ -192,7 +193,7 @@ llmw init
 
 It asks a few questions, and Enter takes the default each time: where to make the wiki (`~/llm-wiki`), the project (named after the folder), the AI tools you use (Claude Code, Codex, Gemini CLI, Cursor, VS Code, Grok Build; the ones found on your computer are picked), and whether they should also use the wiki through MCP (`llmw mcp`). Then it lists every file it will write and asks before writing any. At the end it shows what you got: the wiki, the project, what each tool is connected with, and what to do next.
 
-In the repository it writes `.llmw-link`, an `llmw` block in `AGENTS.md`, `CLAUDE.md` / `GEMINI.md` pointers as needed, the session start hooks, the [skill reminder hooks](#skills-per-document), the [memory reminder hooks](#keeping-plans-out-of-ai-memory), [the llmw skill](#the-llmw-skill-and-plugin) (`SKILL.md`) and, with MCP, the `llmw` server in each tool's project settings (`.mcp.json`, `.codex/config.toml`, `.gemini/settings.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.grok/config.toml`). Existing content in those files is left alone, settings in your home folder are not changed, and `llmw unlink` removes it all again.
+In the repository it writes `.llmw-link`, an `llmw` block in `AGENTS.md`, `CLAUDE.md` / `GEMINI.md` pointers as needed, the session start hooks, the [skill reminder hooks](#skills-per-document), the [memory reminder hooks](#keeping-plans-out-of-ai-memory), the [candidate hooks](#collecting-what-to-save), [the llmw skill](#the-llmw-skill-and-plugin) (`SKILL.md`) and, with MCP, the `llmw` server in each tool's project settings (`.mcp.json`, `.codex/config.toml`, `.gemini/settings.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.grok/config.toml`). Existing content in those files is left alone, settings in your home folder are not changed, and `llmw unlink` removes it all again.
 
 **2. More repositories or wikis.** Run `llmw init` in each repository and pick a project by number, or type a new key. Without questions (for scripts and AI):
 
@@ -397,7 +398,7 @@ Documents point to images with plain Markdown, relative to the document:
 
 ## Hooks
 
-Hooks are small commands that an AI tool runs by itself at certain moments. llmw uses them so that you never have to say "read the wiki first" or "use the skill for this document". The llmw hooks only add text to what the AI reads. They never block the AI, never stop a tool, and never change files.
+Hooks are small commands that an AI tool runs by itself at certain moments. llmw uses them so that you never have to say "read the wiki first" or "use the skill for this document". The llmw hooks only add text to what the AI reads. They never block the AI, never stop a tool, and never change documents. Only the candidate hook writes, to its own list in the wiki.
 
 ### What llmw installs
 
@@ -406,6 +407,7 @@ Hooks are small commands that an AI tool runs by itself at certain moments. llmw
 | Session start | when a session starts or resumes | runs `llmw context` and hands its summary (confirmed decisions, work in progress, open questions) to the AI |
 | Skill reminder | right before the AI reads or edits a file (Gemini CLI: right after) | if the file is a wiki document with a [registered skill](#skills-per-document), tells the AI to load that skill. Once per document per session |
 | Memory reminder | right before the AI writes an AI memory file such as `CLAUDE.md` or `GEMINI.md` (Gemini CLI: right after) | reminds the AI that plans and decisions go in the wiki, not in memory. See [Keeping plans out of AI memory](#keeping-plans-out-of-ai-memory) |
+| Candidates | when you send a message | keeps sentences that look like a decision, preference or correction as candidates to save. Only what you pick becomes a document. See [Collecting what to save](#collecting-what-to-save) |
 
 `llmw link` and `llmw init` write these hooks into the code repository, for the AI tools you pick. A new wiki made with `llmw init --wiki` gets them too, so sessions opened in the wiki folder itself also start with the wiki summary. For a wiki made earlier, run `llmw init --hooks` inside the wiki.
 
@@ -415,7 +417,9 @@ Hooks are small commands that an AI tool runs by itself at certain moments. llmw
 | Codex | `.codex/hooks.json` | `SessionStart` | `PreToolUse` on `Bash`, `apply_patch` (memory too) | **trust the project, then review and trust the hooks with `/hooks`**. Until then Codex skips them |
 | Gemini CLI | `.gemini/settings.json` | `SessionStart` (as `llmw-context`, JSON output) | `AfterTool` on `read_file`, `read_many_files`, `write_file`, `replace`, `run_shell_command` (as `llmw-skill`; memory: `write_file`, `replace`) | Gemini warns before it runs a new or changed project hook. Allow it |
 
-Each hook may take at most 10 seconds. Anything else in those files, including your own hooks, is kept: llmw only adds or replaces its own entries (the ones whose command contains `context --hook`, `skill --hook` or `memory --hook`).
+The candidate hook goes in `UserPromptSubmit` for Claude Code and Codex, and in `BeforeAgent` for Gemini CLI (as `llmw-keep`).
+
+Each hook may take at most 10 seconds. Anything else in those files, including your own hooks, is kept: llmw only adds or replaces its own entries (the ones whose command contains `context --hook`, `skill --hook`, `memory --hook` or `keep --hook`).
 
 ### The hook has to find llmw
 
@@ -627,6 +631,16 @@ AI tools keep their own memory: `CLAUDE.md`, `GEMINI.md`, `AGENTS.md`, Claude Co
 Limits: installing llmw adds no hooks; they go into a repository when you run `llmw link` or `llmw init` (in repositories linked with an older llmw, run `llmw upgrade`). Hooks only see files written by AI tools on your computer, so memory kept in the cloud (claude.ai project memory, ChatGPT memory) is out of reach; there only the rule in `AGENTS.md` helps.
 
 ---
+
+## Collecting what to save
+
+Decisions slip by in conversation: "let's go with that", "no, I meant weekly". llmw keeps them as **candidates** and asks you once, at the end:
+
+1. A hook looks at each message you send and keeps sentences that look like a decision, a preference or a correction, word for word. It uses word rules, not an AI model, so it misses many; the AI adds what it missed with `llmw keep add`. Questions, code, long pastes and anything that looks like a password or key are not kept.
+2. When you say something like "that's all for today", the AI shows the numbered list.
+3. You pick, and only the picked ones become confirmed decisions with your words quoted (`llmw keep ok 1 3 --approved "save 1 and 3"`). The rest are dropped or wait: the next session starts with one line saying how many are left.
+
+Candidates are not documents. They stay out of `INDEX.md`, `find` and the save records, in `.llmw/keep.jsonl` inside the wiki. They hold your words as they are, so if you keep the wiki in git, add that file to `.gitignore`. To turn this off, write `keep: off` in the wiki's `.llmw/config`.
 
 ## Safety for finished documents
 

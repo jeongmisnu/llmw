@@ -297,3 +297,30 @@ msgstr "빠진 줄"
 
 msgid "- The llmw skill file (SKILL.md) is missing or an old version: `llmw upgrade` writes it (tell the user)"
 msgstr "- llmw 스킬 파일(SKILL.md)이 없거나 옛 판이다: `llmw upgrade`로 쓸 수 있다 (사용자에게 알린다)"
+
+msgid "preference"
+msgstr "취향"
+
+msgid "correction"
+msgstr "바로잡음"
+
+msgid "decision"
+msgstr "결정"
+
+msgid "%s, the user"
+msgstr "%s 사용자"
+
+msgid "The user picked it from the candidates of the conversation (%s): \"%s\""
+msgstr "사용자가 대화에서 모은 후보 중에 골랐다 (%s): \"%s\""
+
+msgid "- %d candidate(s) from earlier conversations are waiting for the user to pick: show them with `llmw keep` when the user has a moment"
+msgstr "- 지난 대화에서 모은 후보 %d개를 사용자가 아직 고르지 않았다: 사용자가 여유 있을 때 `llmw keep` 목록을 보여 준다"
+
+msgid "The user is wrapping up. First add decisions, preferences and corrections from this conversation that are missing below (`llmw keep add \"user's words\" --kind decision|preference|correction --note \"meaning\"`). Then show the numbered list and ask once which to save. Picked: `llmw keep ok <n>... --approved \"user's words\"`, or write it into the right document and `llmw keep done <n> <ID>`. The rest: `llmw keep drop`."
+msgstr "사용자가 대화를 마치려 한다. 먼저 이 대화의 결정·취향·바로잡은 말 중 아래에 빠진 것을 더한다 (`llmw keep add \"사용자의 말\" --kind decision|preference|correction --note \"뜻\"`). 그다음 번호 목록을 보여 주고 무엇을 저장할지 한 번만 묻는다. 고른 것: `llmw keep ok <번호>... --approved \"사용자의 말\"`, 또는 알맞은 문서에 적고 `llmw keep done <번호> <ID>`. 나머지: `llmw keep drop`."
+
+msgid "llmw kept as a candidate, not yet in the wiki: %s. If the words are unclear without context, add the meaning: `llmw keep note <n> \"meaning\"`. Do not ask the user about it now."
+msgstr "llmw가 후보로 담음 (아직 위키 문서 아님): %s. 앞뒤 맥락 없이는 뜻이 안 통하면 뜻을 적는다: `llmw keep note <번호> \"뜻\"`. 지금 사용자에게 이것을 묻지 않는다."
+
+msgid "If the user decided, preferred or corrected something in this conversation that is not in the wiki yet, keep it as a candidate: `llmw keep add \"user's words\" --kind decision|preference|correction --note \"meaning\"`. If there is nothing, do nothing."
+msgstr "이 대화에서 사용자가 정했거나 취향을 말했거나 바로잡은 것 중 위키에 없는 것이 있으면 후보로 담는다: `llmw keep add \"사용자의 말\" --kind decision|preference|correction --note \"뜻\"`. 없으면 아무것도 하지 않는다."

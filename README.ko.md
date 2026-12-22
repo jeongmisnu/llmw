@@ -33,6 +33,7 @@ AI 코딩 도구에게 기획과 결정의 기억을 주는 작은 CLI입니다.
 - [llmw 스킬과 플러그인](#llmw-스킬과-플러그인)
 - [문서별 스킬](#문서별-스킬)
 - [기획을 AI 메모리 대신 위키에](#기획을-ai-메모리-대신-위키에)
+- [대화 중 저장할 것 모으기](#대화-중-저장할-것-모으기)
 - [끝맺은 문서 안전장치](#끝맺은-문서-안전장치)
 - [git 없이 저장하고 이력 관리하기](#git-없이-저장하고-이력-관리하기)
 - [작성 규칙](#작성-규칙)
@@ -189,7 +190,7 @@ llmw init
 
 몇 가지를 묻고, 매번 Enter면 기본값으로 갑니다: 위키를 만들 곳(`~/llm-wiki`), 프로젝트(폴더 이름), 쓰는 AI 도구(Claude Code, Codex, Gemini CLI, Cursor, VS Code, Grok Build 중 이 컴퓨터에서 찾은 것), 그 도구들이 MCP(`llmw mcp`)로도 위키를 쓸지. 그다음 쓸 파일을 모두 보여 주고, 쓰기 전에 묻습니다. 끝나면 위키, 프로젝트, 도구마다 연결된 것, 다음에 할 일을 요약해 보여 줍니다.
 
-저장소에는 `.llmw-link`, `AGENTS.md`의 `llmw` 블록, 필요하면 `CLAUDE.md` / `GEMINI.md` 포인터, 세션 시작 훅, [스킬 알림 훅](#문서별-스킬), [메모리 알림 훅](#기획을-ai-메모리-대신-위키에), [llmw 스킬](#llmw-스킬과-플러그인)(`SKILL.md`), MCP를 고르면 도구별 프로젝트 설정의 `llmw` 서버(`.mcp.json`, `.codex/config.toml`, `.gemini/settings.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.grok/config.toml`)를 만듭니다. 파일의 기존 내용은 건드리지 않고, 홈 폴더의 설정은 바꾸지 않으며, `llmw unlink`로 모두 되돌릴 수 있습니다.
+저장소에는 `.llmw-link`, `AGENTS.md`의 `llmw` 블록, 필요하면 `CLAUDE.md` / `GEMINI.md` 포인터, 세션 시작 훅, [스킬 알림 훅](#문서별-스킬), [메모리 알림 훅](#기획을-ai-메모리-대신-위키에), [후보 훅](#대화-중-저장할-것-모으기), [llmw 스킬](#llmw-스킬과-플러그인)(`SKILL.md`), MCP를 고르면 도구별 프로젝트 설정의 `llmw` 서버(`.mcp.json`, `.codex/config.toml`, `.gemini/settings.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.grok/config.toml`)를 만듭니다. 파일의 기존 내용은 건드리지 않고, 홈 폴더의 설정은 바꾸지 않으며, `llmw unlink`로 모두 되돌릴 수 있습니다.
 
 **2. 저장소나 위키를 더 늘릴 때.** 저장소마다 `llmw init`을 실행하고 프로젝트를 번호로 고르거나 새 키를 넣으세요. 묻지 않고 하려면 (스크립트·AI용):
 
@@ -394,7 +395,7 @@ theme.css: ~/.config/llmw/viewer.css   # 내 CSS 파일, 이 컴퓨터에서만 
 
 ## 훅
 
-훅은 AI 도구가 정해진 때에 스스로 실행하는 짧은 명령입니다. llmw는 훅을 써서 "먼저 위키 읽어", "이 문서는 그 스킬로 봐" 같은 말을 사용자가 매번 하지 않아도 되게 합니다. llmw 훅은 AI가 읽는 글을 더하기만 합니다. AI를 막거나 도구를 멈추거나 파일을 바꾸지 않습니다.
+훅은 AI 도구가 정해진 때에 스스로 실행하는 짧은 명령입니다. llmw는 훅을 써서 "먼저 위키 읽어", "이 문서는 그 스킬로 봐" 같은 말을 사용자가 매번 하지 않아도 되게 합니다. llmw 훅은 AI가 읽는 글을 더하기만 합니다. AI를 막거나 도구를 멈추거나 문서를 바꾸지 않습니다. 후보 훅만 위키 안의 자기 목록에 적습니다.
 
 ### llmw가 설치하는 훅
 
@@ -403,6 +404,7 @@ theme.css: ~/.config/llmw/viewer.css   # 내 CSS 파일, 이 컴퓨터에서만 
 | 세션 시작 | 세션을 시작하거나 이어 할 때 | `llmw context`를 실행해 요약(확정된 결정, 진행 중인 일, 열린 질문)을 AI에게 넘김 |
 | 스킬 알림 | AI가 파일을 읽거나 고치기 직전 (Gemini CLI는 직후) | 그 파일이 [스킬이 등록된](#문서별-스킬) 위키 문서면 그 스킬을 불러오라고 알림. 한 세션에서 문서마다 한 번 |
 | 메모리 알림 | AI가 `CLAUDE.md`, `GEMINI.md` 같은 AI 메모리 파일에 쓰기 직전 (Gemini CLI는 직후) | 기획과 결정은 메모리가 아니라 위키에 쓰라고 알림. [기획을 AI 메모리 대신 위키에](#기획을-ai-메모리-대신-위키에) 참고 |
+| 후보 | 사용자가 입력할 때 | 결정·취향·바로잡은 말로 보이는 문장을 저장 후보로 적음. 문서는 사용자가 고른 것만. [대화 중 저장할 것 모으기](#대화-중-저장할-것-모으기) 참고 |
 
 `llmw link`와 `llmw init`은 고른 AI 도구마다 이 훅을 코드 저장소에 씁니다. `llmw init --wiki`로 만든 새 위키에도 들어가서, 위키 폴더 자체에서 연 세션도 위키 요약으로 시작합니다. 전에 만든 위키라면 위키 안에서 `llmw init --hooks`를 실행하세요.
 
@@ -412,7 +414,9 @@ theme.css: ~/.config/llmw/viewer.css   # 내 CSS 파일, 이 컴퓨터에서만 
 | Codex | `.codex/hooks.json` | `SessionStart` | `Bash`, `apply_patch`의 `PreToolUse` (메모리도) | **프로젝트를 신뢰하고, `/hooks`에서 훅을 확인해 신뢰**. 그 전에는 Codex가 건너뜀 |
 | Gemini CLI | `.gemini/settings.json` | `SessionStart` (이름 `llmw-context`, JSON 출력) | `read_file`, `read_many_files`, `write_file`, `replace`, `run_shell_command`의 `AfterTool` (이름 `llmw-skill`. 메모리: `write_file`, `replace`) | 새로 생기거나 바뀐 프로젝트 훅은 Gemini가 실행 전에 경고함. 허용하면 됨 |
 
-훅 하나는 최대 10초까지 돕니다. 그 파일의 다른 내용과 사용자가 넣은 훅은 그대로 둡니다. llmw는 자기 항목(명령에 `context --hook`, `skill --hook`, `memory --hook`이 든 것)만 넣거나 바꿉니다.
+후보 훅은 Claude Code와 Codex에서 `UserPromptSubmit`, Gemini CLI에서 `BeforeAgent`(이름 `llmw-keep`)에 들어갑니다.
+
+훅 하나는 최대 10초까지 돕니다. 그 파일의 다른 내용과 사용자가 넣은 훅은 그대로 둡니다. llmw는 자기 항목(명령에 `context --hook`, `skill --hook`, `memory --hook`, `keep --hook`이 든 것)만 넣거나 바꿉니다.
 
 ### 훅이 llmw를 찾아야 합니다
 
@@ -624,6 +628,16 @@ AI 도구는 `CLAUDE.md`, `GEMINI.md`, `AGENTS.md`, Claude Code 메모리 폴더
 한계: llmw를 설치하는 것만으로는 훅이 생기지 않습니다. `llmw link`나 `llmw init`을 실행할 때 저장소에 들어갑니다 (예전 llmw로 연결한 저장소는 `llmw upgrade` 실행). 훅은 사용자 컴퓨터의 AI 도구가 쓰는 파일만 보므로 클라우드에 있는 메모리(claude.ai 프로젝트 메모리, ChatGPT 메모리)는 닿지 않습니다. 그때는 `AGENTS.md`의 규칙만 기댑니다.
 
 ---
+
+## 대화 중 저장할 것 모으기
+
+"그걸로 하자", "아니, 주간 말이야" 같은 결정은 대화 속에서 그냥 지나갑니다. llmw는 이런 말을 **후보**로만 모아 두고 끝날 때 한 번 묻습니다:
+
+1. 훅이 사용자의 입력마다 결정·취향·바로잡은 말로 보이는 문장을 찾아 그대로 적습니다. AI 모델이 아니라 낱말 규칙이라 놓치는 말이 많고, 놓친 것은 AI가 `llmw keep add`로 더합니다. 물음, 코드, 긴 붙여넣기, 비밀번호나 키처럼 보이는 말은 담지 않습니다.
+2. "오늘은 여기까지"처럼 말하면 AI가 번호 목록을 보여 줍니다.
+3. 사용자가 고른 것만 그 말을 인용한 확정 결정이 됩니다(`llmw keep ok 1 3 --approved "1번이랑 3번 저장해"`). 나머지는 버리거나 남겨 둡니다. 남은 것은 다음 세션 시작에 개수를 한 줄로 알립니다.
+
+후보는 문서가 아닙니다. `INDEX.md`, `find`, 저장 기록에 들어가지 않고 위키 안 `.llmw/keep.jsonl`에만 있습니다. 사용자의 말이 그대로 들어 있으니 위키를 git으로 관리한다면 이 파일을 `.gitignore`에 넣으세요. 끄려면 위키의 `.llmw/config`에 `keep: off`를 적습니다.
 
 ## 끝맺은 문서 안전장치
 
