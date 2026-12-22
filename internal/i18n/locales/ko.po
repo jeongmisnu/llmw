@@ -923,8 +923,8 @@ msgstr "path <ID>"
 msgid "log [<ID>] [-n 30] [--all] [--sessions] [--saves]"
 msgstr "log [<ID>] [-n 30] [--all] [--sessions] [--saves]"
 
-msgid "guide [adr|q|spec|plan|log|rules] | guide --skill"
-msgstr "guide [adr|q|spec|plan|log|rules] | guide --skill"
+msgid "guide [adr|q|spec|plan|log|rules|dict] | guide --skill"
+msgstr "guide [adr|q|spec|plan|log|rules|dict] | guide --skill"
 
 msgid "unlink"
 msgstr "unlink"
@@ -2261,8 +2261,8 @@ msgstr "%s: 사전을 읽을 수 없음: %v"
 msgid "dict (%s): %s = %s. Run llmw save to keep it\n"
 msgstr "사전 (%s): %s = %s. 남기려면 llmw save\n"
 
-msgid "dict [<word>] | dict add <word> <same word>... [--item ID]..."
-msgstr "dict [<낱말>] | dict add <낱말> <같은 말>... [--item ID]..."
+msgid "dict [<word>] | dict add <word> <same word>... [--item ID]... [--force]"
+msgstr "dict [<낱말>] | dict add <낱말> <같은 말>... [--item ID]... [--force]"
 
 msgid "dict: already there, nothing changed"
 msgstr "사전: 이미 있어 바꾼 것 없음"
@@ -2440,6 +2440,30 @@ msgstr "사용법: llmw prompt <사용자가 한 말>"
 
 msgid "(nothing: no document is closely related, so the hook stays quiet)"
 msgstr "(없음: 관련이 강한 문서가 없어 훅은 아무것도 넣지 않음)"
+
+msgid "warning: "
+msgstr "경고: "
+
+msgid "nothing added. Rules: llmw guide dict. To add anyway: --force"
+msgstr "아무것도 넣지 않았습니다. 규칙: llmw guide dict. 그래도 넣으려면 --force"
+
+msgid "\"%s\" is one letter: it matches almost anything"
+msgstr "\"%s\"는 한 글자라 거의 모든 것에 맞습니다"
+
+msgid "\"%s\" is a work or talk word (like merge, test, how): it says nothing about a plan"
+msgstr "\"%s\"는 작업 지시나 말투 낱말(머지, 테스트, 어떻게 등)이라 기획을 가리키지 못합니다"
+
+msgid "\"%s\" is in %d of %d documents: too common to point to one plan"
+msgstr "\"%s\"는 문서 %d/%d개에 있어 한 기획을 가리키기엔 너무 흔합니다"
+
+msgid "\"%s\" would have more than %d same words: split it into narrower terms"
+msgstr "\"%s\"의 같은 말이 %d개를 넘습니다. 더 좁은 용어로 나누세요"
+
+msgid "  check: \"%s\" hands no document. If a plan uses this word, try a narrower word in the documents\n"
+msgstr "  확인: \"%s\"로는 건네는 문서가 없습니다. 이 말을 쓰는 기획이 있으면 문서의 더 좁은 말로 넣어 보세요\n"
+
+msgid "  check: \"%s\" now finds %s first (%s). If that is not the plan you meant, pick a narrower word from that plan's title\n"
+msgstr "  확인: 이제 \"%s\"로 %s(%s)가 1위로 나옵니다. 뜻한 기획이 아니면 그 기획 제목의 더 좁은 말을 고르세요\n"
 
 msgid "keep | keep add \"user's words\" [--kind decision|preference|correction] [--note meaning] | keep note <n> \"meaning\" | keep ok <n>... --approved \"user's words\" | keep done <n> <ID> | keep drop <n>...|all"
 msgstr "keep | keep add \"사용자의 말\" [--kind decision|preference|correction] [--note 뜻] | keep note <번호> \"뜻\" | keep ok <번호>... --approved \"사용자의 말\" | keep done <번호> <ID> | keep drop <번호>...|all"

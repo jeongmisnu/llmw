@@ -24,7 +24,7 @@ var kindStatus = map[string]string{
 }
 
 func init() {
-	register(command{name: "guide", usage: "guide [adr|q|spec|plan|log|rules] | guide --skill", summary: "a short guide for AI (read once)", v1: true, run: cmdGuide})
+	register(command{name: "guide", usage: "guide [adr|q|spec|plan|log|rules|dict] | guide --skill", summary: "a short guide for AI (read once)", v1: true, run: cmdGuide})
 }
 
 func cmdGuide(e *Env) int {
@@ -37,10 +37,10 @@ func cmdGuide(e *Env) int {
 		fmt.Fprint(e.Out, SkillFile())
 		return ExitOK
 	}
-	if len(e.Args) == 0 || e.Args[0] == "rules" {
+	if len(e.Args) == 0 || e.Args[0] == "rules" || e.Args[0] == "dict" {
 		name := "guide.md"
 		if len(e.Args) > 0 {
-			name = "rules.md"
+			name = e.Args[0] + ".md"
 		}
 		text, err := i18n.ContentFile(name)
 		if err != nil {

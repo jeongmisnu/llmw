@@ -171,8 +171,8 @@ func promptTerms(text string) []string {
 	var out []string
 	seen := map[string]bool{}
 	for _, raw := range promptWordRE.FindAllString(strings.ToLower(text), -1) {
-		t := stripKoreanEnding(raw)
-		if promptStop[t] || promptStop[raw] || tooShort(t) {
+		t := dict.StripEnding(raw)
+		if dict.IsStop(t) || dict.IsStop(raw) || tooShort(t) {
 			continue
 		}
 		if !seen[t] {
@@ -195,44 +195,4 @@ func tooShort(t string) bool {
 		}
 	}
 	return n < 3
-}
-
-// koreanEndings는 낱말 끝에서 떼는 조사·어미 (긴 것 먼저). 떼고 남은 말이 두 글자 이상일 때만 뗀다.
-var koreanEndings = []string{
-	"해주세요", "해줄래", "해줘요", "할까요", "합니다", "했는데", "하려면", "되나요", "되는지", "됐는데",
-	"에서는", "에서도", "으로는", "에게서", "이라고", "이라는",
-	"해줘", "해봐", "하자", "할까", "해요", "했어", "하면", "하는", "한다", "하고", "해서", "되면", "되나", "되는", "됐어", "돼요",
-	"에서", "에게", "한테", "으로", "까지", "부터", "처럼", "보다", "이랑", "라고", "라는", "인데", "이야", "이면",
-	"은", "는", "이", "가", "을", "를", "에", "의", "도", "만", "로", "와", "과", "랑", "요", "해", "돼",
-}
-
-func stripKoreanEnding(t string) string {
-	for _, end := range koreanEndings {
-		if base, ok := strings.CutSuffix(t, end); ok && utf8.RuneCountInString(base) >= 2 {
-			return base
-		}
-	}
-	return t
-}
-
-// promptStop은 무엇을 묻든 나오는 말 (대화·요청 말투)과 작업 지시 말("머지해줘", "테스트 돌려 봐").
-// 관련을 말해 주지 못해 뺀다. 작업 지시 말도 다른 낱말과 함께면 그 낱말로 찾는다.
-var promptStop = map[string]bool{}
-
-func init() {
-	for _, w := range strings.Fields(`
-어떻게 어떤 무슨 무엇 뭐야 뭐지 뭘까 왜 언제 어디 어디서 누가 누구 얼마나 몇
-이거 그거 저거 이것 그것 저것 여기 거기 이런 그런 저런 이렇게 그렇게
-그리고 근데 그런데 그래서 그러면 그럼 하지만 또는 혹시 만약 아니면
-지금 이제 아까 나중 먼저 다시 계속 바로 같이 이번 다음 오늘 내일 어제
-우리 저희 너희 그냥 정말 진짜 너무 아주 많이 조금 거의 모두 전부 다른
-있어 없어 있는 없는 있나 없나 있을까 됩니다 그래 그래요 좋아 좋네 고마워 감사 알았어 알겠어 맞아 아니 응 네
-수 것 거 게 걸 건 데 때 중 등 및 좀 한번 방법 부분 정도 기능 가능 내용 관련 문제 경우 사용
-머지 커밋 푸시 리베이스 빌드 테스트 돌려 돌리 실행 고쳐 고치 수정 확인 진행 올려 리뷰 정리 계속해
-merge commit push rebase build test tests run fix check review
-the and for are but not you your with this that what when where which who why how can could would should
-please let lets make does did have has was were will just also into from about then than them they our its
-`) {
-		promptStop[w] = true
-	}
 }

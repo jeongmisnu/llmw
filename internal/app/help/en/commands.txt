@@ -282,6 +282,7 @@ Usage:
 
 Options:
   --item ID   item ID the word stands for (power.* matches the start); repeatable
+  --force     add even when a same word breaks a dictionary rule
 
 Each scope has one dictionary, kept by llmw in .llmw/dict.json (common at the wiki root,
 a project under projects/<key>/). Do not edit it by hand: llmw save stops if you do.
@@ -290,6 +291,11 @@ dictionaries; a project's entry wins over common for the same word.
 When a search missed and another word found it, add the first word:
   llmw dict add <word in the documents> "<word you searched>"
 Then llmw save.
+Read the dictionary rules first (llmw guide dict). One-letter words, work words (merge,
+test ...), words in more than half of the documents and more than 8 same words for one
+term get a warning and are not added (only with --force). After adding, llmw shows which
+document now comes first for that same word. If it is not the plan you meant, use a
+narrower word from that plan's title as the first word.
 
 Examples:
   llmw dict

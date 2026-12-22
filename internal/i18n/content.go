@@ -9,6 +9,7 @@ package i18n
 //   wiki.po            short texts, as in locales/ (English msgid → translation). Not needed for English.
 //   templates/*.md     document templates for llmw new
 //   guide.md rules.md  llmw guide, llmw guide rules
+//   dict.md            llmw guide dict (search dictionary rules)
 //   AGENTS.md          entry file of a new wiki
 //   agents-block.md    block that llmw link writes into a code repository's AGENTS.md
 // A missing file or text falls back to English.
