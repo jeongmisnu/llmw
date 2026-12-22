@@ -32,7 +32,7 @@ const (
 	keepPairs = 90 * 24 * time.Hour // 확인하지 않은 짝을 두는 기간
 	maxRefs   = 200                 // 검색 하나에 적는 결과 문서 수
 	maxMissed = 2                   // 이보다 많은 낱말이 빗나갔으면 어느 말 탓인지 몰라 짝짓지 않는다
-	maxTitle  = 6                   // 고를 수 있게 보이는 제목 낱말 수
+	maxWords  = 6                   // 고를 수 있게 보이는 문서 낱말 수
 )
 
 // compactAt은 기록을 줄이는 크기 (테스트에서 바꾼다).
@@ -301,7 +301,7 @@ type Candidate struct {
 	Doc   *wiki.Doc
 	Count int
 	Last  time.Time
-	// Terms는 Word와 같은 말로 고를 수 있는, 문서에 쓴 말. 앞의 Used개는 AI가 실제로 바꿔 써서 찾은 말, 나머지는 제목 낱말.
+	// Terms는 Word와 같은 말로 고를 수 있는, 문서에 쓴 말. 앞의 Used개는 AI가 실제로 바꿔 써서 찾은 말, 나머지는 문서 낱말 (docWords).
 	Terms []string
 	Used  int
 }
@@ -358,8 +358,8 @@ func Candidates(w *wiki.Wiki) []Candidate {
 			continue
 		}
 		c.Used = len(c.Terms)
-		for _, t := range titleWords(c.Doc.Title) {
-			if len(c.Terms)-c.Used < maxTitle && !has(c.Terms, t) {
+		for _, t := range docWords(c.Word, text) {
+			if len(c.Terms)-c.Used < maxWords && !has(c.Terms, t) {
 				c.Terms = append(c.Terms, t)
 			}
 		}
@@ -401,18 +401,6 @@ func known(syn []string, ref, text string) bool {
 		}
 	}
 	return false
-}
-
-func titleWords(title string) []string {
-	var out []string
-	for _, t := range strings.FieldsFunc(strings.ToLower(title), func(r rune) bool {
-		return !unicode.IsLetter(r) && !unicode.IsDigit(r) && r != '-' && r != '_'
-	}) {
-		if usable(t) && !has(out, t) {
-			out = append(out, t)
-		}
-	}
-	return out
 }
 
 // ErrGone은 후보가 이미 처리됐거나 없을 때.
