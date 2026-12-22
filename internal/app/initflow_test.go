@@ -97,10 +97,12 @@ func TestInitFirstRun(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(repo, ".claude", "settings.json")); err != nil {
 		t.Errorf("claude hooks: %v", err)
 	}
-	// ~/llm-wiki is found without a settings file, and nothing else in the home folder is touched.
+	// ~/llm-wiki is found without a settings file, and nothing else in the home folder is touched,
+	// except llmw's own list of linked repositories (for llmw upgrade --all).
 	var inHome []string
 	filepath.Walk(home, func(p string, info os.FileInfo, err error) error {
-		if rel, _ := filepath.Rel(home, p); err == nil && !info.IsDir() && !strings.HasPrefix(rel, "llm-wiki") {
+		if rel, _ := filepath.Rel(home, p); err == nil && !info.IsDir() && !strings.HasPrefix(rel, "llm-wiki") &&
+			filepath.ToSlash(rel) != ".config/llmw/repos" {
 			inHome = append(inHome, rel)
 		}
 		return nil

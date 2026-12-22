@@ -72,9 +72,10 @@ llmw skill files llmw added from the code repository. Content that llmw did not 
 llmw upgrade — after updating llmw, update the llmw text in AGENTS.md and the llmw hooks
 
 Usage:
-  llmw upgrade [--dry-run] [--show]
+  llmw upgrade [--all] [--dry-run] [--show]
 
 Options:
+  --all       every linked code repository on this computer, and the wikis they use
   --dry-run   show what would change, write nothing
   --show      print the new text of each file (to merge an edited one by hand)
 
@@ -87,7 +88,8 @@ into files stays as it was. upgrade updates it:
 llmw keeps every version of this text it has ever written. A file is updated only when its text
 is exactly one of those versions. If someone edited it, or the <!-- llmw --> marks do not pair
 up, upgrade leaves it as it is and tells you (exit code 1). Text outside the block is never
-changed. link follows the same rule for the block. Run upgrade once in each linked repository.
+changed. link follows the same rule for the block. Run upgrade once in each linked repository,
+or upgrade --all once.
 When the text is an old version, llmw context says so in one line.
 
 upgrade also brings the hooks up to date. A newer llmw may add a hook (such as the memory
@@ -97,9 +99,18 @@ tools whose settings file already has an llmw hook; in the wiki, only tools that
 (llmw init --hooks). Other hooks and settings stay as they are. llmw context says so in one line
 when a hook is an old version. Codex asks you to trust a changed hook again in /hooks.
 
+upgrade --all does the same in every linked repository, then once in each wiki they use. The
+repositories come from a list on this computer, ~/.config/llmw/repos. link and init add to it,
+unlink takes off, and a repository linked with an older llmw is added the next time llmw or its
+hooks run there (or when you run upgrade --all inside it). Git worktrees are not added by
+themselves. A folder that is gone or no longer linked is taken off the list; one whose disk is
+not connected is skipped and stays. Commit the changed files in each repository yourself.
+
 Examples:
   llmw upgrade --dry-run
   llmw upgrade
+  llmw upgrade --all --dry-run
+  llmw upgrade --all
   llmw upgrade --show
 
 == where

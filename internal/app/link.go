@@ -478,6 +478,9 @@ func linkRepo(e *Env, repo, key string, agents []string, path string, mcp *bool,
 			}
 		}
 	}
+	if e.files == nil || !e.files.dry {
+		rememberRepo(repo) // llmw upgrade --all이 찾아가게
+	}
 	return nil
 }
 
@@ -612,6 +615,7 @@ func cmdUnlink(e *Env) int {
 		return e.fail(err)
 	}
 	fmt.Fprintln(e.Out, "- "+locate.LinkFile)
+	forgetRepo(repo)
 	ap := filepath.Join(repo, "AGENTS.md")
 	rest := blockRE.ReplaceAllString(readOrEmpty(ap), "")
 	if strings.TrimSpace(rest) == "" {

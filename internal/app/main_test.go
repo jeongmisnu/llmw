@@ -21,5 +21,13 @@ func TestMain(m *testing.M) {
 		os.Exit(Run(os.Args[1:], os.Stdout, os.Stderr))
 	}
 	os.Setenv("LLMW_LANG", "ko")
-	os.Exit(m.Run())
+	// 시험이 이 컴퓨터의 실제 사용자 설정과 연결된 저장소 목록을 건드리지 않게 한다.
+	conf, err := os.MkdirTemp("", "llmw-test-config")
+	if err != nil {
+		panic(err)
+	}
+	os.Setenv("XDG_CONFIG_HOME", conf)
+	code := m.Run()
+	os.RemoveAll(conf)
+	os.Exit(code)
 }

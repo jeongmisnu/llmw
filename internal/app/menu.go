@@ -345,6 +345,12 @@ func (m *menu) mainItems() []menuItem {
 			m.done(m.run("upgrade"), T("upgraded"))
 			return true
 		})
+		if len(linkedRepos()) > 1 {
+			add(2, T("Update every linked repository"), T("llmw upgrade --all (keeps text you edited)"), func(m *menu) bool {
+				m.done(m.run("upgrade", "--all"), T("upgraded"))
+				return true
+			})
+		}
 		add(2, T("Save history"), T("recent saves (read only)"), func(m *menu) bool {
 			m.run("log", "--saves", "-n", "20")
 			return true

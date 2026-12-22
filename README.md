@@ -148,19 +148,26 @@ cd ~/code/myapp && llmw upgrade --dry-run   # see what would change
 llmw upgrade
 ```
 
-`llmw` keeps every version of that text it has ever written, so it only replaces text that is exactly one of them. If you or another AI edited it, or the `<!-- llmw -->` marks do not pair up, `upgrade` leaves the file as it is and tells you; `llmw upgrade --show` prints the new text so you can merge it by hand. Text outside the block is never touched, and `llmw link` follows the same rule. When the text is an old version, `llmw context` says so in one line. Run `upgrade` once in each linked repository.
+`llmw` keeps every version of that text it has ever written, so it only replaces text that is exactly one of them. If you or another AI edited it, or the `<!-- llmw -->` marks do not pair up, `upgrade` leaves the file as it is and tells you; `llmw upgrade --show` prints the new text so you can merge it by hand. Text outside the block is never touched, and `llmw link` follows the same rule. When the text is an old version, `llmw context` says so in one line. Run `upgrade` once in each linked repository, or update them all at once:
+
+```sh
+llmw upgrade --all --dry-run   # every linked repository on this computer, and their wikis
+llmw upgrade --all
+```
+
+The list of linked repositories is in `~/.config/llmw/repos`. `link` and `init` add to it, and a repository linked with an older `llmw` is added the next time `llmw` or its hooks run there. Commit the changed files in each repository yourself.
 
 Version numbers follow [semantic versioning](https://semver.org). From 1.0.0 on, three things stay compatible within a major version: the wiki's files, the commands and options AI tools use (`context`, `find`, `show`, `new`, `set`, `fix`, `save`, `guide`), and the `<!-- llmw -->` block. A wiki records its file format in `.llmw/config` (`format: 1`; a wiki without the line is format 1). If a newer `llmw` ever changes the format, an older `llmw` (say, on another computer or inside an AI tool) still reads the wiki but refuses to change it until you update it. Every release is tested against wikis made by earlier releases. The viewer's settings page checks for a newer release when you press its button.
 
 `upgrade` also brings the hooks up to date. A newer `llmw` may add a hook (such as the [memory reminder](#keeping-plans-out-of-ai-memory)) or change a hook command, and the settings files written by `link` do not change by themselves. `upgrade` rewrites only llmw's own hook entries, for the AI tools listed in `.llmw-link` and tools whose settings already have an llmw hook (in the wiki: only tools that already have one). Your other hooks and settings stay. `llmw context` mentions old hooks in one line too. Codex asks you to trust a changed hook again in `/hooks`.
 
-With the one-line installer, run the same line again, then `llmw upgrade` once in each linked repository.
+With the one-line installer, run the same line again, then `llmw upgrade --all`.
 
 With `go install`, updating is:
 
 ```sh
 go install github.com/jeongmisnu/llmw/cmd/llmw@latest
-cd ~/code/myapp && llmw upgrade   # once in each linked repository
+llmw upgrade --all
 ```
 
 ### Windows
@@ -334,7 +341,7 @@ my-wiki/
 | `llmw init` | Link a code repository interactively. `init --wiki [path]` creates a new wiki; `init --hooks` adds hooks to the wiki repo itself |
 | `llmw link <key> --agents claude,gpt,gemini,cursor,vscode,grok [--mcp]` | Non-interactive `init` |
 | `llmw unlink` | Undo `link` |
-| `llmw upgrade [--dry-run] [--show]` | After updating llmw, update the `llmw` text in `AGENTS.md` (unless someone edited it) and the llmw hooks ([Updating llmw](#updating-llmw)) |
+| `llmw upgrade [--all] [--dry-run] [--show]` | After updating llmw, update (`--all`: in every linked repository) the `llmw` text in `AGENTS.md` (unless someone edited it) and the llmw hooks ([Updating llmw](#updating-llmw)) |
 | `llmw serve [--open]` | Read-only web viewer (below) |
 | `llmw theme [<preset>] [--mode m] [--set k=v]` | Show or change the viewer theme (saved in your user config) |
 

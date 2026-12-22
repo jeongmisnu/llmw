@@ -72,9 +72,10 @@ llmw가 넣지 않은 내용은 남겨 둡니다. 위키의 문서는 지우지 
 llmw upgrade — llmw를 업데이트한 뒤 AGENTS.md의 llmw 안내와 llmw 훅을 새로 쓰기
 
 사용법:
-  llmw upgrade [--dry-run] [--show]
+  llmw upgrade [--all] [--dry-run] [--show]
 
 옵션:
+  --all       이 컴퓨터에서 연결된 코드 저장소 모두와 그 저장소들이 쓰는 위키를 새로 씁니다
   --dry-run   쓰지 않고 무엇이 바뀔지만 보여 줍니다
   --show      파일마다 새 판의 글을 보여 줍니다 (손댄 글을 손으로 합칠 때)
 
@@ -87,7 +88,7 @@ llmw upgrade — llmw를 업데이트한 뒤 AGENTS.md의 llmw 안내와 llmw �
 llmw는 이제까지 써 넣은 이 글의 모든 판을 갖고 있습니다. 지금 글이 그 판 중 하나와 글자까지
 같을 때만 새로 씁니다. 누군가 손댔거나 <!-- llmw --> 표시의 짝이 맞지 않으면 그대로 두고
 알립니다 (종료 코드 1). 블록 밖의 글은 바꾸지 않습니다. link도 블록에 같은 규칙을 따릅니다.
-연결된 저장소마다 한 번씩 실행합니다. 글이 옛 판이면 llmw context가 한 줄로 알려 줍니다.
+연결된 저장소마다 한 번씩, 또는 upgrade --all을 한 번 실행합니다. 글이 옛 판이면 llmw context가 한 줄로 알려 줍니다.
 
 upgrade는 훅도 새 판으로 맞춥니다. 새 llmw는 훅을 더하거나(메모리 알림 등) 훅 명령을 바꿀 수
 있는데, link가 써 넣은 설정 파일은 저절로 바뀌지 않습니다. upgrade는 llmw가 넣은 훅 항목만
@@ -95,9 +96,18 @@ upgrade는 훅도 새 판으로 맞춥니다. 새 llmw는 훅을 더하거나(�
 이미 훅이 있는 도구(llmw init --hooks)만입니다. 다른 훅과 설정은 그대로 둡니다. 훅이 옛 판이면
 llmw context가 한 줄로 알려 줍니다. Codex는 바뀐 훅을 /hooks에서 다시 신뢰해야 합니다.
 
+upgrade --all은 연결된 저장소를 모두 돌며 같은 일을 하고, 그 저장소들이 쓰는 위키를 한 번씩
+새로 씁니다. 저장소는 이 컴퓨터의 목록 ~/.config/llmw/repos에서 찾습니다. link와 init이 목록에
+더하고 unlink가 뺍니다. 예전 llmw로 연결한 저장소는 거기서 llmw나 훅이 다음에 돌 때(또는 그
+안에서 upgrade --all을 실행할 때) 들어갑니다. git worktree는 저절로 넣지 않습니다. 없어졌거나
+연결을 끊은 폴더는 목록에서 빼고, 디스크가 연결되지 않은 폴더는 건너뛰고 목록에 남깁니다.
+바뀐 파일은 저장소마다 직접 커밋합니다.
+
 예:
   llmw upgrade --dry-run
   llmw upgrade
+  llmw upgrade --all --dry-run
+  llmw upgrade --all
   llmw upgrade --show
 
 == where
