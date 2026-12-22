@@ -5,8 +5,12 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/jeongmisnu/llmw/internal/wiki"
 )
 
 // newWiki는 init --wiki로 빈 위키를 만들고 프로젝트 aa를 더한다.
@@ -212,5 +216,65 @@ func TestGuide(t *testing.T) {
 	}
 	if code, out, _ := run("guide", "adr"); code != ExitOK || !strings.Contains(out, "## 다시 볼 조건") {
 		t.Fatalf("guide adr: %q", out)
+	}
+}
+
+// 진행 중 문서가 개수로 접혀도 최근에 고친 몇 개는 제목이 보인다.
+func TestContextRecentTitles(t *testing.T) {
+	w := newWiki(t)
+	old := wiki.Now
+	defer func() { wiki.Now = old }()
+	day := func(n int) { wiki.Now = func() time.Time { return time.Date(2026, 1, n, 9, 0, 0, 0, time.UTC) } }
+	W := func(args ...string) string {
+		t.Helper()
+		code, out, errw := run(append([]string{"--wiki", w, "-p", "aa"}, args...)...)
+		if code != ExitOK {
+			t.Fatalf("%v: %d %q %q", args, code, out, errw)
+		}
+		return out
+	}
+	for i := 1; i <= 12; i++ {
+		day(i)
+		W("new", "spec", "s"+pad4(i), "설계 "+strconv.Itoa(i), "--summary", strings.Repeat("요약 문장 ", 10))
+	}
+	W("save", "-m", "처음")
+	// 같은 날 고친 셋: 저장 안 한 것이 먼저, 그다음 나중에 저장한 것
+	day(20)
+	W("set", "SPEC-s0007", "summary=일곱")
+	W("save", "-m", "일곱")
+	W("set", "SPEC-s0002", "summary=둘")
+	W("save", "-m", "둘")
+	W("set", "SPEC-s0009", "summary=아홉")
+
+	section := func(out string) []string {
+		_, rest, ok := strings.Cut(out, "## 진행 중")
+		if !ok {
+			t.Fatalf("진행 중 없음:\n%s", out)
+		}
+		rest, _, _ = strings.Cut(rest, "\n\n")
+		return strings.Split(strings.TrimSpace(rest), "\n")
+	}
+	check := func(out, head string, ids ...string) {
+		t.Helper()
+		got := section(out)
+		if len(got) != len(ids)+1 || !strings.Contains(got[0], head) {
+			t.Fatalf("%q %v 기대:\n%s", head, ids, out)
+		}
+		for i, id := range ids {
+			if !strings.HasPrefix(got[i+1], "- SPEC-"+id+" [") || strings.Contains(got[i+1], "—") {
+				t.Fatalf("%d번째는 %s 제목만이어야 함:\n%s", i+1, id, out)
+			}
+		}
+	}
+	out := W("context", "--budget", "450")
+	check(out, "12개, 최근에 고친 5개만", "s0009", "s0002", "s0007", "s0012", "s0011")
+	if !strings.Contains(out, "진행 중 7") || EstTokens(out) > 450 {
+		t.Fatalf("생략 수·예산(%d):\n%s", EstTokens(out), out)
+	}
+	// 예산이 끝내 모자라도 3개는 남는다
+	check(W("context", "--budget", "1"), "12개, 최근에 고친 3개만", "s0009", "s0002", "s0007")
+	// 예산이 넉넉하면 예전처럼 요약까지 다 보인다
+	if got := section(W("context", "--full")); len(got) != 12 || !strings.Contains(got[0], " — ") {
+		t.Fatalf("--full: %v", got)
 	}
 }

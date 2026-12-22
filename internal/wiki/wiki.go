@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/jeongmisnu/llmw/internal/i18n"
 	"github.com/jeongmisnu/llmw/internal/store"
@@ -37,6 +38,17 @@ type Doc struct {
 	Meta                       Meta
 	Links                      []string // 정렬, 중복 없음
 	Images                     []ImageRef
+}
+
+// LastDate는 문서의 마지막 날짜(YYYY-MM-DD): updated가 있으면 그것, 없으면 date. 날짜 꼴이 아니면 "".
+func (d *Doc) LastDate() string {
+	for _, k := range []string{"updated", "date"} {
+		v := d.Meta.Get(k)
+		if _, err := time.Parse("2006-01-02", v); err == nil {
+			return v
+		}
+	}
+	return ""
 }
 
 // Scope는 공용(common) 또는 프로젝트 하나.
