@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/jeongmisnu/llmw/internal/engine"
 	"github.com/jeongmisnu/llmw/internal/wiki"
@@ -37,7 +39,7 @@ func (Engine) Related(w *wiki.Wiki, q engine.Query) []engine.RelatedHit {
 	if len(docs) == 0 {
 		return nil
 	}
-	has := func(text, t string) bool { return strings.Contains(text, t) || synIn(text, q.Synonyms[t]) }
+	has := func(text, t string) bool { return containsWordStart(text, t) || synIn(text, q.Synonyms[t]) }
 	// 낱말마다 든 문서 수. 절반 넘는 문서에 든 흔한 낱말은 본문에만 있으면 관련을 말해 주지 못해,
 	// 제목·요약·절 제목에 있을 때만 맞은 것으로 친다.
 	n := float64(len(docs))
@@ -125,6 +127,26 @@ func relatedEnough(matched, strong, total int) bool {
 		return matched == 1 && strong == 1
 	}
 	return matched >= 2 && float64(matched) >= 0.6*float64(total)
+}
+
+// containsWordStart는 t가 낱말 첫머리에서 시작하는 자리에 있는지 본다 ("머지"는 "머지했다"에는 맞고 "나머지"에는 안 맞는다).
+// 한국어는 낱말 뒤에 조사·어미가 붙으므로 끝은 보지 않는다.
+func containsWordStart(s, t string) bool {
+	for i := 0; ; {
+		j := strings.Index(s[i:], t)
+		if j < 0 {
+			return false
+		}
+		a := i + j
+		if a == 0 {
+			return true
+		}
+		r, _ := utf8.DecodeLastRuneInString(s[:a])
+		if !unicode.IsLetter(r) && !unicode.IsDigit(r) {
+			return true
+		}
+		i = a + 1
+	}
 }
 
 // splitHeadings는 머리말 뒤 본문을 절 제목들과 나머지 줄로 나눈다 (소문자).

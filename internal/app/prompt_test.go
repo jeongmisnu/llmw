@@ -61,10 +61,10 @@ func TestPromptHook(t *testing.T) {
 func TestPromptTerms(t *testing.T) {
 	for in, want := range map[string][]string{
 		"회의실은 어떻게 예약해줘?":       {"회의실", "예약"},
-		"머지해줘":                 {"머지"},
+		"머지해줘":                 nil,
 		"고마워 좋아":               nil,
 		"ADR-0003 다시 봐 줘":      {"adr-0003"},
-		"please fix the login": {"fix", "login"},
+		"please fix the login": {"login"},
 	} {
 		if got := promptTerms(in); !reflect.DeepEqual(got, want) {
 			t.Errorf("promptTerms(%q) = %q, want %q", in, got, want)

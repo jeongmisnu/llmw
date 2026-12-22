@@ -215,7 +215,8 @@ func stripKoreanEnding(t string) string {
 	return t
 }
 
-// promptStop은 무엇을 묻든 나오는 말 (대화·요청 말투). 관련을 말해 주지 못해 뺀다.
+// promptStop은 무엇을 묻든 나오는 말 (대화·요청 말투)과 작업 지시 말("머지해줘", "테스트 돌려 봐").
+// 관련을 말해 주지 못해 뺀다. 작업 지시 말도 다른 낱말과 함께면 그 낱말로 찾는다.
 var promptStop = map[string]bool{}
 
 func init() {
@@ -227,6 +228,8 @@ func init() {
 우리 저희 너희 그냥 정말 진짜 너무 아주 많이 조금 거의 모두 전부 다른
 있어 없어 있는 없는 있나 없나 있을까 됩니다 그래 그래요 좋아 좋네 고마워 감사 알았어 알겠어 맞아 아니 응 네
 수 것 거 게 걸 건 데 때 중 등 및 좀 한번 방법 부분 정도 기능 가능 내용 관련 문제 경우 사용
+머지 커밋 푸시 리베이스 빌드 테스트 돌려 돌리 실행 고쳐 고치 수정 확인 진행 올려 리뷰 정리 계속해
+merge commit push rebase build test tests run fix check review
 the and for are but not you your with this that what when where which who why how can could would should
 please let lets make does did have has was were will just also into from about then than them they our its
 `) {
