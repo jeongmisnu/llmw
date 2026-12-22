@@ -53,6 +53,13 @@ func fakeLLMW(t *testing.T, dir, name string) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if runtime.GOOS != "windows" {
+		// 나란히 도는 테스트가 막 쓴 실행 파일을 돌리면 "text file busy"가 날 수 있어, 쓰지 않고 잇는다.
+		// Windows는 실행 중인 파일의 링크를 지우지 못하므로 복사한다.
+		if os.MkdirAll(dir, 0o755) == nil && os.Link(self, filepath.Join(dir, name)) == nil {
+			return
+		}
+	}
 	src, err := os.Open(self)
 	if err != nil {
 		t.Fatal(err)
@@ -132,6 +139,7 @@ func TestHookCommandsInShells(t *testing.T) {
 			for _, k := range hookKinds {
 				name := sh.name + "/" + tg.agent + "/" + k.name
 				t.Run(name, func(t *testing.T) {
+					t.Parallel() // Windows는 셸 하나 띄우는 데 몇 초라, 훅이 늘면 차례로는 10분 제한을 넘는다
 					tmp := t.TempDir()
 					home := filepath.Join(tmp, "home")
 					repo := filepath.Join(tmp, "code", "my app") // 빈칸 있는 경로
