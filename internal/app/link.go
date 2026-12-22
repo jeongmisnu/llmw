@@ -71,7 +71,7 @@ func targetFor(agent string) *hookTarget {
 	return nil
 }
 
-// hookKind는 llmw가 넣는 훅 하나: 세션 시작 맥락(context), 문서별 스킬 알림(skill), 메모리 파일 쓰기 알림(memory, memory.go).
+// hookKind는 llmw가 넣는 훅 하나: 세션 시작 맥락(context), 문서별 스킬 알림(skill), 메모리 파일 쓰기 알림(memory, memory.go), 저장할 것 후보 모으기(keep, keep.go).
 type hookKind struct {
 	marker string                    // 우리 훅인지 알아보는 명령 조각
 	name   string                    // Gemini 훅 이름
@@ -115,7 +115,7 @@ var (
 		},
 		args: func(hookTarget) string { return "skill --hook" },
 	}
-	hookKinds = []hookKind{sessionHook, skillHook, memoryHook}
+	hookKinds = []hookKind{sessionHook, skillHook, memoryHook, keepHook}
 )
 
 // HookCommand는 훅 명령. 위키 저장소 안이면 그 저장소의 cli/bin/llmw, 코드 저장소면 PATH의 llmw → 위키 클론 순서로 찾고,
