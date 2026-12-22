@@ -2261,8 +2261,8 @@ msgstr "%s: 사전을 읽을 수 없음: %v"
 msgid "dict (%s): %s = %s. Run llmw save to keep it\n"
 msgstr "사전 (%s): %s = %s. 남기려면 llmw save\n"
 
-msgid "dict [<word>] | dict add <word> <same word>... [--item ID]..."
-msgstr "dict [<낱말>] | dict add <낱말> <같은 말>... [--item ID]..."
+msgid "dict [<word>] | dict candidates | dict add <word> <same word>... [--item ID]..."
+msgstr "dict [<낱말>] | dict candidates | dict add <낱말> <같은 말>... [--item ID]..."
 
 msgid "dict: already there, nothing changed"
 msgstr "사전: 이미 있어 바꾼 것 없음"
@@ -2428,3 +2428,87 @@ msgstr "허락을 기다리는 변경 %d개"
 
 msgid "Only you can allow it, in your own terminal (the viewer cannot, so a program on this computer cannot either)."
 msgstr "허락은 사용자 터미널에서만 됩니다 (뷰어로는 안 되므로 이 컴퓨터의 다른 프로그램도 못 합니다)."
+
+msgid "usage: llmw dict candidates"
+msgstr "사용법: llmw dict candidates"
+
+msgid "no dictionary candidates"
+msgstr "사전 후보가 없습니다"
+
+msgid " (found with: %s)"
+msgstr " (찾아낸 말: %s)"
+
+msgid "The user adds or discards them in the viewer: llmw serve --open, then /dict"
+msgstr "더하고 버리는 건 사용자가 뷰어에서 합니다: llmw serve --open 뒤 /dict"
+
+msgid "This viewer is open to other computers, so it cannot change the dictionary. Open it on this computer only."
+msgstr "다른 컴퓨터에도 열린 뷰어라 사전을 바꿀 수 없어요. 이 컴퓨터에서만 열어 주세요."
+
+msgid "This wiki was written by a newer llmw. Update llmw to change the dictionary."
+msgstr "더 새로운 llmw가 쓴 위키예요. 사전을 바꾸려면 llmw를 업데이트하세요."
+
+msgid "That candidate is no longer there. The list below is up to date."
+msgstr "그 후보는 이제 없어요. 아래 목록이 최신이에요."
+
+msgid "The dictionary file was edited outside llmw, so nothing was added. Ask AI to run llmw check."
+msgstr "사전 파일을 llmw 밖에서 고친 흔적이 있어 더하지 않았어요. AI에게 llmw check를 돌려 달라고 하세요."
+
+msgid "Another llmw is writing to this wiki. Try again in a moment."
+msgstr "다른 llmw가 이 위키에 쓰고 있어요. 잠시 뒤 다시 해 주세요."
+
+msgid "search dictionary"
+msgstr "검색 사전"
+
+msgid "%d search dictionary candidate(s) to look at"
+msgstr "확인할 검색 사전 후보 %d개"
+
+msgid "Words that should find the same documents. AI searches use them; documents are not changed."
+msgstr "다른 말로 찾아도 같은 문서가 나오게 하는 말 모음이에요. AI가 검색할 때 쓰고, 문서는 바뀌지 않아요."
+
+msgid "Added \"%s\". It is kept in the save history at the next llmw save."
+msgstr "사전에 더했어요: %s. 다음 llmw save 때 저장 기록에 남아요."
+
+msgid "Discarded \"%s\". It will not be suggested for this document again."
+msgstr "버렸어요: %s. 이 문서의 후보로 다시 나오지 않아요."
+
+msgid "candidates"
+msgstr "후보"
+
+msgid "A search missed, and then this document was opened. Add the ones that mean the same thing."
+msgstr "검색이 빗나간 뒤 이 문서를 열었어요. 같은 뜻인 것만 더하세요."
+
+msgid "%d time(s)"
+msgstr "%d번"
+
+msgid "found with: %s"
+msgstr "찾아낸 말: %s"
+
+msgid "how to add it"
+msgstr "더하는 방법"
+
+msgid "find this document"
+msgstr "이 문서를 찾기"
+
+msgid "same as \"%s\""
+msgstr "\"%s\"와(과) 같은 말로"
+
+msgid "add"
+msgstr "더하기"
+
+msgid "discard"
+msgstr "버리기"
+
+msgid "Nothing to look at now. Candidates gather while AI searches."
+msgstr "지금은 확인할 것이 없어요. AI가 검색하는 동안 후보가 모여요."
+
+msgid "in the dictionary"
+msgstr "지금 사전"
+
+msgid "word in documents"
+msgstr "문서에 쓴 말"
+
+msgid "same words"
+msgstr "같은 말"
+
+msgid "points to"
+msgstr "가리키는 곳"

@@ -1,5 +1,5 @@
 // Package viewer는 사용자가 위키를 브라우저로 읽는 읽기 전용 웹 뷰어다 (ADR-0009).
-// GET·HEAD만 받고, 위키 파일을 바꾸는 코드는 없다. 요청마다 위키를 다시 읽어 최신 내용을 보여준다.
+// 위키 문서를 바꾸는 코드는 없다. 쓰는 곳은 테마 설정(themepage.go)과 검색 사전 후보 확인(dictpage.go) 둘뿐이다. 요청마다 위키를 다시 읽어 최신 내용을 보여준다.
 package viewer
 
 import (
@@ -18,6 +18,7 @@ import (
 	"strings"
 
 	"github.com/jeongmisnu/llmw/internal/i18n"
+	"github.com/jeongmisnu/llmw/internal/learn"
 	"github.com/jeongmisnu/llmw/internal/store"
 	"github.com/jeongmisnu/llmw/internal/wiki"
 )
@@ -62,6 +63,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /graph", s.graphPage)
 	mux.HandleFunc("GET /theme", s.themePage)
 	mux.HandleFunc("POST /theme", s.saveTheme)
+	mux.HandleFunc("GET /dict", s.dictPage)
+	mux.HandleFunc("POST /dict", s.saveDict)
 	mux.HandleFunc("GET /raw/{path...}", s.raw)
 	mux.HandleFunc("GET /history", s.history)
 	mux.HandleFunc("GET /history/{n}", s.save)
@@ -71,7 +74,8 @@ func (s *Server) Handler() http.Handler {
 }
 
 // readOnly는 GET·HEAD 외의 요청을 막고 보안 헤더를 붙인다. 스크립트는 내장 파일만 있다.
-// 예외는 POST /theme 하나: 사용자 설정 파일의 theme 줄만 쓰고 위키는 바꾸지 않는다 (themepage.go).
+// 예외는 둘: POST /theme은 사용자 설정 파일의 theme 줄만 쓰고 (themepage.go),
+// POST /dict는 모인 후보를 검색 사전에 더하거나 버린다 (dictpage.go). 위키 문서는 어느 쪽도 바꾸지 않는다.
 func readOnly(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
@@ -79,7 +83,7 @@ func readOnly(next http.Handler) http.Handler {
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "same-origin") // no-referrer면 브라우저가 폼 POST의 Origin을 "null"로 보내 테마 저장이 거부된다
 		h.Set("Cache-Control", "no-store")
-		if r.Method != http.MethodGet && r.Method != http.MethodHead && !(r.Method == http.MethodPost && r.URL.Path == "/theme") {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead && !(r.Method == http.MethodPost && (r.URL.Path == "/theme" || r.URL.Path == "/dict")) {
 			h.Set("Allow", "GET, HEAD")
 			http.Error(w, T("read-only viewer: only AI changes the wiki, through llmw"), http.StatusMethodNotAllowed)
 			return
@@ -224,6 +228,7 @@ type scopeView struct {
 	Attention                   []group       // common일 때만: 모든 범위의 열린 질문과 초안·제안 (사용자가 판단할 것)
 	Recent                      []docRow      // 최근 바뀐 문서
 	Stats                       []stat
+	DictCandidates              int // common일 때만: 확인을 기다리는 검색 사전 후보
 }
 
 // stat은 첫 화면 숫자 한 칸.
@@ -399,6 +404,7 @@ func (s *Server) showScope(w http.ResponseWriter, key string) {
 		}
 		v.Attention = clip(attention(wk), wiki.Common)
 		v.Recent = recent(all, wiki.Common, 8)
+		v.DictCandidates = len(learn.Candidates(wk))
 		v.Stats = []stat{
 			{Label: T("open questions"), N: v.Attention[0].Total, Href: "#attention", Class: "st-open"},
 			{Label: T("in progress"), N: v.Attention[1].Total, Href: "#attention", Class: "st-draft"},

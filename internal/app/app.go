@@ -50,6 +50,7 @@ type Env struct {
 	Err    io.Writer
 	Global Global
 	wrote  map[string]bool // writeIfChanged가 이미 알린 파일 (같은 파일을 두 번 알리지 않음)
+	replay bool            // savings가 재려고 되풀이하는 검색: 사전 후보로 모으지 않는다
 	lock   *wikiLock       // 쓰는 명령이면 open이 위키 쓰기 잠금을 잡는다 (SPEC-llmw-concurrency)
 	files  *fileLog        // 있으면 쓰는 파일을 알리지 않고 여기에 모은다 (init 미리 보기·요약)
 }

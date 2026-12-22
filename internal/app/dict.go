@@ -13,7 +13,7 @@ import (
 // 검색 사전 (위키 SPEC-search-dictionary): 범위마다 <범위 폴더>/.llmw/dict.json, llmw만 읽고 쓴다.
 
 func init() {
-	register(command{name: "dict", usage: "dict [<word>] | dict add <word> <same word>... [--item ID]...", summary: "the search dictionary: same words that find also searches for", v1: true, run: cmdDict})
+	register(command{name: "dict", usage: "dict [<word>] | dict candidates | dict add <word> <same word>... [--item ID]...", summary: "the search dictionary: same words that find also searches for", v1: true, run: cmdDict})
 }
 
 // dictOff는 사전 없이 찾기 (켬/끔 비교 측정용). LLMW_DICT_OFF=1.
@@ -62,6 +62,9 @@ func dictWarnings(w *wiki.Wiki) []string {
 func cmdDict(e *Env) int {
 	if len(e.Args) > 0 && e.Args[0] == "add" {
 		return cmdDictAdd(e)
+	}
+	if len(e.Args) > 0 && e.Args[0] == "candidates" {
+		return cmdDictCandidates(e)
 	}
 	fs := newFlags(e, "dict")
 	args, err := parse(fs, e.Args)

@@ -54,6 +54,7 @@ type rLine struct {
 
 type rDoc struct {
 	d     *wiki.Doc
+	ref   string // 범위:ID (사전이 문서를 가리킬 때)
 	text  string // ID·제목 (기본 방식과 같다)
 	meta  string // ID·제목·요약 (title 방식)
 	stale bool   // 대체·폐기 문서
@@ -103,7 +104,7 @@ func rankedLines(docs []rDoc, lines []rLine, q engine.Query, alias map[string][]
 			case tf[i] > 0:
 				inLine++
 				covered++
-			case strings.Contains(dc.text, t) || synIn(dc.text, q.Synonyms[t]):
+			case strings.Contains(dc.text, t) || synIn(dc.text, q.Synonyms[t]) || synDoc(dc.ref, q.Synonyms[t]):
 				covered++
 			case o[RankHeading] && (strings.Contains(l.chain, t) || synIn(l.chain, q.Synonyms[t])):
 				covered++
@@ -315,6 +316,7 @@ func staleHeading(chain string) bool {
 func newRDoc(d *wiki.Doc) rDoc {
 	return rDoc{
 		d:     d,
+		ref:   docRef(d),
 		text:  strings.ToLower(d.ID + " " + d.Title),
 		meta:  strings.ToLower(d.ID + " " + d.Title + " " + d.Summary),
 		stale: d.Status == "superseded" || d.Status == "deprecated",

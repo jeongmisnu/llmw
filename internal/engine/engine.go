@@ -18,6 +18,7 @@ type Query struct {
 	Kind   string        // 폴더 이름 (decisions, specs, ...). 비면 모두
 	Status string        // 비면 모두
 	// Synonyms는 앞단이 범위 사전에서 읽은 같은 말 (SPEC-search-dictionary). 낱말 → 넓혀 찾을 말.
+	// `범위:ID`(소문자)는 그 문서 자체를 가리킨다: 그 문서의 ID·제목에 낱말이 있는 것과 같다.
 	// `*`로 끝나는 말은 항목 ID 앞부분 맞추기 (power.* → power.fire). 엔진은 낱말 대신 이 말 중 하나가 있어도 맞은 것으로 본다.
 	Synonyms map[string][]string
 	// Rank는 시험 중인 순위 방식 (쉼표로 여럿: mix, heading, near, title, state). 비면 기본 방식.

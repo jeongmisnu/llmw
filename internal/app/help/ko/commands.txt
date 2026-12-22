@@ -182,8 +182,9 @@ llmw serve — 브라우저로 위키 보기 (읽기 전용)
   --theme <프리셋>    이번 실행에만 테마 써 보기: default, paper, contrast, compact
 
 볼 수 있는 것: 프로젝트·상태별 문서 목록, 문서 본문과 연결된 문서, 연결 그래프(/graph),
-여러 낱말 검색. 고치는 기능은 없습니다. 쓰기는 AI가 llmw로 해야 머리말, INDEX,
+여러 낱말 검색. 문서를 고치는 기능은 없습니다. 쓰기는 AI가 llmw로 해야 머리말, INDEX,
 수정 이력이 어긋나지 않습니다.
+검색 사전 화면(/dict)에서는 빗나간 검색에서 모은 말을 더하거나 버립니다.
 인증이 없으므로 127.0.0.1 밖으로 열지 마세요. 종료는 Ctrl+C.
 
 테마: 사용자 설정(~/.config/llmw/config)이나 위키 .llmw/config에 `theme` 줄을 넣습니다.
@@ -274,6 +275,7 @@ llmw dict — 검색 사전
 
 사용법:
   llmw dict [<낱말>]
+  llmw dict candidates
   llmw dict add <낱말> <같은 말>... [--item ID]...
 
 옵션:
@@ -285,6 +287,11 @@ find는 현재 프로젝트와 공용 사전의 같은 말도 함께 찾습니�
 검색이 빗나갔다가 다른 말로 찾았으면 처음 쓴 말을 더하세요:
   llmw dict add <문서에 쓴 말> "<처음 찾은 말>"
 그다음 llmw save.
+
+후보는 저절로 모입니다: find가 빗나간 바로 뒤에 문서를 열면 빗나간 낱말과 그 문서를 짝짓습니다.
+사용자가 뷰어(llmw serve의 /dict)에서 더하기 전에는 사전에 들어가지 않습니다.
+llmw dict candidates는 기다리는 후보를 보여줍니다. 후보는 이 컴퓨터의 .llmw/dict-learn.log에만
+있습니다. LLMW_DICT_LEARN=0이면 모으지 않습니다.
 
 예:
   llmw dict

@@ -1,7 +1,7 @@
 package viewer
 
 // 테마 화면 (/theme): 지금 테마를 보여 주고, 고른 것을 사용자 설정 파일에 저장한다 (ADR-0017, ADR-0020).
-// 뷰어에서 쓰기가 되는 곳은 여기 하나다. 위키 파일은 바꾸지 않고, theme 줄만 쓴다.
+// 위키 파일은 바꾸지 않고, theme 줄만 쓴다.
 // 지킬 것: POST만, 이 컴퓨터(127.0.0.1·localhost·::1)에서 띄운 뷰어만, Host·Origin 확인, 띄울 때 만든 토큰.
 
 import (
@@ -161,22 +161,30 @@ func sameMachine(r *http.Request) bool {
 	return r.Header.Get("Origin") == "http://"+r.Host
 }
 
+// ownForm은 이 뷰어 화면이 보낸 폼인지 보고 읽는다. 아니면 거부를 답하고 false.
+func (s *Server) ownForm(w http.ResponseWriter, r *http.Request) bool {
+	if !sameMachine(r) {
+		http.Error(w, T("refused: the request did not come from this viewer"), http.StatusForbidden)
+		return false
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 8<<10)
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return false
+	}
+	if subtle.ConstantTimeCompare([]byte(r.PostForm.Get("token")), []byte(s.token)) != 1 {
+		http.Error(w, T("refused: the page is out of date, reload it and try again"), http.StatusForbidden)
+		return false
+	}
+	return true
+}
+
 func (s *Server) saveTheme(w http.ResponseWriter, r *http.Request) {
 	if ok, why := s.canSave(); !ok {
 		http.Error(w, why, http.StatusForbidden)
 		return
 	}
-	if !sameMachine(r) {
-		http.Error(w, T("refused: the request did not come from this viewer"), http.StatusForbidden)
-		return
-	}
-	r.Body = http.MaxBytesReader(w, r.Body, 8<<10)
-	if err := r.ParseForm(); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	if subtle.ConstantTimeCompare([]byte(r.PostForm.Get("token")), []byte(s.token)) != 1 {
-		http.Error(w, T("refused: the page is out of date, reload it and try again"), http.StatusForbidden)
+	if !s.ownForm(w, r) {
 		return
 	}
 	change := map[string]string{

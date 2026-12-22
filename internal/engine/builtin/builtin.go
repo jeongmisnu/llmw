@@ -26,7 +26,7 @@ func (Engine) Meta(w *wiki.Wiki, q engine.Query) []*wiki.Doc {
 	var out []*wiki.Doc
 	for _, s := range q.Scopes {
 		for _, d := range s.Docs {
-			if matchAll(d.ID+" "+d.Title+" "+d.Summary, q.Terms, q.Synonyms) {
+			if matchAll(d.ID+" "+d.Title+" "+d.Summary, docRef(d), q.Terms, q.Synonyms) {
 				out = append(out, d)
 			}
 		}
@@ -34,14 +34,27 @@ func (Engine) Meta(w *wiki.Wiki, q engine.Query) []*wiki.Doc {
 	return out
 }
 
-func matchAll(text string, terms []string, syn map[string][]string) bool {
+func matchAll(text, ref string, terms []string, syn map[string][]string) bool {
 	low := strings.ToLower(text)
 	for _, t := range terms {
-		if !strings.Contains(low, t) && !synIn(low, syn[t]) {
+		if !strings.Contains(low, t) && !synIn(low, syn[t]) && !synDoc(ref, syn[t]) {
 			return false
 		}
 	}
 	return true
+}
+
+// docRef는 사전이 문서 하나를 가리킬 때 쓰는 표기 (소문자 "범위:ID").
+func docRef(d *wiki.Doc) string { return strings.ToLower(d.Scope + ":" + d.ID) }
+
+// synDoc은 같은 말 중 하나가 이 문서 자체를 가리키는지.
+func synDoc(ref string, syn []string) bool {
+	for _, x := range syn {
+		if x == ref {
+			return true
+		}
+	}
+	return false
 }
 
 // synIn은 같은 말 중 하나가 s에 있는지 본다. `*`로 끝나면 항목 ID 앞부분 맞추기.
@@ -130,7 +143,7 @@ func (Engine) Lines(w *wiki.Wiki, q engine.Query) (map[string][]string, []engine
 			if line == "" {
 				continue
 			}
-			score := matchTerms(line, docText, q.Terms, alias, q.Synonyms)
+			score := matchTerms(line, docText, docRef(d), q.Terms, alias, q.Synonyms)
 			if score == 0 {
 				continue
 			}
@@ -183,7 +196,7 @@ func itemAliases(lines [][]string, terms []string) map[string][]string {
 // matchTerms는 줄에 검색어가 모두 있는지 본다. 검색어 대신 그 항목 ID가 있어도 되고,
 // 문서 ID·제목에 든 검색어는 줄에 없어도 된다 (예: "날씨 시간" → 제목이 날씨인 문서의 "시간" 줄). 단 줄 자체에 하나는 있어야 한다.
 // 돌려주는 값은 줄 안에서 맞은 검색어 수 (0 = 안 맞음).
-func matchTerms(line, docText string, terms []string, alias, syn map[string][]string) int {
+func matchTerms(line, docText, ref string, terms []string, alias, syn map[string][]string) int {
 	low := strings.ToLower(line)
 	inLine := 0
 	for _, t := range terms {
@@ -202,7 +215,7 @@ func matchTerms(line, docText string, terms []string, alias, syn map[string][]st
 			inLine++
 			continue
 		}
-		if !strings.Contains(docText, t) && !synIn(docText, syn[t]) {
+		if !strings.Contains(docText, t) && !synIn(docText, syn[t]) && !synDoc(ref, syn[t]) {
 			return 0
 		}
 	}

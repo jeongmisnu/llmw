@@ -99,7 +99,7 @@ func cmdSavings(e *Env) int {
 		c := lookup(args[0])
 		g := e.Global
 		g.NoColor = true
-		c.run(&Env{Args: args[1:], Out: &out, Err: io.Discard, Global: g})
+		c.run(&Env{Args: args[1:], Out: &out, Err: io.Discard, Global: g, replay: true})
 		return out.String()
 	}
 	p := e.paint(e.Out)
