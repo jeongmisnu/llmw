@@ -5,8 +5,6 @@ import (
 	"fmt"
 	"os"
 	"strings"
-	"unicode"
-	"unicode/utf8"
 
 	"github.com/jeongmisnu/llmw/internal/dict"
 	"github.com/jeongmisnu/llmw/internal/wiki"
@@ -177,39 +175,13 @@ func cmdDictAdd(e *Env) int {
 	return ExitOK
 }
 
-// dictSameMax: 한 용어의 같은 말 수 상한 (규칙 6). 넘으면 용어를 나눠야 한다.
-const dictSameMax = 8
-
-// dictRuleProblems는 같은 말이 사전 작성 규칙 4·6번에 걸리는지 본다 (위키 SPEC-dict-rules).
-// 한 글자 말, 작업 지시·말투 낱말, 범위 문서 절반 넘게 나오는 흔한 말, 같은 말 8개 넘음.
+// dictRuleProblems는 같은 말이 사전 작성 규칙에 걸리는지 보고 사용자에게 보일 글로 돌려준다 (dict.Check).
 func dictRuleProblems(w *wiki.Wiki, scopes []*wiki.Scope, f *dict.File, term string, same []string) []string {
-	var out []string
 	var texts []string
 	for _, sc := range scopes {
 		for _, d := range sc.Docs {
 			if b, err := w.Body(d); err == nil {
 				texts = append(texts, strings.ToLower(d.Title+" "+d.Summary+"\n"+b))
-			}
-		}
-	}
-	for _, s := range same {
-		low := strings.ToLower(strings.TrimSpace(s))
-		switch {
-		case low == "":
-			continue
-		case utf8.RuneCountInString(low) < 2:
-			out = append(out, fmt.Sprintf(T("\"%s\" is one letter: it matches almost anything"), s))
-		case promptStop[low] || promptStop[stripKoreanEnding(low)]:
-			out = append(out, fmt.Sprintf(T("\"%s\" is a work or talk word (like merge, test, how): it says nothing about a plan"), s))
-		default:
-			n := 0
-			for _, t := range texts {
-				if wordStartIn(t, low) {
-					n++
-				}
-			}
-			if len(texts) >= 4 && n*2 > len(texts) {
-				out = append(out, fmt.Sprintf(T("\"%s\" is in %d of %d documents: too common to point to one plan"), s, n, len(texts)))
 			}
 		}
 	}
@@ -219,29 +191,20 @@ func dictRuleProblems(w *wiki.Wiki, scopes []*wiki.Scope, f *dict.File, term str
 			have = len(wd.Same)
 		}
 	}
-	if have+len(same) > dictSameMax {
-		out = append(out, fmt.Sprintf(T("\"%s\" would have more than %d same words: split it into narrower terms"), term, dictSameMax))
+	var out []string
+	for _, p := range dict.Check(texts, term, have, same) {
+		switch p.Kind {
+		case dict.ProblemShort:
+			out = append(out, fmt.Sprintf(T("\"%s\" is one letter: it matches almost anything"), p.Word))
+		case dict.ProblemStop:
+			out = append(out, fmt.Sprintf(T("\"%s\" is a work or talk word (like merge, test, how): it says nothing about a plan"), p.Word))
+		case dict.ProblemCommon:
+			out = append(out, fmt.Sprintf(T("\"%s\" is in %d of %d documents: too common to point to one plan"), p.Word, p.N, p.Total))
+		case dict.ProblemMany:
+			out = append(out, fmt.Sprintf(T("\"%s\" would have more than %d same words: split it into narrower terms"), p.Word, dict.SameMax))
+		}
 	}
 	return out
-}
-
-// wordStartIn은 t가 낱말 첫머리에서 시작하는 자리에 있는지 ("머지"는 "나머지"에 없다).
-func wordStartIn(s, t string) bool {
-	for i := 0; ; {
-		j := strings.Index(s[i:], t)
-		if j < 0 {
-			return false
-		}
-		a := i + j
-		if a == 0 {
-			return true
-		}
-		r, _ := utf8.DecodeLastRuneInString(s[:a])
-		if !unicode.IsLetter(r) && !unicode.IsDigit(r) {
-			return true
-		}
-		i = a + 1
-	}
 }
 
 type multiFlag []string
