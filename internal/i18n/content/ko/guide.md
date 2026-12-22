@@ -4,7 +4,7 @@
 
 ## 읽기 (적게 읽는다)
 - `llmw context` 세션 시작 맥락. 훅이 이미 넣었으면 다시 부르지 않는다
-- `llmw find <말>` ID·제목·요약 검색 → `llmw show <ID>` 머리말+TL;DR (`--full`은 꼭 필요할 때만)
+- `llmw find <말>` ID·제목·요약 검색 → `llmw show <ID>` 머리말+TL;DR (`--full`은 필요할 때만). 같은 말 사전: `llmw guide dict`
 - `llmw ls` 범위 INDEX · `llmw status` 손볼 것 · `llmw log [<ID>]` 결정 이력·대체 계보 · 폴더를 통째로 읽지 않는다
 - `(skill: X)`가 붙은 문서(머리말 `skill: <ID>`, ID는 PROJECT.md에 `skill.<ID>`로 등록): 자세히 읽거나 고치기 전에 스킬 X를 불러온다. ID 목록은 `llmw skill`
 
@@ -20,7 +20,7 @@ EOF
 - `llmw set <ID> confirmed` 사용자가 정했을 때만. `llmw set <ID> summary="..." decided_by+=ADR-0010` 머리말 키=값, 목록에 더하기
 - `llmw supersede <옛ADR> <새ADR> --approved "사용자 말"` · `llmw answer <Q> <ADR>`
 - `llmw fix <ID> "옛 글" "새 글" --note 이유` 본문 일부 바꾸기 (옛 글은 문서에 정확히 한 번)
-- `llmw save`는 위키를 저장한다: check→INDEX→바뀐 문서를 위키 폴더의 `.llmw/saves`에 기록. 위키를 git으로 커밋·푸시하거나 어디에도 올리지 않는다. 코드 저장소는 건드리지 않는다. 오류(깨진 링크·필수 필드·이력 없는 변경)면 멈춘다. 작성 규칙 경고(`llmw check`)는 멈추지 않지만 고친다
+- `llmw save`는 위키를 저장한다: check→INDEX→바뀐 문서를 `.llmw/saves`에 기록. 위키를 git으로 커밋·푸시하거나 어디에도 올리지 않는다. 코드 저장소는 건드리지 않는다. 오류(깨진 링크·필수 필드·이력 없는 변경)면 멈춘다. 작성 규칙 경고(`llmw check`)는 멈추지 않지만 고친다
 - 범위 옮기기: `mv` 말고 허락 후 `llmw move <ID> --to <키> --approved "원문"`
 - 합친 뒤 중복 ID면 `llmw renumber <ID> [--refs 새 번호를 뜻한 문서]`
 

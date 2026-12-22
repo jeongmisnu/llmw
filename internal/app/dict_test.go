@@ -61,3 +61,35 @@ func TestDictionaryFindAndSave(t *testing.T) {
 		t.Fatalf("손으로 고친 사전: %d %q", code, errw)
 	}
 }
+
+// 사전 작성 규칙 (위키 SPEC-dict-rules): 한 글자·작업 지시 말·흔한 말·같은 말 8개 넘음은 경고하고 넣지 않는다.
+// --force면 넣는다. 넣은 뒤 그 같은 말로 1위인 문서를 보여 준다.
+func TestDictAddRules(t *testing.T) {
+	w := filepath.Join(t.TempDir(), "w")
+	copyTree(t, filepath.Join("testdata", "bench", "wiki"), w)
+	for _, c := range []struct{ same, want string }{
+		{"방", "한 글자"},
+		{"머지", "작업 지시"},
+		{"테스트해", "작업 지시"},
+		{"결재", "너무 흔합니다"},
+	} {
+		code, out, errw := run("--wiki", w, "-p", "sign", "dict", "add", "전결", c.same)
+		if code != ExitFail || !strings.Contains(errw, c.want) || !strings.Contains(errw, "--force") || strings.Contains(out, "사전 (") {
+			t.Errorf("%s: %d %q %q", c.same, code, out, errw)
+		}
+	}
+	if code, out, errw := run("--wiki", w, "-p", "sign", "dict", "add", "전결", "결재", "--force"); code != ExitOK || !strings.Contains(out, "전결 = 결재") {
+		t.Fatalf("--force: %d %q %q", code, out, errw)
+	}
+	// 같은 말 8개 넘음
+	if code, _, errw := run("--wiki", w, "-p", "sign", "dict", "add", "상신", "가가", "나나", "다다", "라라", "마마", "바바", "사사", "아아", "자자"); code != ExitFail || !strings.Contains(errw, "8개를 넘습니다") {
+		t.Fatalf("8개 넘음: %d %q", code, errw)
+	}
+	// 넣은 뒤 확인: 그 같은 말로 1위 문서
+	if code, out, errw := run("--wiki", w, "-p", "cal", "dict", "add", "노쇼", "안 나타남"); code != ExitOK || !strings.Contains(out, "확인:") {
+		t.Fatalf("확인 줄: %d %q %q", code, out, errw)
+	}
+	if _, out, _ := run("--wiki", w, "-p", "cal", "dict", "add", "체크인", "출석"); !strings.Contains(out, "1위로 나옵니다") && !strings.Contains(out, "건네는 문서가 없습니다") {
+		t.Fatalf("확인 줄: %q", out)
+	}
+}
