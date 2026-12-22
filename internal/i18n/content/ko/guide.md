@@ -4,7 +4,7 @@
 
 ## 읽기 (적게 읽는다)
 - `llmw context` 세션 시작 맥락. 훅이 이미 넣었으면 다시 부르지 않는다
-- `llmw find <말>` ID·제목·요약 검색 → `llmw show <ID>` 머리말+TL;DR (`--full`은 필요할 때만). 같은 말 사전: `llmw guide dict`
+- `llmw find <말>` ID·제목·요약 검색 → `llmw show <ID>` 머리말+TL;DR (`--full`은 필요할 때만). 사전: `llmw guide dict`
 - `llmw ls` 범위 INDEX · `llmw status` 손볼 것 · `llmw log [<ID>]` 결정 이력·대체 계보 · 폴더를 통째로 읽지 않는다
 - `(skill: X)`가 붙은 문서(머리말 `skill: <ID>`, ID는 PROJECT.md에 `skill.<ID>`로 등록): 자세히 읽거나 고치기 전에 스킬 X를 불러온다. ID 목록은 `llmw skill`
 
@@ -15,7 +15,7 @@ llmw new adr "결정 한 문장" --summary "한 줄" --body - <<'EOF'
 ...
 EOF
 ```
-- AI 메모리 대신 빠른 기록: `llmw note "제목" "본문"` → 초안 ADR (`--q`·`--log`)
+- AI 메모리 대신 빠른 기록: `llmw note "제목" "본문"` → 초안 ADR (`--q`·`--log`), 후보 `llmw keep`
 - 종류: `adr` `q` `log` (번호 자동), `spec|plan <이름> "제목"`. 섹션 목록: `llmw guide <종류>`
 - `llmw set <ID> confirmed` 사용자가 정했을 때만. `llmw set <ID> summary="..." decided_by+=ADR-0010` 머리말 키=값, 목록에 더하기
 - `llmw supersede <옛ADR> <새ADR> --approved "사용자 말"` · `llmw answer <Q> <ADR>`

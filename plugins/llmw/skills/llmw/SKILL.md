@@ -10,7 +10,7 @@ Scope: `-p <key>` (default: `.llmw-link` or the current folder, otherwise common
 
 ## Reading (read little)
 - `llmw context` session start context. Skip it if a hook already injected it
-- `llmw find <words>` search IDs, titles, summaries → `llmw show <ID>` front matter + TL;DR (`--full` only when needed). Same-word dictionary: `llmw guide dict`
+- `llmw find <words>` search IDs, titles, summaries → `llmw show <ID>` front matter + TL;DR (`--full` only when needed). Dictionary: `llmw guide dict`
 - `llmw ls` scope INDEX · `llmw status` things to fix · `llmw log [<ID>]` decision history, lineage · never read whole folders
 - A document marked `(skill: X)` (front matter `skill: <ID>`, IDs registered as `skill.<ID>` in PROJECT.md): load skill X before reading it in depth or changing it. `llmw skill` lists the IDs
 
@@ -21,7 +21,7 @@ llmw new adr "Decision in one sentence" --summary "one line" --body - <<'EOF'
 ...
 EOF
 ```
-- Quick capture instead of AI memory: `llmw note "title" "body"` → draft ADR (`--q`, `--log`)
+- Quick capture instead of AI memory: `llmw note "title" "body"` → draft ADR (`--q`, `--log`), candidates `llmw keep`
 - Kinds: `adr` `q` `log` (numbered automatically), `spec|plan <name> "title"`. Sections: `llmw guide <kind>`
 - `llmw set <ID> confirmed` only when the user decided. `llmw set <ID> summary="..." decided_by+=ADR-0010` front matter key=value, += appends to a list
 - `llmw supersede <old ADR> <new ADR> --approved "user's words"` · `llmw answer <Q> <ADR>`

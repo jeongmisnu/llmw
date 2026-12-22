@@ -18,7 +18,7 @@ llmw init — 코드 저장소를 위키 프로젝트와 연결
 연결하면 코드 저장소에 다음을 만듭니다.
   - .llmw-link: 이 저장소가 쓰는 프로젝트 키 (커밋합니다)
   - AGENTS.md 안의 llmw 블록, 필요하면 CLAUDE.md·GEMINI.md의 @AGENTS.md 한 줄
-  - 고른 AI의 세션 시작 훅, 스킬 알림 훅, 메모리 알림 훅, 입력 훅 (Claude Code, Codex, Gemini CLI).
+  - 고른 AI의 세션 시작 훅, 스킬 알림 훅, 메모리 알림 훅, 후보 훅, 입력 훅 (Claude Code, Codex, Gemini CLI).
     llmw help memory와 llmw help prompt를 보세요
   - llmw 스킬(SKILL.md): AI 도구가 위키를 다룰 때만 불러오는 사용법.
     .claude/skills/llmw(Claude Code), .agents/skills/llmw(Codex, Cursor, Grok Build, Gemini CLI 뒤를 이은
@@ -520,6 +520,40 @@ llmw note — 빠른 기록: 제목과 본문으로 초안 문서 만들기
   llmw note "로컬 저장소는 SQLite" "파일 하나, 서버 없음. 1 GB를 넘으면 다시 본다."
   llmw note --q "오프라인 모드를 지원하나?"
   git log -1 --format=%B | llmw note "릴리스 노트 형식" -
+
+== keep
+llmw keep — 대화 중 저장할 것을 후보로 모으고, 끝날 때 골라 저장하기
+
+사용법:
+  llmw keep                                   아직 고르지 않은 후보 목록
+  llmw keep ok <번호>... --approved "<말>"    고른 후보를 확정 결정(ADR)으로 저장
+  llmw keep done <번호> <ID>                  그 문서에 이미 적은 후보 닫기
+  llmw keep drop <번호>...|all                버리기
+  llmw keep add "<말>" [--kind <종류>] [--note <뜻>]   후보 더하기 (보통 AI가)
+  llmw keep note <번호> "<뜻>"                맥락 없이는 모를 말에 뜻 적기
+
+옵션:
+  --kind      decision(결정, 기본), preference(취향), correction(바로잡은 말)
+  --approved  사용자가 고른 말 그대로. 만든 문서에 남습니다
+
+후보는 위키 문서가 아닙니다. 사용자가 고르기 전에는 INDEX, find, 저장 기록에 들어가지 않습니다.
+모으는 길은 둘입니다.
+  - 후보 훅: 사용자가 입력할 때마다 "~로 하자", "앞으로는 ~", "그게 아니라 ~" 같은 문장을 찾아
+    그대로 적습니다. AI 모델을 쓰지 않는 낱말 규칙이라 놓치는 말이 많습니다. 물음, 코드,
+    인용, 긴 붙여넣기, 비밀번호나 키처럼 보이는 말은 담지 않습니다
+  - AI: 대화를 이해하는 AI가 훅이 놓친 것을 더합니다. 훅이 입력 10번마다 한 번, 그리고
+    마칠 때 AI에게 알립니다
+"오늘은 여기까지", "마무리하자"처럼 말하면 AI가 번호 목록을 보여 줍니다. 고르지 않고 끝나면
+다음 세션 시작 요약이 남은 개수를 한 줄로 알립니다.
+
+두는 곳: 위키 안 .llmw/keep.jsonl (프로젝트는 projects/<키>/.llmw/keep.jsonl). 사용자의 말이
+그대로 들어 있으니, 위키 폴더를 git으로 관리한다면 이 파일을 .gitignore에 넣으세요.
+끄기: 위키의 .llmw/config에 keep: off
+
+예:
+  llmw keep
+  llmw keep ok 1 3 --approved "1번이랑 3번 저장해"
+  llmw keep add "그걸로 하자" --note "로그인은 이메일만 쓴다"
 
 == savings
 llmw savings — 내 위키에서 llmw가 토큰을 얼마나 줄이는지 (추정, LLM 안 씀)
@@ -1031,17 +1065,20 @@ llmw import — 이미 쓰던 Markdown 문서(README, docs/, 노션 내보내기
 llmw help hooks — llmw가 설치하는 훅이 하는 일
 
 훅은 AI 도구가 스스로 실행하는 명령입니다. llmw 훅은 AI가 읽을 글을 더하기만 하고,
-AI를 막거나 도구를 멈추거나 파일을 바꾸지 않습니다.
+AI를 막거나 도구를 멈추거나 문서를 바꾸지 않습니다. 후보 훅만 위키의 .llmw/keep.jsonl에 적습니다.
   세션 시작     세션을 시작하거나 이어 할 때: llmw context를 실행해 요약을 AI에게 넘김
   스킬 알림     스킬이 있는 위키 문서를 AI가 읽거나 고치기 직전(Gemini CLI는 직후):
                 그 스킬을 불러오라고 알림. 한 세션에서 문서마다 한 번
   메모리 알림   AI가 CLAUDE.md 같은 메모리 파일에 쓰기 직전(Gemini CLI는 직후):
                 기획과 결정은 위키에 쓰라고 알림 (llmw help memory)
+  후보          사용자가 입력할 때: 결정·취향·바로잡은 말로 보이는 문장을 저장 후보로 적음
+                (llmw help keep)
 
 llmw link·llmw init(코드 저장소), llmw init --wiki·llmw init --hooks(위키)가 넣습니다:
-  Claude Code   .claude/settings.json   SessionStart, PreToolUse
-  Codex         .codex/hooks.json       SessionStart, PreToolUse. 프로젝트와 훅을 /hooks에서 신뢰
-  Gemini CLI    .gemini/settings.json   SessionStart, AfterTool (llmw-context, llmw-skill, llmw-memory).
+  Claude Code   .claude/settings.json   SessionStart, PreToolUse, UserPromptSubmit
+  Codex         .codex/hooks.json       SessionStart, PreToolUse, UserPromptSubmit. 프로젝트와 훅을 /hooks에서 신뢰
+  Gemini CLI    .gemini/settings.json   SessionStart, AfterTool, BeforeAgent
+                                        (llmw-context, llmw-skill, llmw-memory, llmw-keep).
                                         경고가 뜨면 허용
 그 파일의 다른 항목과 사용자가 넣은 훅은 그대로 둡니다.
 

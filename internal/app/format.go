@@ -13,7 +13,8 @@ import (
 var readOnlyCommands = map[string]bool{
 	"where": true, "check": true, "ls": true, "find": true, "show": true, "path": true,
 	"log": true, "context": true, "status": true, "guide": true, "diff": true, "serve": true,
-	"mcp": true, // 서버 자체는 읽기. 도구 호출은 Run을 거쳐 명령마다 검사한다
+	"keep": true, // 목록 보기와 훅은 읽기. 쓰는 하위 명령은 cmdKeep이 스스로 검사한다
+	"mcp":  true, // 서버 자체는 읽기. 도구 호출은 Run을 거쳐 명령마다 검사한다
 }
 
 // formatGuard는 위키를 바꾸는 명령 앞에서, 찾은 위키가 이 llmw보다 새 형식이면 오류를 돌려준다.
