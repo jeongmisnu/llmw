@@ -7,7 +7,7 @@ A small CLI that gives AI coding tools a memory of your plans and decisions.
 
 **llmw does not call any AI model.** It is a local program that reads and writes Markdown files. The AI tool you already use (Claude Code, Codex, Gemini CLI, Cursor, VS Code, Grok Build, or any tool that can run commands) runs llmw with that tool's own model. The tools named in this README are the ones llmw sets up to get the wiki summary or skill automatically, not models you need to sign up or pay for.
 
-> **Your plans stay on your computer.** llmw does not use git and never uploads your wiki to GitHub or any other remote. It saves and keeps history by itself (`llmw save`, `llmw diff`, `llmw restore`). See [Saving and history without git](#saving-and-history-without-git).
+> **Your plans stay on your computer.** llmw does not use git and never uploads your wiki to GitHub or any other remote. It saves and keeps history by itself (`llmw save`, `llmw diff`, `llmw restore`). See [Saving and history without git](#saving-and-history-without-git) and [Privacy, cost and safety](#privacy-cost-and-safety).
 >
 > **Coming from a version before 0.1.0-beta.1?** Those versions ran `git pull` and `git push` in `llmw sync`, so a wiki with a remote was uploaded to it. That is gone: `llmw sync` has been removed and `llmw save` never leaves your computer. Check whether your wiki has a remote (`git -C <wiki> remote -v`), remove it or the remote copy if you did not want it there, and run `llmw import-git` once to keep your history.
 
@@ -20,6 +20,7 @@ A small CLI that gives AI coding tools a memory of your plans and decisions.
 
 ## Contents
 
+- [Privacy, cost and safety](#privacy-cost-and-safety)
 - [Why](#why)
 - [How it works](#how-it-works)
 - [Install](#install)
@@ -40,6 +41,29 @@ A small CLI that gives AI coding tools a memory of your plans and decisions.
 - [Roadmap](#roadmap)
 - [Contributing](#contributing)
 - [License](#license)
+
+---
+
+## Privacy, cost and safety
+
+Short answers to what users ask most.
+
+**Does llmw use AI?**
+No. llmw never calls any AI model. It is a local program that reads and writes Markdown files on your computer. Your AI tool runs llmw with that tool's own model.
+
+**Does llmw itself upload my wiki?**
+No. Your wiki and its history stay in the wiki folder on your computer. llmw does not use git, does not save to GitHub and sends nothing to any server. The viewer (`llmw serve`) runs on your own computer. The one time llmw itself goes online is when you press "Check for new version" in the viewer's settings: it reads the latest version from GitHub and sends nothing from your wiki. **Your AI tool does read the wiki, though: see the next question.**
+
+**Then what does my AI service see?**
+The AI tool you use (Claude Code, Codex, Gemini CLI, ...) reads the wiki. At every session start it gets llmw's summary, and during the session it opens the documents it needs. Whatever the AI reads is sent to that AI service and handled under its data policy, just like any other file you work on with it.
+- At work, use an AI tool your company has approved, such as a business plan of an AI service.
+- Where outside AI services are not allowed, you can use an AI tool that runs on a model hosted on your company's own servers, so the wiki is read only by that model. Whether that meets your company's rules is for your company to decide.
+
+**Is it free? Can my company use it?**
+Yes. llmw is free and open source under the MIT License, for individuals and companies, for personal and commercial work. There is no paid version you need. A server edition for teams is planned as a separate product: free to use, with its source code not published. llmw itself does not change.
+
+**What should I not write in the wiki?**
+Secrets: passwords, API keys, tokens and similar values. The AI reads the wiki, so keep secrets where you keep secrets and write only their names or where to find them.
 
 ---
 
