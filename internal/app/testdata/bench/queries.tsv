@@ -65,3 +65,20 @@
 62	talk	sign	소액 구매 누가 최종 결재	ADR-0002~그 결재자의 승인이 최종 결재다
 63	talk	cal	비공개 일정 남한테 어떻게 보여	ADR-0004~"바쁨"으로만 보인다
 64	talk	talk	방해 금지 중에도 울리는 알림	ADR-0003~뚫는 건 결재 마감 당일 알림
+# none=정답 없는 말: 위키에 답이 없다. 입력 훅은 조용해야 하고, find가 무엇이든 내놓으면 "잘못 건넴"으로 센다
+65	none	talk	머지해줘	-
+66	none	talk	테스트 다시 돌려 봐	-
+67	none	common	고마워 좋아	-
+68	none	sign	커밋 메시지 고쳐 줘	-
+69	none	cal	빌드 왜 깨졌어	-
+70	none	common	이 함수 이름 바꿔 줘	-
+71	none	talk	README 오타 고쳐	-
+72	none	talk	메신저 음성 통화 녹음 되나	-
+73	none	sign	결재 문서 PDF 내보내기	-
+74	none	cal	일정에 날씨 보여 줘	-
+75	none	sign	직원 급여 지급일	-
+76	none	common	사내 식당 메뉴	-
+77	none	cal	회의실 주차 등록 방법	-
+78	none	talk	메신저 번역 기능 있어	-
+79	none	cal	회의 영상 녹화 저장	-
+80	none	sign	결재 알림 소리 바꾸기	-

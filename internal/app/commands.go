@@ -161,7 +161,7 @@ func cmdFind(e *Env) int {
 		return e.fail(err)
 	}
 	eng := searchEngine()
-	q := engine.Query{Terms: terms, Scopes: findScopes(w, r.Key, *all), Rank: os.Getenv("LLMW_FIND_RANK")}
+	q := engine.Query{Terms: terms, Scopes: findScopes(w, r.Key, *all), Rank: findRank()}
 	if !dictOff() {
 		q.Synonyms = dict.Synonyms(scopeDicts(w, q.Scopes, r.Key)...)
 		q.Terms = dict.MergePhrases(q.Terms, q.Synonyms)
@@ -196,6 +196,22 @@ func cmdFind(e *Env) int {
 		fmt.Fprintln(e.Out, T("no matches in front matter or bodies"))
 	}
 	return ExitOK
+}
+
+// findDefaultRank는 find의 기본 순위 방식 (위키 SPEC-prompt-hook 3번, 2026-12-22 사용자 "mix와 heading을 기본으로").
+// 말하듯 물어도 찾고(mix), 절 제목에만 있는 말도 찾는다(heading). mix는 낱말을 60% 넘게 덮은 줄만 일부 맞음으로 내놓아
+// 답이 없는 말에는 조용하다. 옛 방식(낱말이 모두 든 줄만)은 LLMW_FIND_RANK=plain.
+const findDefaultRank = "mix,heading"
+
+func findRank() string {
+	switch r := os.Getenv("LLMW_FIND_RANK"); r {
+	case "":
+		return findDefaultRank
+	case "plain":
+		return ""
+	default:
+		return r
+	}
 }
 
 // findScopes는 find가 찾는 범위: 현재 프로젝트 → 공용. 공용 세션이거나 --all이면 모든 범위.

@@ -29,6 +29,7 @@ AI 코딩 도구에게 기획과 결정의 기억을 주는 위키 도구
   savings     내 위키에서 llmw가 줄이는 토큰 추정 (LLM 안 씀)
   skill       프로젝트에 등록된 스킬, 문서의 스킬
   memory      AI 메모리로 보는 파일 (메모리 알림 훅)
+  prompt      사용자가 한 말에 입력 훅이 AI에게 건네는 관련 문서
 
 쓰기 (보통 AI가 실행)
   new         문서 만들기 (ADR, Q, SPEC, PLAN, LOG)

@@ -18,8 +18,8 @@ llmw init — 코드 저장소를 위키 프로젝트와 연결
 연결하면 코드 저장소에 다음을 만듭니다.
   - .llmw-link: 이 저장소가 쓰는 프로젝트 키 (커밋합니다)
   - AGENTS.md 안의 llmw 블록, 필요하면 CLAUDE.md·GEMINI.md의 @AGENTS.md 한 줄
-  - 고른 AI의 세션 시작 훅, 스킬 알림 훅, 메모리 알림 훅, 후보 훅 (Claude Code, Codex, Gemini CLI).
-    llmw help memory를 보세요
+  - 고른 AI의 세션 시작 훅, 스킬 알림 훅, 메모리 알림 훅, 후보 훅, 입력 훅 (Claude Code, Codex, Gemini CLI).
+    llmw help memory와 llmw help prompt를 보세요
   - llmw 스킬(SKILL.md): AI 도구가 위키를 다룰 때만 불러오는 사용법.
     .claude/skills/llmw(Claude Code), .agents/skills/llmw(Codex, Cursor, Grok Build, Gemini CLI 뒤를 이은
     Antigravity CLI), .github/skills/llmw(VS Code의 Copilot). llmw guide --skill을 보세요
@@ -423,6 +423,43 @@ Gemini CLI: 도구 실행 직후. Gemini는 실행 전에 맥락을 넣을 수 �
   llmw skill
   llmw skill SPEC-login ADR-0003
   llmw set SPEC-login skill=ui
+
+== prompt
+llmw prompt — 사용자가 말할 때마다 관련 기획을 AI에게 건넨다
+
+사용법:
+  llmw prompt <사용자가 한 말>   이 말에 입력 훅이 AI에게 건넬 것
+  llmw prompt --hook             AI 도구 훅용 (stdin으로 훅 JSON을 읽음)
+
+옵션:
+  --hook   llmw link와 llmw init --hooks가 넣는 훅이 씁니다. 실패하지 않습니다
+
+세션 시작 훅은 위키 요약을 한 번 줍니다. 대화가 길어지면 AI는 위키를 찾아볼 생각을
+하지 않고, 위키에 이미 기획이 있는 것도 "그건 안 된다"고 답합니다. 입력 훅은 사용자가
+말할 때마다 돕니다. llmw가 그 말의 낱말로 위키를 찾아, 관련이 강한 문서가 있으면
+ID와 한 줄 요약을 최대 3개 AI의 맥락에 넣습니다.
+
+  이 말과 관련된 llmw 위키 문서 (...전에 `llmw show <ID>`로 확인):
+  - SPEC-login [confirmed] 로그인 — 이메일과 일회용 코드, 비밀번호 없음
+
+관련이 약하면("머지해줘", "테스트 다시 돌려 봐" 같은 말) 아무것도 넣지 않습니다.
+잘못된 문서를 건네는 것이 안 건네는 것보다 나쁘므로, 문서가 말의 낱말 둘 이상과 맞고
+그중 하나는 제목·요약·절 제목에 있어야 하며, 말의 낱말 대부분과 맞아야 합니다.
+입력을 막지는 않습니다.
+
+언제 동작하나:
+  Claude Code   UserPromptSubmit
+  Codex         UserPromptSubmit
+  Gemini CLI    BeforeAgent
+
+한계:
+  - llmw를 설치하는 것만으로는 훅이 생기지 않습니다. 예전 llmw로 연결한 저장소는
+    llmw upgrade(또는 llmw link 다시)
+  - 낱말은 쓴 그대로와 검색 사전(llmw dict)으로 맞춥니다. 위키와 다른 말로 하면
+    아무것도 못 건넬 수 있습니다
+
+예:
+  llmw prompt "로그인을 일회용 코드로 할 수 있어?"
 
 == memory
 llmw memory — 기획이 AI 메모리 파일로 새지 않게
