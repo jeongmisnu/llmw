@@ -17,7 +17,7 @@ import (
 )
 
 func init() {
-	register(command{name: "upgrade", usage: "upgrade [--dry-run] [--show]", summary: "update the llmw text in AGENTS.md, the llmw skill and the llmw hooks to this version (never text someone edited)", run: cmdUpgrade})
+	register(command{name: "upgrade", usage: "upgrade [--all] [--dry-run] [--show]", summary: "update the llmw text in AGENTS.md, the llmw skill and the llmw hooks to this version (never text someone edited)", run: cmdUpgrade})
 }
 
 // agentsState는 llmw가 써 넣은 글의 지금 상태.
@@ -107,6 +107,7 @@ type upgradeTarget struct {
 	label   string // 사용자에게 보이는 이름
 	missing string // 글이 없을 때 할 일
 	path    string
+	wiki    bool // 위키 쪽 파일 (저장소 쪽이 아님)
 	state   agentsState
 	next    string // 바꾼 뒤 파일 전체 (stateOld일 때)
 	show    string // --show가 보여 줄 새 판
@@ -131,7 +132,7 @@ func upgradeTargets(r *locate.Result) []upgradeTarget {
 	}
 	p := filepath.Join(r.Root, "AGENTS.md")
 	cur, _ := i18n.ContentFile("AGENTS.md")
-	t := upgradeTarget{label: T("wiki AGENTS.md"), path: p, state: wikiAgentsState(readOrEmpty(p)), show: cur, next: cur,
+	t := upgradeTarget{label: T("wiki AGENTS.md"), path: p, wiki: true, state: wikiAgentsState(readOrEmpty(p)), show: cur, next: cur,
 		missing: T("Write the text of `llmw upgrade --show` there")}
 	out = append(out, t)
 	return out
@@ -141,32 +142,50 @@ func cmdUpgrade(e *Env) int {
 	fs := newFlags(e, "upgrade")
 	dry := fs.Bool("dry-run", false, "only show what would change")
 	show := fs.Bool("show", false, "print the new text of each file instead (to merge an edited one by hand)")
+	all := fs.Bool("all", false, "every linked repository on this computer, and their wikis")
 	if _, err := parse(fs, e.Args); err != nil {
 		return ExitUsage
+	}
+	if *all && *show {
+		fmt.Fprintln(e.Err, T("usage: llmw ")+T(lookup("upgrade").usage))
+		return ExitUsage
+	}
+	if *all {
+		return upgradeAll(e, *dry)
 	}
 	r, _, err := e.open()
 	if err != nil {
 		return e.fail(err)
 	}
-	targets := upgradeTargets(r)
 	if *show {
-		for _, t := range targets {
+		for _, t := range upgradeTargets(r) {
 			fmt.Fprintf(e.Out, "==> %s (%s)\n%s\n", t.label, t.path, strings.TrimRight(t.show, "\n"))
 		}
 		return ExitOK
 	}
-	code := ExitOK
-	for _, t := range targets {
+	code, _ := upgradeFiles(e, r, *dry, true)
+	otherReposNote(e, r)
+	return code
+}
+
+// upgradeFiles는 r의 코드 저장소와 (withWiki면) 위키의 글·스킬·훅을 새 판으로 쓴다. 종료 코드와 바꾼(dry면 바꿀) 개수를 돌려준다.
+func upgradeFiles(e *Env, r *locate.Result, dry, withWiki bool) (code, changed int) {
+	code = ExitOK
+	for _, t := range upgradeTargets(r) {
+		if t.wiki && !withWiki {
+			continue
+		}
 		switch t.state {
 		case stateCurrent:
 			fmt.Fprintf(e.Out, T("  %s: up to date\n"), t.label)
 		case stateOld:
-			if *dry {
+			changed++
+			if dry {
 				fmt.Fprintf(e.Out, T("~ %s: old version, would update (--dry-run)\n"), t.label)
 				continue
 			}
 			if err := store.WriteFile(t.path, []byte(t.next), 0o644); err != nil {
-				return e.fail(err)
+				return e.fail(err), changed
 			}
 			fmt.Fprintf(e.Out, T("~ %s: updated from an old version\n"), t.label)
 		case stateEdited:
@@ -188,23 +207,28 @@ func cmdUpgrade(e *Env) int {
 			code = ExitFail
 			fmt.Fprintf(e.Out, T("! %s: edited by someone, not changed. See the new text with `llmw guide --skill` and merge it by hand\n"), s.label)
 		default: // an old version, or no file yet (linked before llmw wrote skills)
-			if *dry {
+			changed++
+			if dry {
 				fmt.Fprintf(e.Out, T("~ %s: would write the llmw skill (--dry-run)\n"), s.label)
 				continue
 			}
 			quiet := *e
 			quiet.Out = io.Discard
 			if err := setSkill(&quiet, s.repo, s.rel, true); err != nil {
-				return e.fail(err)
+				return e.fail(err), changed
 			}
 			fmt.Fprintf(e.Out, T("~ %s: wrote the llmw skill\n"), s.label)
 		}
 	}
 	for _, c := range upgradeHookChecks(r) {
+		if c.inWiki && !withWiki {
+			continue
+		}
 		switch {
 		case c.ok:
 			fmt.Fprintf(e.Out, T("  %s: llmw hooks up to date\n"), c.label)
-		case *dry:
+		case dry:
+			changed++
 			fmt.Fprintf(e.Out, T("~ %s: llmw hooks are an old version, would update (--dry-run)\n"), c.label)
 		default:
 			if err := fixHooks(e, c); err != nil {
@@ -212,13 +236,14 @@ func cmdUpgrade(e *Env) int {
 				fmt.Fprintf(e.Out, T("! %s: %v (not changed)\n"), c.label, err)
 				continue
 			}
+			changed++
 			fmt.Fprintf(e.Out, T("~ %s: llmw hooks updated\n"), c.label)
 			if c.t.agent == "gpt" {
 				fmt.Fprintln(e.Out, T("  Codex: trust this hook once in /hooks before it runs"))
 			}
 		}
 	}
-	return code
+	return code, changed
 }
 
 // upgradeHookChecks는 r에서 upgrade가 볼 훅 (연결된 코드 저장소와 위키).

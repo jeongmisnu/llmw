@@ -22,7 +22,7 @@
 {{if .Release}}<li>{{t "Download the new llmw for this computer from the release page and put it in place of the old one:"}} <a href="{{.ReleasesPage}}">{{.ReleasesPage}}</a></li>
 {{else}}<li>{{t "Build the new llmw from its source:"}} <code class="cmd">./build.sh</code></li>
 <li>{{t "Copy the built files into the wiki:"}} <code class="cmd">cp dist/llmw-* {{.Root}}/cli/bin/</code></li>
-{{end}}<li>{{t "Update the text llmw wrote into AGENTS.md:"}} <code class="cmd">llmw upgrade</code></li>
+{{end}}<li>{{t "Update the text llmw wrote into AGENTS.md:"}} <code class="cmd">llmw upgrade --all</code></li>
 </ol>
 <h2>{{t "wiki"}}</h2>
 <table class="meta">

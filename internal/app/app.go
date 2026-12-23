@@ -298,6 +298,7 @@ func (e *Env) open() (*locate.Result, *wiki.Wiki, error) {
 	if err != nil {
 		return nil, nil, err
 	}
+	rememberLinked(r)
 	return r, w, nil
 }
 
