@@ -1,0 +1,31 @@
+{{define "dict"}}{{template "top" .}}{{with .Body}}
+<header class="head"><h1>{{t "search dictionary"}}</h1>
+<p class="lead">{{t "Words that should find the same documents. AI searches use them; documents are not changed."}}</p></header>
+{{if eq .Done "add"}}<p class="notice">{{printf (t "Added \"%s\". It is kept in the save history at the next llmw save.") .Word}}</p>{{end}}
+{{if eq .Done "drop"}}<p class="notice">{{printf (t "Discarded \"%s\". It will not be suggested for this document again.") .Word}}</p>{{end}}
+{{if .Error}}<p class="banner">{{.Error}}</p>{{end}}
+{{if not .CanSave}}<p class="banner">{{.Why}}</p>{{end}}
+
+<h2>{{t "candidates"}} <small>{{printf (t "%d item(s)") (len .Candidates)}}</small></h2>
+<p class="meta-line">{{t "A search missed, and then this document was opened. Add the ones that mean the same thing."}}</p>
+{{if .Candidates}}{{$p := .}}<ul class="cands">
+{{range .Candidates}}<li>
+  <p><span class="word">{{.Word}}</span> → <a href="{{.Doc.Href}}"><span class="id">{{.Doc.Ref}}</span> {{.Doc.Title}}</a>
+  <span class="where">{{printf (t "%d time(s)") .Count}}{{if .Used}} · {{printf (t "found with: %s") .Used}}{{end}}</span></p>
+  <form action="/dict" method="post">
+    <input type="hidden" name="token" value="{{$p.Token}}"><input type="hidden" name="word" value="{{.Word}}"><input type="hidden" name="doc" value="{{.Ref}}">
+    <select name="as" aria-label="{{t "how to add it"}}">{{if .Used}}{{template "dict-terms" .}}<option value="">{{t "find this document"}}</option>{{else}}<option value="">{{t "find this document"}}</option>{{template "dict-terms" .}}{{end}}</select>
+    <button type="submit" name="act" value="add"{{if not $p.CanSave}} disabled{{end}}>{{t "add"}}</button>
+    <button type="submit" name="act" value="drop"{{if not $p.CanSave}} disabled{{end}}>{{t "discard"}}</button>
+  </form>
+</li>{{end}}
+</ul>{{else}}<p class="none">{{t "Nothing to look at now. Candidates gather while AI searches."}}</p>{{end}}
+
+<h2>{{t "in the dictionary"}}</h2>
+{{range .Scopes}}<h3>{{.Key}}</h3>
+<table class="list"><thead><tr><th>{{t "word in documents"}}</th><th>{{t "same words"}}</th><th>{{t "points to"}}</th></tr></thead><tbody>
+{{range .Rows}}<tr><td>{{.Term}}</td><td>{{.Same}}</td><td>{{.Items}}</td></tr>{{end}}
+</tbody></table>{{else}}<p class="none">{{t "(none)"}}</p>{{end}}
+{{end}}{{template "bottom" .}}{{end}}
+
+{{define "dict-terms"}}{{range .Terms}}<option value="{{.}}">{{printf (t "same as \"%s\"") .}}</option>{{end}}{{end}}

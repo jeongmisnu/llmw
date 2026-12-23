@@ -167,11 +167,14 @@ func cmdFind(e *Env) int {
 		q.Terms = dict.MergePhrases(q.Terms, q.Synonyms)
 	}
 	hits := 0
+	var found []*wiki.Doc // 결과에 나온 문서 (사전 후보 모으기)
 	for _, d := range eng.Meta(w, q) {
+		found = append(found, d)
 		fmt.Fprintf(e.Out, "%s [%s] %s — %s%s\n", wiki.Ref(d, r.Key), d.Status, d.Title, d.Summary, w.SkillNote(d))
 		hits++
 	}
 	if *metaOnly {
+		e.learnFound(w, q.Terms, found)
 		if hits == 0 {
 			fmt.Fprintln(e.Out, T("not in any front matter. To search bodies too: grep -rn '<query>' --include='*.md' ."))
 		}
@@ -181,7 +184,9 @@ func cmdFind(e *Env) int {
 	total := 0
 	for _, g := range groups {
 		total += len(g.lines)
+		found = append(found, w.Resolve(g.ref, r.Key))
 	}
+	e.learnFound(w, q.Terms, found)
 	if (len(notes) > 0 || total > 0) && hits > 0 {
 		fmt.Fprintln(e.Out)
 	}
@@ -338,10 +343,11 @@ func (e *Env) doc(name string) (*wiki.Wiki, *wiki.Doc, int) {
 }
 
 func cmdPath(e *Env) int {
-	_, d, code := e.doc("path")
+	w, d, code := e.doc("path")
 	if d == nil {
 		return code
 	}
+	e.learnOpened(w, d)
 	fmt.Fprintln(e.Out, d.Path)
 	return ExitOK
 }
@@ -361,6 +367,7 @@ func cmdShow(e *Env) int {
 	if d == nil {
 		return code
 	}
+	e.learnOpened(w, d)
 	if *images {
 		seen := map[string]bool{}
 		for _, im := range d.Images {

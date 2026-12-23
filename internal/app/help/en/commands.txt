@@ -196,8 +196,9 @@ Options:
   --theme <preset>   try a theme for this run: default, paper, contrast, compact
 
 What you can see: documents by project and status, document bodies with their linked documents,
-a link graph (/graph), and multi-word search. Nothing can be edited there. Writing goes
+a link graph (/graph), and multi-word search. Documents cannot be edited there. Writing goes
 through llmw, by the AI, so that front matter, INDEX and change history stay consistent.
+The search dictionary page (/dict) adds or discards the words gathered from missed searches.
 There is no authentication, so do not open it beyond 127.0.0.1. Press Ctrl+C to stop.
 
 Themes: put `theme` lines in your user config (~/.config/llmw/config) or in the
@@ -289,6 +290,7 @@ llmw dict — the search dictionary
 
 Usage:
   llmw dict [<word>]
+  llmw dict candidates
   llmw dict add <word> <same word>... [--item ID]...
 
 Options:
@@ -301,6 +303,11 @@ dictionaries; a project's entry wins over common for the same word.
 When a search missed and another word found it, add the first word:
   llmw dict add <word in the documents> "<word you searched>"
 Then llmw save.
+
+Candidates gather by themselves: when find misses and a document is opened right after, the
+missed word and that document are paired. Nothing goes into the dictionary until the user adds
+it in the viewer (llmw serve, /dict). llmw dict candidates lists what is waiting. They are kept
+only on this computer, in .llmw/dict-learn.log. LLMW_DICT_LEARN=0 turns this off.
 
 Examples:
   llmw dict

@@ -21,6 +21,7 @@ func TestMain(m *testing.M) {
 		os.Exit(Run(os.Args[1:], os.Stdout, os.Stderr))
 	}
 	os.Setenv("LLMW_LANG", "ko")
+	os.Setenv("LLMW_DICT_LEARN", "0") // testdata 위키에 사전 후보 기록을 남기지 않는다 (learn_test.go만 켠다)
 	// 시험이 이 컴퓨터의 실제 사용자 설정과 연결된 저장소 목록을 건드리지 않게 한다.
 	conf, err := os.MkdirTemp("", "llmw-test-config")
 	if err != nil {

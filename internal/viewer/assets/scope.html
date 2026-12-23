@@ -9,6 +9,8 @@
 
 {{if .Stats}}<div class="stats">{{range .Stats}}<a class="stat {{.Class}}" href="{{.Href}}"><b>{{.N}}</b><span>{{.Label}}</span></a>{{end}}</div>{{end}}
 
+{{if .DictCandidates}}<p class="meta-line"><a href="/dict">{{printf (t "%d search dictionary candidate(s) to look at") .DictCandidates}}</a></p>{{end}}
+
 {{if .Project}}<details class="overview"><summary>{{t "project overview"}} <small>PROJECT.md</small></summary>
   <article class="md">{{.Project}}</article>
 </details>{{end}}
