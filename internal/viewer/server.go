@@ -178,13 +178,7 @@ type docRow struct {
 	Date                                        string // updated 또는 date (YYYY-MM-DD)
 }
 
-// docDate는 문서의 마지막 날짜: updated가 있으면 그것, 없으면 date.
-func docDate(d *wiki.Doc) string {
-	if v := d.Meta.Get("updated"); v != "" {
-		return v
-	}
-	return d.Meta.Get("date")
-}
+func docDate(d *wiki.Doc) string { return d.LastDate() }
 
 // recent는 날짜가 있는 문서를 최신순으로 n개 (세션 기록 제외).
 func recent(ds []*wiki.Doc, here string, n int) []docRow {

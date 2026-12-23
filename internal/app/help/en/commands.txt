@@ -389,6 +389,8 @@ Collects confirmed decisions, rejected alternatives with reasons, open questions
 A hook usually runs it, so you seldom need to. Run it to see what the AI
 knows when it starts.
 
+Over budget, documents in progress shrink to a count and the titles of the few changed last.
+
 Examples:
   llmw context -p myapp
   llmw context --full

@@ -184,6 +184,9 @@ msgstr "## 하지 않기로 한 것 (다시 제안하지 않음)"
 msgid "## %s: %d (llmw ls)"
 msgstr "## %s: %d개 (llmw ls)"
 
+msgid "## %s: %d, showing the %d changed last (llmw ls)"
+msgstr "## %s: %d개, 최근에 고친 %d개만 표시 (llmw ls)"
+
 msgid "## next (%s)"
 msgstr "## 다음 할 일 (%s)"
 
