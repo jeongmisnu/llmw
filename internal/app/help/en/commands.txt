@@ -18,7 +18,7 @@ Then it sums up: the wiki, the project, what each tool got, the files, and what 
 Connecting creates these in the code repository:
   - .llmw-link: the project key this repository uses (commit it)
   - an llmw block in AGENTS.md, and an @AGENTS.md line in CLAUDE.md or GEMINI.md when needed
-  - session start hooks, skill reminder hooks and memory reminder hooks for the AI tools you chose
+  - session start hooks, skill reminder hooks, memory reminder hooks and candidate hooks for the AI tools you chose
     (Claude Code, Codex, Gemini CLI). See llmw help memory
   - the llmw skill (SKILL.md), the guide an AI tool loads only when it works with the wiki:
     .claude/skills/llmw (Claude Code), .agents/skills/llmw (Codex, Cursor, Grok Build, Gemini CLI's
@@ -72,9 +72,10 @@ llmw skill files llmw added from the code repository. Content that llmw did not 
 llmw upgrade — after updating llmw, update the llmw text in AGENTS.md and the llmw hooks
 
 Usage:
-  llmw upgrade [--dry-run] [--show]
+  llmw upgrade [--all] [--dry-run] [--show]
 
 Options:
+  --all       every linked code repository on this computer, and the wikis they use
   --dry-run   show what would change, write nothing
   --show      print the new text of each file (to merge an edited one by hand)
 
@@ -87,7 +88,8 @@ into files stays as it was. upgrade updates it:
 llmw keeps every version of this text it has ever written. A file is updated only when its text
 is exactly one of those versions. If someone edited it, or the <!-- llmw --> marks do not pair
 up, upgrade leaves it as it is and tells you (exit code 1). Text outside the block is never
-changed. link follows the same rule for the block. Run upgrade once in each linked repository.
+changed. link follows the same rule for the block. Run upgrade once in each linked repository,
+or upgrade --all once.
 When the text is an old version, llmw context says so in one line.
 
 upgrade also brings the hooks up to date. A newer llmw may add a hook (such as the memory
@@ -97,9 +99,18 @@ tools whose settings file already has an llmw hook; in the wiki, only tools that
 (llmw init --hooks). Other hooks and settings stay as they are. llmw context says so in one line
 when a hook is an old version. Codex asks you to trust a changed hook again in /hooks.
 
+upgrade --all does the same in every linked repository, then once in each wiki they use. The
+repositories come from a list on this computer, ~/.config/llmw/repos. link and init add to it,
+unlink takes off, and a repository linked with an older llmw is added the next time llmw or its
+hooks run there (or when you run upgrade --all inside it). Git worktrees are not added by
+themselves. A folder that is gone or no longer linked is taken off the list; one whose disk is
+not connected is skipped and stays. Commit the changed files in each repository yourself.
+
 Examples:
   llmw upgrade --dry-run
   llmw upgrade
+  llmw upgrade --all --dry-run
+  llmw upgrade --all
   llmw upgrade --show
 
 == where
@@ -495,6 +506,41 @@ Examples:
   llmw note "Use SQLite for local storage" "One file, no server. Revisit past 1 GB."
   llmw note --q "Do we support offline mode?"
   git log -1 --format=%B | llmw note "Release notes format" -
+
+== keep
+llmw keep — collect what is worth saving during a conversation, and pick at the end
+
+Usage:
+  llmw keep                                    candidates not picked yet
+  llmw keep ok <n>... --approved "<words>"     save the picked ones as confirmed decisions (ADR)
+  llmw keep done <n> <ID>                      close one that is already written in that document
+  llmw keep drop <n>...|all                    throw away
+  llmw keep add "<words>" [--kind <kind>] [--note <meaning>]   add one (usually the AI)
+  llmw keep note <n> "<meaning>"               explain words that are unclear without context
+
+Options:
+  --kind      decision (default), preference or correction
+  --approved  the user's exact words that picked them. They stay in the new document
+
+Candidates are not wiki documents: until the user picks them they are not in INDEX, find or the
+save records. They come from two places:
+  - the candidate hook: on each message it looks for sentences like "let's go with ...",
+    "from now on ..." or "no, not ..." and keeps them word for word. These are word rules, not an
+    AI model, so it misses many. Questions, code, quotes, long pastes and anything that looks like
+    a password or key are not kept
+  - the AI, which understands the conversation, adds what the hook missed. The hook reminds it
+    once every 10 messages and when you wrap up
+Say "that's all for today" or "let's wrap up" and the AI shows the numbered list. If a session ends
+without picking, the summary at the start of the next session says how many are left.
+
+Stored in the wiki, in .llmw/keep.jsonl (projects/<key>/.llmw/keep.jsonl for a project). It holds
+the user's words as they are: if you keep the wiki folder in git, add this file to .gitignore.
+Turn off: keep: off in the wiki's .llmw/config
+
+Examples:
+  llmw keep
+  llmw keep ok 1 3 --approved "save 1 and 3"
+  llmw keep add "let's go with that" --note "Sign-in uses email only"
 
 == savings
 llmw savings — how many tokens llmw saves on your own wiki (estimate, no LLM)
@@ -1016,17 +1062,21 @@ Examples:
 llmw help hooks — what the hooks that llmw installs do
 
 Hooks are commands an AI tool runs by itself. llmw's hooks only add text for the AI;
-they never block the AI, stop a tool or change files.
+they never block the AI, stop a tool or change documents. Only the candidate hook writes, to
+.llmw/keep.jsonl in the wiki.
   session start     when a session starts or resumes: runs llmw context and gives the summary to the AI
   skill reminder    right before the AI reads or edits a wiki document with a skill (Gemini CLI: right
                     after): tells it to load the skill. Once per document per session
   memory reminder   right before the AI writes a memory file such as CLAUDE.md (Gemini CLI: right after):
                     plans and decisions go in the wiki (llmw help memory)
+  candidates        when the user sends a message: keeps sentences that look like a decision,
+                    preference or correction as candidates to save (llmw help keep)
 
 Installed by llmw link / llmw init (code repository), llmw init --wiki and llmw init --hooks (wiki):
-  Claude Code   .claude/settings.json   SessionStart, PreToolUse
-  Codex         .codex/hooks.json       SessionStart, PreToolUse. Trust the project and the hooks in /hooks
-  Gemini CLI    .gemini/settings.json   SessionStart, AfterTool (llmw-context, llmw-skill, llmw-memory).
+  Claude Code   .claude/settings.json   SessionStart, PreToolUse, UserPromptSubmit
+  Codex         .codex/hooks.json       SessionStart, PreToolUse, UserPromptSubmit. Trust the project and the hooks in /hooks
+  Gemini CLI    .gemini/settings.json   SessionStart, AfterTool, BeforeAgent
+                                        (llmw-context, llmw-skill, llmw-memory, llmw-keep).
                                         Allow them when Gemini warns
 Other entries in those files, including your own hooks, are kept.
 

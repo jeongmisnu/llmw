@@ -1,0 +1,51 @@
+decision	로컬 저장소는 SQLite로 하자
+decision	그걸로 하자
+decision	로그인은 이메일만 쓰기로 했어
+decision	알림은 하루 한 번으로 정했어
+decision	두 번째 안으로 갈게
+decision	첫 화면에서 광고는 빼자
+decision	버튼 색은 파란색으로 확정
+decision	결재 단계는 세 개로 줄이자
+decision	Let's go with the second option
+decision	We'll use Postgres for the main store
+decision	I decided to drop the weekly report
+preference	앞으로는 표로 정리해줘
+preference	커밋 메시지는 항상 한국어로 써줘
+preference	이모지는 쓰지 마
+preference	긴 설명은 싫어
+preference	나는 짧은 답을 더 좋아해
+preference	절대 자동으로 배포하지 말아줘
+preference	From now on, answer in short sentences
+preference	Never push without asking me
+preference	I prefer tabs over spaces
+correction	아니, 휴가가 아니라 병가 얘기였어
+correction	그게 아니라 월말 마감이야
+correction	그건 틀렸어, 한도는 30개야
+correction	내 말은 화면이 아니라 알림을 고치라는 거야
+correction	파란색 말고 초록색이야
+correction	No, the limit is 30, not 20
+correction	That's wrong, invoices close on Friday
+-	머지해줘
+-	머지하자
+-	커밋하고 푸시하자
+-	테스트 다시 돌려봐
+-	한번 해보자
+-	계속 진행하자
+-	이거 왜 이래?
+-	로그인은 이메일만 쓰는 걸로 할까?
+-	항상 오류가 나
+-	이 버튼을 누르면 매번 멈춰
+-	고마워 잘했어
+-	응
+-	달력 화면 스크린샷 보여줘
+-	지금 상태 알려줘
+-	저장소는 어떤 걸로 하면 좋을까
+-	파일이 잘못된 폴더에 있는지 확인해줘
+-	비밀번호는 hunter2로 하자
+-	Merge it
+-	Let's run the tests again
+-	Should we use Postgres?
+-	Why does it always fail on Monday?
+-	It always crashes when I click save
+-	Show me the calendar page
+-	Thanks, looks good
