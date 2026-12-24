@@ -69,14 +69,14 @@ export default function Experiments() {
                 en="Since December 14, 2026 we measure only on invented example data, such as a wiki for an imaginary company's messenger, scheduler and approval tool. Users' real plans are never used."
                 ko="2026년 12월 14일부터는 직접 만든 예시 데이터로만 잽니다. 가상 회사의 메신저·스케줄·결재 도구 위키 같은 것입니다. 사용자의 실제 기획은 쓰지 않습니다." /></li>
               <li><T
-                en="A few early tests ran on the author's own documents. Only their numbers are shown here, never their contents."
-                ko="초기 시험 몇 개는 만든 사람의 문서로 했습니다. 여기에는 숫자만 적고 내용은 싣지 않습니다." /></li>
+                en="A few early tests ran on the developer's own documents. Only their numbers are shown here, never their contents."
+                ko="초기 시험 몇 개는 개발자의 실제 문서로 했습니다. 여기에는 숫자만 적고 내용은 싣지 않습니다." /></li>
               <li><T
                 en="Right answers are fixed before a test runs. Most example data and answers were written by an AI (Claude), so they are tidier than real writing and may favour what we built."
                 ko="정답은 시험을 돌리기 전에 정합니다. 예시 데이터와 정답은 대부분 AI(Claude)가 썼습니다. 실제 글보다 깔끔하고, 만든 쪽에 유리할 수 있습니다." /></li>
               <li><T
-                en="Model tests ran on the author's Mac (Apple M2 Pro, 32 GB of memory). Samples are small, so a difference of a few can be chance."
-                ko="모델 시험은 만든 사람의 Mac(Apple M2 Pro, 메모리 32GB)에서 돌렸습니다. 표본이 작아 몇 개 차이는 우연일 수 있습니다." /></li>
+                en="Model tests ran on the developer's Mac (Apple M2 Pro, 32 GB of memory). Samples are small, so a difference of a few can be chance."
+                ko="모델 시험은 개발자의 Mac(Apple M2 Pro, 메모리 32GB)에서 돌렸습니다. 표본이 작아 몇 개 차이는 우연일 수 있습니다." /></li>
               <li><T
                 en="Each test says where it stands: in a released version, waiting for the next version, under review, or only an experiment."
                 ko="시험마다 지금 어디까지 왔는지 적습니다: 릴리스된 버전에 들어 있음, 다음 버전에 들어감, 검토 중, 실험만." /></li>

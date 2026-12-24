@@ -332,7 +332,7 @@ export const EXPERIMENTS = [
     ],
     how: [
       ['`llmw savings` picks 20 questions from the wiki and replays both ways without any AI: search plus reading 40 lines per file, against llmw find and show.', '`llmw savings`가 위키에서 질문 20개를 뽑고, AI 없이 두 방식을 재현합니다: 검색 + 파일 40줄씩 읽기, 그리고 llmw find·show.'],
-      ['Measured on the author\'s own wiki in four parts.', '만든 사람의 위키 네 범위에서 쟀습니다.'],
+      ['Measured on the developer\'s own wiki, in four parts.', '개발자가 실제로 쓰는 위키의 네 범위에서 쟀습니다.'],
     ],
     table: {
       head: [['', ''], ['Tokens read', '읽은 토큰'], ['Answer reached (of 20)', '답에 닿음 (20개 중)']],
@@ -346,7 +346,7 @@ export const EXPERIMENTS = [
     ],
     limits: [
       ['The fixed part of a session (system instructions, tool descriptions) is not counted; llmw does not change it.', '세션마다 고정으로 드는 몫(시스템 지침·도구 설명)은 세지 않았습니다. llmw가 줄이지 못하는 부분입니다.'],
-      ['This test used the author\'s real wiki. We now use invented data only, and none of its contents are shown here.', '이 시험은 만든 사람의 실제 위키로 했습니다. 지금은 직접 만든 데이터만 쓰고, 그 내용은 여기 싣지 않습니다.'],
+      ['This test used the developer\'s real wiki. We now use invented data only, and none of its contents are shown here.', '이 시험은 개발자가 실제로 쓰는 위키로 했습니다. 지금은 직접 만든 데이터만 쓰고, 그 내용은 여기 싣지 않습니다.'],
     ],
   },
   {
@@ -369,7 +369,7 @@ export const EXPERIMENTS = [
       ['Copying lines as they are and checking by line count is what made this safe. Front matter from the original is kept in a code block so no line is lost.', '원문을 요약하지 않고 줄 그대로 옮기고 줄 수로 대조한 것이 안전하게 만든 이유입니다. 원래 머리말도 코드 블록으로 남겨 줄이 빠지지 않습니다.'],
     ],
     limits: [
-      ['Run on the author\'s own docs, before the invented-data rule.', '직접 만든 데이터 규칙 전에, 만든 사람의 문서로 했습니다.'],
+      ['Run on the developer\'s own docs, before the invented-data rule.', '직접 만든 데이터 규칙 전에, 개발자의 실제 문서로 했습니다.'],
     ],
   },
   {
@@ -397,7 +397,7 @@ export const EXPERIMENTS = [
       ['A wiki only helps once plans have piled up in it. That is why `llmw import` and `llmw savings` came next.', '위키는 기획이 쌓여야 효과가 납니다. 그래서 다음으로 `llmw import`와 `llmw savings`를 만들었습니다.'],
     ],
     limits: [
-      ['Run on the author\'s own planning documents with only a few questions. We now use invented data only.', '만든 사람의 기획 문서로, 적은 질문으로 했습니다. 지금은 직접 만든 데이터만 씁니다.'],
+      ['Run on the developer\'s own planning documents with only a few questions. We now use invented data only.', '개발자의 실제 기획 문서로, 적은 질문으로 했습니다. 지금은 직접 만든 데이터만 씁니다.'],
     ],
   },
 ];
