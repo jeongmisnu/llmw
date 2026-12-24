@@ -403,11 +403,43 @@ func (g *graph) svg(w, h float64, here string, small bool) template.HTML {
 	if small {
 		cls += " small"
 	}
+	pre := "g" // 한 화면에 그래프가 둘 이상이어도 그라데이션 id가 겹치지 않게
+	if small {
+		pre = "gs"
+	}
 	fmt.Fprintf(&b, `<svg class="%s" viewBox="0 0 %.0f %.0f" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="%s">`, cls, vw, vh, html.EscapeString(T("document link graph")))
-	b.WriteString(`<defs><marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>`)
+	b.WriteString(`<defs><marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker>`)
+	// 문서 종류마다 구슬(가운데 밝은 점 → 종류 색 → 어두운 가장자리)과 그 둘레의 옅은 빛.
+	for _, k := range kindOrder {
+		c := kindColors[k]
+		fmt.Fprintf(&b, `<radialGradient id="%s-core-%s" cx="50%%" cy="50%%" r="60%%" fx="35%%" fy="30%%"><stop offset="0" stop-color="%s"/><stop offset="0.55" stop-color="%s"/><stop offset="1" stop-color="%s"/></radialGradient>`, pre, k, c.light, c.base, c.deep)
+		fmt.Fprintf(&b, `<radialGradient id="%s-halo-%s"><stop offset="0" stop-color="%s" stop-opacity="0.6"/><stop offset="0.4" stop-color="%s" stop-opacity="0.15"/><stop offset="1" stop-color="%s" stop-opacity="0"/></radialGradient>`, pre, k, c.base, c.base, c.base)
+	}
+	// 연결선은 출발 문서 색에서 도착 문서 색으로 번진다. 자리가 바뀌면 graph.js가 좌표를 함께 옮긴다.
+	type seg struct{ x1, y1, x2, y2 float64 }
+	segs := make([]seg, len(g.edges))
+	for j, e := range g.edges {
+		a, c := g.nodes[e.from], g.nodes[e.to]
+		r := radius(c, small)*scale + 1.5
+		x1, y1, x2, y2 := px(a.x), py(a.y), px(c.x), py(c.y)
+		dx, dy := x2-x1, y2-y1
+		d := math.Max(math.Hypot(dx, dy), 0.01)
+		x2, y2 = x2-dx/d*r, y2-dy/d*r
+		segs[j] = seg{x1, y1, x2, y2}
+		fmt.Fprintf(&b, `<linearGradient id="%s-e%d" gradientUnits="userSpaceOnUse" x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f"><stop offset="0" stop-color="%s"/><stop offset="1" stop-color="%s"/></linearGradient>`,
+			pre, j, x1, y1, x2, y2, kindColors[docKind(a.doc)].base, kindColors[docKind(c.doc)].light)
+	}
+	b.WriteString(`</defs>`)
 	b.WriteString(`<g class="viewport">`)
 	if !small && len(cs) > 1 {
-		b.WriteString(`<g class="clusters">`)
+		// 범위(프로젝트) 묶음마다 옅게 빛나는 바닥을 깐다.
+		b.WriteString(`<g class="zones">`)
+		for _, c := range cs {
+			m := 22.0
+			fmt.Fprintf(&b, `<rect class="zone %s" x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="28"/>`,
+				scopeClass[c.scope], px(c.minX)-m, py(c.minY-titleSpace)-m/2, (c.maxX-c.minX)*scale+2*m, (c.maxY-c.minY+titleSpace)*scale+2.5*m)
+		}
+		b.WriteString(`</g><g class="clusters">`)
 		for _, c := range cs {
 			fmt.Fprintf(&b, `<text class="cluster %s" x="%.1f" y="%.1f" data-box="%.0f %.0f %.0f %.0f">%s</text>`,
 				scopeClass[c.scope], px(c.minX), py(c.minY-titleSpace+16), px(c.minX), py(c.minY-titleSpace), (c.maxX-c.minX)*scale, (c.maxY-c.minY+titleSpace)*scale, esc(c.scope))
@@ -415,19 +447,15 @@ func (g *graph) svg(w, h float64, here string, small bool) template.HTML {
 		b.WriteString(`</g>`)
 	}
 	b.WriteString(`<g class="edges">`)
-	for _, e := range g.edges {
+	for j, e := range g.edges {
 		a, c := g.nodes[e.from], g.nodes[e.to]
-		r := radius(c, small)*scale + 1.5
-		x1, y1, x2, y2 := px(a.x), py(a.y), px(c.x), py(c.y)
-		dx, dy := x2-x1, y2-y1
-		d := math.Max(math.Hypot(dx, dy), 0.01)
-		x2, y2 = x2-dx/d*r, y2-dy/d*r
-		cross := ""
+		cls := "edge"
 		if a.doc.Scope != c.doc.Scope {
-			cross = ` class="cross"`
+			cls += " cross"
 		}
-		fmt.Fprintf(&b, `<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" data-a="%d" data-b="%d"%s marker-end="url(#arrow)"/>`,
-			x1, y1, x2, y2, e.from, e.to, cross)
+		s := segs[j]
+		fmt.Fprintf(&b, `<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" data-a="%d" data-b="%d" data-grad="%s-e%d" class="%s" stroke="url(#%s-e%d)" marker-end="url(#arrow)"/>`,
+			s.x1, s.y1, s.x2, s.y2, e.from, e.to, pre, j, cls, pre, j)
 	}
 	b.WriteString(`</g><g class="nodes">`)
 	for i, nd := range g.nodes {
@@ -445,11 +473,15 @@ func (g *graph) svg(w, h float64, here string, small bool) template.HTML {
 			label = wiki.Ref(d, here)
 		}
 		r := radius(nd, small) * scale
-		fmt.Fprintf(&b, `<a href="%s" class="node %s%s" data-i="%d" data-key="%s" data-deg="%d" data-title="%s" data-summary="%s" data-graph="%s"><title>%s %s — %s</title>`,
-			esc(docHref(d)), esc(st), focus, i, esc(nodeKey(d)), nd.deg, esc(d.Title), esc(d.Summary), esc("/graph?focus="+url.QueryEscape(nodeKey(d))), esc(nodeKey(d)), esc(d.Title), esc(d.Summary))
-		fmt.Fprintf(&b, `<circle cx="%.1f" cy="%.1f" r="%.1f" class="%s"/>`, px(nd.x), py(nd.y), r, scopeClass[d.Scope])
+		k := docKind(d)
+		fmt.Fprintf(&b, `<a href="%s" class="node k-%s %s%s" data-i="%d" data-key="%s" data-deg="%d" data-title="%s" data-summary="%s" data-graph="%s"><title>%s %s — %s</title>`,
+			esc(docHref(d)), k, esc(st), focus, i, esc(nodeKey(d)), nd.deg, esc(d.Title), esc(d.Summary), esc("/graph?focus="+url.QueryEscape(nodeKey(d))), esc(nodeKey(d)), esc(d.Title), esc(d.Summary))
+		x, y := px(nd.x), py(nd.y)
+		fmt.Fprintf(&b, `<circle class="halo" cx="%.1f" cy="%.1f" r="%.1f" fill="url(#%s-halo-%s)"/>`, x, y, r*2.2, pre, k)
+		fmt.Fprintf(&b, `<circle class="core %s" cx="%.1f" cy="%.1f" r="%.1f" fill="url(#%s-core-%s)"/>`, scopeClass[d.Scope], x, y, r, pre, k)
+		fmt.Fprintf(&b, `<circle class="ring" cx="%.1f" cy="%.1f" r="%.1f"/>`, x, y, r+3)
 		if !small || nd.focus || len(g.nodes) <= 12 {
-			fmt.Fprintf(&b, `<text x="%.1f" y="%.1f" data-r="%.1f">%s</text>`, px(nd.x), py(nd.y)+r+12, r, esc(label))
+			fmt.Fprintf(&b, `<text x="%.1f" y="%.1f" data-r="%.1f">%s</text>`, x, y+r+12, r, esc(label))
 		}
 		b.WriteString(`</a>`)
 	}
@@ -457,8 +489,32 @@ func (g *graph) svg(w, h float64, here string, small bool) template.HTML {
 	return template.HTML(b.String())
 }
 
+// 문서 종류(ID 앞머리)별 구슬 색. light=가운데 밝은 점, base=본색, deep=가장자리.
+type kindColor struct{ light, base, deep string }
+
+var kindOrder = []string{"adr", "spec", "plan", "q", "log", "doc"}
+
+var kindColors = map[string]kindColor{
+	"adr":  {"#ede9fe", "#8b5cf6", "#4c1d95"}, // 결정: 보라
+	"spec": {"#cffafe", "#06b6d4", "#155e75"}, // 설계: 청록
+	"plan": {"#fef3c7", "#f59e0b", "#92400e"}, // 계획: 호박
+	"q":    {"#fce7f3", "#ec4899", "#9d174d"}, // 질문: 분홍
+	"log":  {"#d1fae5", "#10b981", "#065f46"}, // 세션 기록: 초록
+	"doc":  {"#f1f5f9", "#94a3b8", "#334155"}, // 그 밖: 회색
+}
+
+// docKind는 문서 ID 앞머리로 종류를 고른다 (보관 폴더의 문서도 원래 종류로 보인다).
+func docKind(d *wiki.Doc) string {
+	for _, k := range []struct{ pre, kind string }{{"ADR-", "adr"}, {"SPEC-", "spec"}, {"PLAN-", "plan"}, {"Q-", "q"}, {"LOG-", "log"}} {
+		if strings.HasPrefix(d.ID, k.pre) {
+			return k.kind
+		}
+	}
+	return "doc"
+}
+
 func radius(nd *gnode, small bool) float64 {
-	r := 5 + 1.6*math.Sqrt(float64(nd.deg))
+	r := 6 + 2*math.Sqrt(float64(nd.deg))
 	if nd.focus {
 		r += 3
 	}
