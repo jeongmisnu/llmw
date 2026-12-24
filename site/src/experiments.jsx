@@ -13,6 +13,49 @@ export const STATUS = {
 
 export const EXPERIMENTS = [
   {
+    id: 'multi-ai',
+    date: '2026-12-24',
+    status: 'open',
+    title: ['Measuring llmw again with examples from three AIs', '세 AI가 만든 많은 예시로 다시 재기'],
+    question: [
+      'The earlier tests used a few dozen examples, and Claude wrote the documents, the answers and the rules. Do the results hold with many more examples made by different AIs?',
+      '앞선 시험은 예시가 수십 개였고 문서, 정답, 규칙을 모두 Claude가 만들었습니다. 여러 AI가 만든 훨씬 많은 예시로 재도 결과가 같을까요?',
+    ],
+    how: [
+      ['Claude, GPT and Grok (claude-sonnet-5-6, gpt-6.1-sol, grok-4.7) wrote 384 documents for 24 invented companies. One AI wrote the documents, another wrote the questions, and the two that did not write the questions answered them separately. Only questions where the answers agreed were used.', 'Claude, GPT, Grok(claude-sonnet-5-6, gpt-6.1-sol, grok-4.7)이 지어낸 회사 24곳의 문서 384개를 썼습니다. 한 AI가 문서를 쓰면 다른 AI가 문제를 내고, 문제를 내지 않은 두 AI가 따로 답했습니다. 답이 서로 맞은 문제만 썼습니다.'],
+      ['No AI saw the rules inside llmw, and no rule was changed after seeing the examples.', '어떤 AI에도 llmw의 규칙을 보여 주지 않았고, 예시를 본 뒤 규칙을 고치지도 않았습니다.'],
+      ['Keywords: the correct ones are words that at least two of the three AIs picked.', '키워드는 세 AI 가운데 둘 이상이 고른 말을 정답으로 삼았습니다.'],
+    ],
+    table: {
+      caption: ['How often llmw got it right', 'llmw가 맞힌 비율'],
+      head: [['What', '기능'], ['Earlier tests', '앞선 시험'], ['This test', '이번 시험']],
+      rows: [
+        [['Something to save was collected', '담아야 할 말을 담음'], '35~57%', '51.3% (403/786)'],
+        [['Something not worth saving was collected (lower is better)', '담지 말아야 할 말을 담음 (낮을수록 좋음)'], '0~5%', '1.2% (8/651)'],
+        [['Search today, right document in the top 5', '지금 찾기, 정답 문서가 5위 안'], '-', '22.3% (127/570)'],
+        [['Search with the new ranking, top 5', '새 순위로 찾기, 5위 안'], '-', '64.6% (368/570)'],
+        [['Same-word suggestions, right word among 6', '같은 말 후보 6개 안에 정답'], '70% (44/63)', '37.8% (135/357)'],
+        [['Keywords picked by rules, exact match', '규칙으로 뽑은 키워드, 똑같을 때만'], '60% (61/101)', '21.2% (490/2315)'],
+      ],
+    },
+    learned: [
+      ['The rules that collect things to save rarely pick up anything wrong but miss about half. This matches the earlier tests.', '저장할 말을 모으는 규칙은 엉뚱한 것을 거의 담지 않지만 절반쯤 놓칩니다. 앞선 시험과 같습니다.'],
+      ['Search today works when the words are the ones in the document (127 of 144) and found nothing for sentences, typos, English or other words. The new ranking found 118 of 141 sentences and 64 of 71 typos, but only 12 of 142 questions that used different words with the same meaning.', '지금 찾기는 문서에 쓴 낱말로 칠 때 잘 찾고(144개 중 127개), 말하듯 묻기, 오타, 영어, 다른 말로는 하나도 찾지 못했습니다. 새 순위는 말하듯 물은 141개 중 118개, 오타 71개 중 64개를 찾았지만, 뜻만 같은 다른 말로 물은 것은 142개 중 12개만 찾았습니다.'],
+      ['For 96 questions with no answer, search today stayed quiet every time. The new ranking showed something for 69.', '답이 없는 질문 96개에서 지금 찾기는 늘 조용했고, 새 순위는 69개에서 무언가를 보여 줬습니다.'],
+      ['Our earlier keyword result was too good. On the same answers, leaving out words with numbers, the AIs got 39 to 79% and the rules 25 to 27%, so "keywords do not need a model" does not hold here.', '앞선 키워드 시험은 실제보다 좋게 나왔습니다. 숫자가 든 말을 빼고 같은 정답으로 견주면 AI는 39~79%, 규칙은 25~27%를 맞혔습니다. "키워드에는 모델이 필요 없다"는 결론은 이번 예시에서는 맞지 않습니다.'],
+    ],
+    limits: [
+      ['The AIs were asked to write sentences whose meaning is clear on its own, so real conversations are harder.', 'AI에게 한 마디만 봐도 뜻이 분명한 말을 써 달라고 했으므로, 실제 대화는 더 어렵습니다.'],
+      ['Each wiki has only 16 documents, which makes search easier than in a large wiki.', '위키마다 문서가 16개뿐이라 큰 위키보다 찾기 쉽습니다.'],
+      ['The keyword answers come from AIs, which may favour AIs. Small local models have not been measured on these examples yet.', '키워드 정답을 AI들이 정해 AI에게 유리할 수 있습니다. 작은 로컬 모델은 이 예시로 아직 재지 않았습니다.'],
+      ['With three AIs, one of the two that checked the answers had also written the documents. Gemini could not be used this time.', 'AI가 셋이라, 답을 확인한 둘 가운데 하나는 문서를 쓴 AI입니다. Gemini는 이번에 쓰지 못했습니다.'],
+    ],
+    note: [
+      'The new ranking and the same-word suggestions are under review and not released. Nothing in llmw has changed because of this test yet.',
+      '새 순위와 같은 말 후보는 검토 중이고 아직 릴리스되지 않았습니다. 이 시험 때문에 llmw에서 바꾼 것은 아직 없습니다.',
+    ],
+  },
+  {
     id: 'keep-llm',
     date: '2026-12-23',
     status: 'open',
@@ -81,6 +124,7 @@ export const EXPERIMENTS = [
       ['When a search misses, showing 40 words from the wiki\'s titles and headings (about 170 characters) included the right word 56 times out of 70.', '검색이 빗나갔을 때 위키의 제목·절 제목에서 뽑은 낱말 40개(약 170자)를 보여 주면 70개 중 56개에 정답이 들어 있었습니다.'],
     ],
     limits: [
+      ['Measured again on 2026-12-24 with 384 documents written by three AIs, the rules got only 21.2% of the keywords. See the test above.', '2026-12-24에 세 AI가 쓴 문서 384개로 다시 재니 규칙은 키워드의 21.2%만 맞혔습니다. 위의 시험을 보세요.'],
       ['Claude wrote both the answers and the rules, which may favour the rules.', '정답과 규칙을 모두 Claude가 만들어 규칙에 유리할 수 있습니다.'],
       ['A keyword counts only if it matches exactly. A looser count, added after seeing the models\' answers, gives rules 68 and the models 37 to 58.', '키워드는 글자가 똑같을 때만 맞은 것으로 셌습니다. 모델의 답을 본 뒤 더한 느슨한 채점으로는 규칙 68, 모델 37~58입니다.'],
       ['One instruction per task, not tuned. Not measured on a real wiki.', '지시문은 일마다 하나만 썼고 다듬지 않았습니다. 실제 위키에서는 재지 않았습니다.'],
